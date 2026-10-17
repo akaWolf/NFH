@@ -2973,7 +2973,24 @@ lap under the PC one) — 88 checks.
 
 ## Not implemented
 
-From `docs/GAMEPLAY.md` §6–§7: the trick-camera *behaviour* (the setting
-and its toggle exist; `Level.IsTrickCameraEnabled`'s snap-to-neighbour arm
-stays unwired); and the name-hack branches listed at the end of the
-priming section.
+From `docs/GAMEPLAY.md` §6–§7: the mobile's trick-camera *behaviour* (the
+setting and its toggle exist; `Level.IsTrickCameraEnabled`'s
+snap-to-neighbour arm stays unwired under the mobile profile); and the
+name-hack branches listed at the end of the priming section.
+
+The PC profile has the original's own Trick Camera for Season 2
+(`World.pc_trick_camera`, `_pc_scene_set`, `_pc_freeze`; docs/PC_FIDELITY.md
+"The Trick Camera": GameLogic's scene start pauses the actors named `woody`
+and — by the scene's flags — `mother`, flag 0x100000, and sends the camera
+to the neighbour). Open there, with the code's numbers:
+
+- a paused walking actor is put into its `wait` animation (the queue
+  runner fcn.100492a8 -> fcn.10008a92 compares the current animation with
+  the gait's walk set and writes the global at 0x100e1b64); the port holds
+  the walking frame it stopped on;
+- Season 1's Trick Camera (NFH1 ships it off; game.exe's camera code is
+  not read) — the profile leaves it off whatever the stored setting;
+- one plan needs the option stated: 212's whole pile is laid before its
+  first coin with the camera on (`Level212.txt`), and that plan's early
+  whip window is shut with it off — the older plan is kept as
+  `Level212-tcoff.txt`; every other Season 2 plan holds either way.

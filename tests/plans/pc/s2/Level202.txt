@@ -11,6 +11,10 @@
 # The mat, the rake and the fin are armed while he stands at his lap-3 rail; the sawfish
 # goes on the rail while he is at the shore and in the sea (the swim step's flag 4), up
 # the stairs from Zone02.
+# v8 (2026-10-18, the Trick Camera: every scene of his pauses Woody): the sawfish goes on the
+# rail while he lies on his lap-4 mat, round by Zone04 — with the swim's scene holding Woody
+# (15.9 s on the original) the rail could not be reached between the sea and his walk to it.
+# 100 at 315.6 s with the option on or off.
 take Sandbucket IT2_Sandbucket    # Zone01: RequirePriming, PrimingItem EelBox, PrimedInventoryType IT2_Sandbucketeel
 prime EelBox IT2_Sandbucket       # Zone04: Item.cs:1537-1573: the held source primes on its PrimingItem -> IT2_Sandbucketeel
 usewith Pond IT2_Sandbucketeel    # Zone03 (while he is in Zone02): the eels go in (RequiredInventory)
@@ -31,9 +35,9 @@ usewith! BeerMat IT2_Crayfish     # RottweilerUseTogglesPrime, no RequirePriming
 use! Rake                         # bare-hand (RequiredInventory IT_NONE)
 usewith! Rake IT2_Weed            # the compound lands only once tricked (TrickItem.cs:511) — 20 on his lap-4 walk-by
 park! Zone01                      # out of Zone02 before he comes back
-whenusing Swimming                # his lap-4 swim: flag 4 from the shore (0x10022410) through the sea
-usewith! BridgeRail IT2_Sawfish   # Zone03 by Zone02's stairs: the linked pair with the Pond pays at his lap-4 rail, the chain's last
-park! Zone01                      # back down before he leaves the sea for the rail
+whenusing BeerMat                 # his lap-4 mat: he lies down in Zone02, the rail is free from the far side
+usewith BridgeRail IT2_Sawfish    # Zone03: the linked pair with the Pond pays at his lap-4 rail, the chain's last
+park Zone01                       # back round before he leaves the sea for the rail
 await BridgeRail 0
 await BeerMat 0
 await Rake 0

@@ -15,6 +15,7 @@ mobile CheckTextureIndex (cs:187-225) never reaches; the radio tiles do it
 themselves (ControlRadioButton.cs:105-125).
 """
 import json, os, re
+import pcprofile
 
 from gui import (adjust_rect, matrix_rect, font_size, point_in_rect,
                  draw_tex, style_color, DESIGN_W, DESIGN_H)
@@ -401,7 +402,14 @@ class Control:
     def load_value(self):
         p = self.menu.prefs
         if self.setting_type == 'Int':
-            self.int_value = p.get_int(self.setting_key, self.default_int)
+            default = self.default_int
+            if self.setting_key == 'TrickCamera' and self.menu.season == 's2' \
+                    and pcprofile.is_pc():
+                # the PC profile shows the original's own default for an
+                # option never stored: NFH2 ships its Trick Camera on
+                # (pcprofile.S2_TRICK_CAMERA; World.pc_trick_camera)
+                default = 1 if pcprofile.S2_TRICK_CAMERA else 0
+            self.int_value = p.get_int(self.setting_key, default)
         elif self.setting_type == 'Float':
             self.float_value = p.get_float(self.setting_key,
                                            float(self.default_int))

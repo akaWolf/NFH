@@ -153,6 +153,14 @@ class Viewer:
         w = self.world
         if w.camera_frozen or self.headless:
             return
+        if w.pc_scene_camera is not None and not w.is_dexterity_on:
+            # the PC's Trick Camera: on the scene's actor from the scene's
+            # start to its end (the camera callback, the level's slot 0x40 —
+            # World._pc_scene_set); the end hands it back to Woody
+            p = w.pc_scene_camera
+            self.cam.x, self.cam.y = p.sprite.x, p.sprite.y
+            self._cam_interp = None
+            return
         if w.is_dexterity_on or (self.follow and self.woody):
             return                        # handled in the run loop
         if w.snap_request is not None:
@@ -545,7 +553,7 @@ class Viewer:
                 if self.world.is_dexterity_on and self.woody:
                     # GameCamera.Freeze + SnapToWoodyImmediate (cs:149, 171)
                     self.cam.x, self.cam.y = self.world.dexterity_focus()
-                elif self.follow and self.woody:
+                elif self.follow and self.woody and self.world.pc_scene_camera is None:
                     self.cam.x = self.woody.sprite.x
                     self.cam.y = self.woody.sprite.y + 0.6
             self._clamp_camera()

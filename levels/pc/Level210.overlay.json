@@ -17,7 +17,8 @@
     "PCRunTo": true,
     "PCScene": [
      1.25,
-     "shout"
+     "shout",
+     4
     ],
     "PCUseSecondsTricked": 9.5,
     "PCShout": 1,
@@ -228,11 +229,7 @@
       "MotherLookLoop": "",
       "MotherGetUpPillow": "neighbor"
      }
-    },
-    "PCBarClips": [
-     "MotherSleepSingle",
-     "MotherLookLoop"
-    ]
+    }
    }
   },
   {

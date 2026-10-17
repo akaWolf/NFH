@@ -11,6 +11,10 @@
 # (~238; with the elements' own ticks her lap-2 visit ends as Woody parks, so
 # her sleep after it is awaited first), so the phone's 30 lands soon after
 # the boat's 20 — the overflow at 261.8 s (100).
+# 2026-10-18 (the Trick Camera): the sweets go down in the first Zone04 raid, a rush after
+# the sign and the rod — left for a second visit they fell between the life jacket's and the
+# diving gear's scenes, Woody held 139.3-147.1 and 152.7-161.9 and back at the plate only as
+# the neighbour walked in. 100 at 269.5 s with the option on or off.
 take FireExtinguisher IT2_Extinguisher # Zone03 in the Mother's first sleep, from the start zone next door
 take Urinal IT2_Pissballs              # Zone02
 take ChestDrawer IT2_Coin              # Zone05 (KeepFull)
@@ -23,7 +27,7 @@ prime Dog IT2_Sausage                  # Zone03 (a Mother sleep): the held sausa
 take Handbag IT2_Rasp                  # Zone03
 usewith ToiletSign IT2_Rasp            # Zone04 (KeepAfterUse: the rasp stays; DependsOn of ToiletMen/ToiletWomen)
 usewith FishingRod IT2_Bentnail       # Zone04, the same window: ActivateItemTrick -> OlgaStandStill
-usewith Sweets IT2_Pissballs           # Zone04: RushToToilet; with the sign tricked Toilet211Behavior (Item.cs:2373-2384) sends him to the women's toilet, sets Olga on him and pays an extra TrickDone
+usewith! Sweets IT2_Pissballs           # Zone04: RushToToilet; with the sign tricked Toilet211Behavior (Item.cs:2373-2384) sends him to the women's toilet, sets Olga on him and pays an extra TrickDone
 take CompressedAir IT2_Pressuretank    # Zone01 again (KeepFull)
 unlock LifeBoat IT2_Rasp               # Zone01, before his lap-3 boat (218 s under the PC walks): the dexterity trick item (DexterityTrickItem, unlocker IT2_Rasp, DexterityKeepItem) — the done-pass falls out of CanWoodyUse's chain and the boat is tricked (Item.cs:1475-1507; RemoveFromRoutineAfterUseTricked)
 park Zone02                            # off his way to the boat (Zone01) and the Mother's to the child (Zone04)

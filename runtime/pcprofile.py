@@ -302,6 +302,19 @@ S2_HIT_TAIL_TICKS = 2
 # success: the camera's cut to Woody to the board, 2.069 s in the video's
 # E02 (502.636 -> 504.705) and 2.068 s in E03 (734.603 -> 736.671)
 S2_WON_TICKS = 25
+# The Trick Camera — the manual's Options Menu ("the trick camera will pan to
+# the neighbour just before a successful trick takes effect"), gameoptions.xml
+# `<ingame autoscroll=>`: NFH2's options are built with it on (game.exe
+# fcn.0040c26d: the byte +4 = 1, the level's [+0x28]->+4 the scene builders
+# read, fcn.1000f5c9 at 0x1000f5f4), NFH1's file comes with it off. The flags
+# a scene's elements are built with (the camera callback's +4): 2 = the actor
+# named `mother` is paused with Woody (fcn.1000d31a, 0x1000d423), 4 = the
+# camera takes the actor's room; 6 on 41 of GameLogic's 71 sites, the others
+# in the overlays (PCScene's third entry, tools/pcref/lap_model_s2.py
+# _scene_flags)
+S2_TRICK_CAMERA = True
+S2_SCENE_FLAGS = 6
+S2_SCENE_MOTHER = 2
 
 
 def s2_reaction_seconds(level, rng, full=False):

@@ -13,6 +13,9 @@
 # eels before his lap-3 chef — the skis pay at 249 (his shout and repair after
 # the run back to the ski), the chef 278, the rockets 295, the sculpture 309 and
 # the tennis 334, the collapse (runs/p205c: 100 at 334.5 s).
+# v5 (2026-10-18, the Trick Camera): the eels go into the chef's pot before the egg — with
+# Woody held through the skis' scene (261-281) the pot was reached only after his lap-3 chef
+# and the chef paid a lap late (86 at the end). 100 at 378.2 s with the option on or off.
 unlock DuckCage                   # Dexterity, DexterityUnlocker IT_NONE
 take DuckCage IT2_Egg
 take HammerNails IT2_Tools
@@ -26,8 +29,8 @@ whenzone Zone02                   # (204) his lap-3 mat and tennis: Zone01's thr
 usewith! WaterSkiis IT2_Tools     # Zone01: Primed at load, RottweilerUseTogglesPrime, no RequirePriming — 30 at 249
 usewith! Rockets IT2_Rope         # Zone01: action [5] — 30 at 295
 usewith! SandSculpture IT2_Lionhead   # Zone01: action [6] — 20 at 309
-usewith TabbleTennis IT2_Egg      # Zone02 once he has left it (218): action [1], PawnToAffectWhenTricked Olga — 25 at his lap-4 tennis (334), the coin AFTER the sculpture
 usewith Eals IT2_Tube             # Zone04: SetTrickedOnItem -> Chef — 40 at 278
+usewith TabbleTennis IT2_Egg      # Zone02 once he has left it (218): action [1], PawnToAffectWhenTricked Olga — 25 at his lap-4 tennis (334), the coin AFTER the sculpture
 await TabbleTennis 0
 await WaterSkiis 0
 await Chef 0

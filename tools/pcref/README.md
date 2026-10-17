@@ -224,3 +224,21 @@ take (case 13)) and a class byte the path has not set (`mov al, byte
 [esi+X]` / `cmp byte [esi+X], N` — a 'flag' test: 105's rush flag before the
 piano's angry look); with those, 12 of the 14 nocatch3 traces have every case
 event on a script step. Everything else in trick_branches is unchanged.
+
+2026-10-18, three Season 2 additions. `pc_durations_s2.py --scene-flags
+[levels]` writes the scene elements' flags alone — the third entry of
+PCScene / PCSceneLinked where the flow's are not 6 (lap_model_s2.
+_site_flags reads the flags argument at the call itself: fcn.1000f5c9 and
+its builder twin fcn.1000ff47 take it as the earliest push, fcn.1000f51a /
+fcn.1000ebbf as the one before the option byte; bit 1 = the actor named
+`mother` paused with Woody under the Trick Camera) — and leaves every
+other key as it stands: a full `--code-keys` rewrites stands the oracle's
+runs and the hand patches have settled since (202's rail, 204's necklace,
+208's platform, 212's throne, 214's pistol), so it is no longer the way to
+refresh one key. `lap_model_s2.PRIMED_ARMS` / `code_stays_primed` time a
+station's other arm while a priming of Woody's stands in the scene (207's
+bar after the whiskey: order_drink_drunken, 9.42 s) -> the item's
+PCWhenPrimed arm (written by `--code-keys`' stays). `code_places_linked`
+follows a linked flow into the step it hands over to (LINKED_CONT: 207's
+castle ends at the billboard's neighbor_out) -> PCApproach `txtl` / `dpxtl`
+(pc_walks_s2.py, which now keeps PCStart's `depart`, the oracle's key).

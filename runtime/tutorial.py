@@ -892,7 +892,10 @@ class _SceneFollow:
         self._follow = on
         w = getattr(self, 'world', None)
         if w is not None:
-            w._pc_scene = bool(on)
+            # (the lessons' camera elements are built with the flags 0 — the
+            # Mother has her part in them; Woody alone is paused under the
+            # Trick Camera: the oracle's 206, 63.2-97.8 s)
+            w._pc_scene_set(bool(on), 0)
 
 
 class TutorialPC201(_SceneFollow, Tutorial):

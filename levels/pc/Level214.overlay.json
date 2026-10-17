@@ -54,7 +54,8 @@
     "PCRunTo": true,
     "PCScene": [
      0.17,
-     "shout"
+     "shout",
+     4
     ],
     "PCShout": 0,
     "PCFixSeconds": 6.08,

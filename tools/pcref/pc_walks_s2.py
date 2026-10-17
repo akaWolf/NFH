@@ -858,7 +858,15 @@ def main(argv):
                                                    for name, z, comp, per in approaches(n)])
         patches = _rewrite(patches, 'PCRoom', [(z, 'Zone', None, pr)
                                                for z, pr in sorted(rooms(n).items())])
+        # (PCStart's `depart` is the oracle's — tools/pcoracle/pc_depart_ticks.py
+        # — and stays through a rewrite of the positions)
+        departs = {(e.get('object'), e.get('component')): e['set']['PCStart']['depart']
+                   for e in patches if 'depart' in ((e.get('set') or {}).get('PCStart') or {})}
         patches = _rewrite(patches, 'PCStart', [(o, c, None, v) for o, c, v in starts(n)])
+        for e in patches:
+            k = (e.get('object'), e.get('component'))
+            if k in departs and 'PCStart' in (e.get('set') or {}):
+                e['set']['PCStart']['depart'] = departs[k]
         ov['patches'] = patches
         note = (" The door passes (tools/pcref/pc_walks_s2.py): PCPass on each Transition = per pawn the PC"
                 " pass of the door pair it stands for — the near door's <actor>_in against the room's floor,"

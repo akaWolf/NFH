@@ -128,11 +128,13 @@
     "PCLaugh": 3,
     "PCScene": [
      0.17,
-     "shout"
+     "shout",
+     2
     ],
     "PCSceneLinked": [
      0.17,
-     "shout"
+     "shout",
+     2
     ],
     "PCUseSecondsTricked": 8.92,
     "PCUseSecondsLinked": 10.92,
@@ -165,7 +167,8 @@
     "PCLaugh": 3,
     "PCScene": [
      0.17,
-     "shout"
+     "shout",
+     2
     ],
     "PCShout": 2,
     "PCFixSeconds": 0,

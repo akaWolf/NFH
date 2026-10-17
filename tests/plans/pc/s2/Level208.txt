@@ -13,32 +13,42 @@
 # where level.xml puts them — he crosses the bazar ~1.5 s sooner): the chalk
 # before the cable, and the first rat rushed (the gate wanted 0.6 s more than
 # his ETA); 100 at 276.4 s (runs/p208st2).
+# v4 (2026-10-18, the Trick Camera: every scene of his pauses Woody, and a scene's start waits
+# for a mini-game of his). The rats change hands: the first (taken on his lap-2 platform, the
+# altar room free until his bowl) goes to the snake while the Mother is in her dressing room
+# (137-167) — the rake and Fifi with it, so her next Fifi use (174) sends him past the rake
+# right after the platform —, the blades once he is up at the bowl, and the second rat is
+# taken at once when he has left the altar for the hub: its game holds the platform's scene
+# start (the original's rule) and the take ends as the scene does (189); the elephant's round
+# before he comes round to the shoe machine (212), then the snake in the bowl and the cable.
+# The pile: the platform pair (182-183), the rake (200), the shoe (241), the elephant (256),
+# the tap (276) and the bowl (290): the collapse, 100 at 290 s with the option on and 285.6
+# with it off. v3's second rat came after the platform's scene: with Woody held through it
+# the snake's rush met his crossing of Zone02.
 take Balloons IT2_Balloon              # Zone05
 take Spade IT2_Shovel                  # Zone05
 take BoardNail IT2_Blades              # Zone02 (the Mother's zone; her sleep window)
-take Chalk IT2_Chalk_sponge            # Zone02 — BEFORE the elephant: Pawn.ElephantAnimations (Pawn.cs:1536-1558) re-locks the SafetyLine the moment Woody leaves the primed elephant's zone; before the cable, ahead of his first walk through the bazar to the shoe machine (~30)
+take Chalk IT2_Chalk_sponge            # Zone02
 take Cable IT2_Cable                   # Zone02
-whenusing IndianPlatform             # his lap-2 platform (80 s)
-usewith IndianMagician IT2_Balloon     # Zone03: ActivateItemTrick -> IndianPlatform.Tricked (TrickItem.cs:323-327)
+whenusing IndianPlatform               # his lap-2 platform (88): the altar room is free until his lap-2 bowl (151)
+take! Mouse IT2_Rat                    # Zone04 up the stairs from Zone01: the PC's game, then the take
+usewith IndianMagician IT2_Balloon     # Zone03 once he has gone through the hub (116)
 usewith SeeSaw IT2_Shovel              # Zone03: LinkedItemTrick of IndianPlatform
-whenusing ShoeMachine                # his lap-2 shoe machine (125 s)
-take! Mouse IT2_Rat                    # Zone04 while he shoes and stands at the elephant (Zone01, 125-138): the PC's game (altar/rat's use, time 360: 7.75 s, PCMinigameTicks), then the take — dexterity search (unlocker IT_NONE, TakeItemCount 20)
-park! Zone02                           # out of Zone04 before he climbs to the bowl (the stairs from Zone01, 11 s under the PC pass), through Zone05 while he is at the bowl
-whenzone Zone04                        # his lap-2 bowl (149): Zone01 is his again at 209
+whenanim Mother Hide_In                # (137) she is in her dressing room, he at the shoe machine and the elephant
+prime! Snake IT2_Rat                   # Zone02: the snake round — the held rat becomes IT2_Snake, the Mouse gets a fresh rat
+use! Rake                              # Zone02, bare hand, NoticeWhenWalkNearby — she is still in her dressing room
+use! Fifi                              # Zone02, bare hand: her next Fifi use sends him past the rake
+whenzone Zone04                        # (151) his lap-2 bowl: Zone01 is free
 usewith ShoeMachine IT2_Blades         # Zone01
-prime AngryElephant IT2_Rat            # Zone01: the DoublePrimingItem arm (Item.cs:1573-1589) primes the elephant, eats the rat, unlocks+primes SafetyLine (ObjectToPrimeWhenPrimed+UnlockObjectToPrime, Item.WoodyPrime)
-usewith SafetyLine IT2_Chalk_sponge    # Zone01, same visit: ActivateItemTrick -> AngryElephant.Tricked (TrickItem.cs:323-327)
-whenzone Zone03                        # his lap-3 platform (169): Zone04 is free until his bowl (237)
-take Mouse IT2_Rat                     # a second rat: AddInventoryToObject(InventoryToAdd=Mouse) refilled it after the elephant round (Item.cs:1582)
-prime! Snake IT2_Rat                   # Zone02 (a rush: done before his Zone02 crossing to the shoe machine, ~200): the snake round (Item.cs:1554-1560): SnakeAux208, Snake primed, the held rat becomes IT2_Snake
-usewith ArmsBowl IT2_Snake             # Zone04
-usewith ElectricTap IT2_Cable          # Zone04, NoticeWhenWalkNearby: the ArmsBowl walk passes it, an empty use sequence still runs the stop flow
-use Rake                               # Zone02, bare hand, NoticeWhenWalkNearby — the Rottweiler only enters Zone02 for the Fifi chain below
-use Fifi                               # Zone02, bare hand: not a scored trick by itself (no Rottweiler use of Fifi; TrickDone fires only from Rottweiler.PlayAngryAnimation, Rottweiler.cs:787) — ChangeActionsWhenTricked208 makes the Mother's next Fifi use inject MotherRott/TakeFifi/PutFifi into the Rottweiler's routine (TrickItem.cs:1256-1260, ActionManager.AddInGameActions cs:814) and he walks past the Rake
-await IndianPlatform 0                 # the linked pair pays both (Item.cs:2137-2142, GameInfo.TrickDone's LinkedTrick double count)
+take! Mouse IT2_Rat                    # Zone04 up the stairs at once (he has left it for the hub): the second rat before his platform pays
+prime AngryElephant IT2_Rat            # Zone01 down the stairs, before he comes round to the shoe machine (212)
+usewith SafetyLine IT2_Chalk_sponge    # Zone01, same visit
+usewith ArmsBowl IT2_Snake             # Zone04 again, up the stairs: his next bowl (267)
+usewith ElectricTap IT2_Cable          # Zone04, NoticeWhenWalkNearby: his walk to the bowl passes it (253)
+await IndianPlatform 0
 await SeeSaw 0
 await ShoeMachine 0
 await ElectricTap 0
-await Rake 0                           # RakeBazarCrash on the MotherRott walk
+await Rake 0
 await AngryElephant 0
-await ArmsBowl 0                       # the 7th trick: the level ends here (CompletedTricksCount >= TotalTricksCount, GameInfo.cs:226)
+await ArmsBowl 0

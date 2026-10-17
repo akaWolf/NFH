@@ -285,7 +285,7 @@ class AnimPlayer:
         self.clip_pace = None            # the profile's per-clip seconds of a use (PCClipSeconds)
         self.skip_clip = False           # the profile's clip of 0 seconds: ended on the next tick
         self.hold_clip = None            # the profile's held clip (PCWaitFor): it loops until released
-        self.pc_paused = False           # the profile's bar stay held through a reaction scene
+        self.pc_paused = False           # the clock of a pawn the Trick Camera's scene pauses (World._pc_freeze)
         self.ignore_infinite = False     # SetIgnoreInfiniteLoop
         self.ignore_infinite_once = False
         self.sound_sink = sound_sink
@@ -615,10 +615,12 @@ class AnimPlayer:
         if self.sprite.hidden or self.sprite.current is None:
             return
         if self.pc_paused:
-            # the profile's held clock: a timed stay's bar on the original
-            # (fcn.1000b154's object) counts no tick while another actor's
-            # reaction scene is up — 214's Mother asleep in her chair through
-            # his hatch fall, 13.6 s (MotherSleepBehaviour's PC arm)
+            # the held clock of an actor the PC's scene pauses (flag
+            # 0x100000: its queue runner fcn.100492a8 runs no job, so a
+            # timed stay's bar, fcn.1000b154's object, counts no tick —
+            # 214's Mother asleep in her chair through his hatch fall,
+            # 13.6 s) and of the item whose clips time that actor's stay
+            # (World._pc_freeze)
             return
         if self.skip_clip:
             # a clip the PC does not play (clip_pace 0): the sequence goes on
@@ -952,6 +954,7 @@ class Pawn:
         self.facing = 'Left'
         self.hidden = False
         self.input_locked = False        # Woody.InputLocked (the entrance)
+        self.pc_frozen = False           # paused by a scene under the PC's Trick Camera (World._pc_freeze)
         self.steps = []
         self.on_arrive = None
         self._step = None
@@ -5965,7 +5968,7 @@ class Routine:
             tgt = items.get(a['hide_object_tricked_delayed'])
             if tgt is not None:
                 w.call_later(a.get('hide_object_tricked_delay') or 0.0,
-                             lambda t=tgt: w.set_active_object_hidden(t, True))
+                             lambda t=tgt: w.set_active_object_hidden(t, True), owner=self.pawn)
         if a.get('hide_child'):                        # cs:229-232
             w.set_child_renderers_hidden(it, True)
         if a.get('object_to_hide'):                    # cs:233-236
@@ -6007,7 +6010,7 @@ class Routine:
             if d == 0.0:
                 w.set_primed(tgt, not tgt.primed)
             else:
-                w.call_later(d, lambda t=tgt: w.set_primed(t, not t.primed))
+                w.call_later(d, lambda t=tgt: w.set_primed(t, not t.primed), owner=self.pawn)
         tgt = self.level.items.get(a.get('prime_after_use')) \
             if a.get('prime_after_use') else None
         if tgt is not None:
@@ -6015,7 +6018,7 @@ class Routine:
             if d == 0.0:
                 w.set_primed(tgt, not tgt.primed)
             else:
-                w.call_later(d, lambda t=tgt: w.set_primed(t, not t.primed))
+                w.call_later(d, lambda t=tgt: w.set_primed(t, not t.primed), owner=self.pawn)
         tgt = self.level.items.get(a.get('trick_after_use')) \
             if a.get('trick_after_use') else None
         if tgt is not None:
@@ -6293,7 +6296,6 @@ class Routine:
             if late is not None and self.item.is_tricked(self.level.items):
                 pcx, px = late[0], late[1] if late[1] is not None else px
             p._pc_depart = (pcx, px, p.sprite.x, p.sprite.y, dep[4], None)
-        p.anim.pc_paused = False          # (a bar stay's hold ends with the use)
         if dep is not None and dep[4] is self.item:
             if os.environ.get('NFH_DEPART_LOG'):
                 print('DEPART t=%.2f restamp %s at (%.3f, %.3f) pc (%s, %s)' % (getattr(p.world, 'time', -1), self.item.name, p.sprite.x, p.sprite.y, pcx, px), flush=True)
@@ -6568,7 +6570,7 @@ class Routine:
             # 28, `resume`, 0x46b468) — the next case, a tick after the
             # stay's list ends
             w.call_later(1.0 / pcprofile.TICKS_PER_SECOND,
-                         lambda it=self.item: w.pc_visit_post(it, 'end'))
+                         lambda it=self.item: w.pc_visit_post(it, 'end'), owner=self.pawn)
         if pcprofile.is_pc() and self.item is not None \
                 and self.state == self.USING:
             # a held clip elsewhere waits for this role's use of this item
@@ -6860,7 +6862,7 @@ class Routine:
                 at = getattr(it, 'pc_behaviour_at', None)
                 w = self.pawn.world
                 if at and w is not None:
-                    w.call_later(float(at), cut)
+                    w.call_later(float(at), cut, owner=self.pawn)
                 else:
                     cut()
         if it.tricked:
@@ -6903,7 +6905,7 @@ class Routine:
                 if t.ignore_infinite_once:
                     t.ignore_infinite = t.ignore_infinite_once = False
         if at and w is not None:
-            w.call_later(float(at), cut)
+            w.call_later(float(at), cut, owner=self.pawn)
         else:
             cut()
 
@@ -7354,7 +7356,7 @@ class Routine:
                 self.pawn._stand()
                 self.pawn.world.call_later(
                     stand, lambda i=it: self.pawn.world.play_angry(self.pawn, i,
-                                                                    on_done=self._urgent_finished))
+                                                                    on_done=self._urgent_finished), owner=self.pawn)
             else:
                 self.pawn.world.play_angry(self.pawn, it,
                                            on_done=self._urgent_finished)
@@ -7423,7 +7425,7 @@ class Routine:
                             # the list's `wakeup` to the pet and its icon, a
                             # message step a tick each, before the GoTo
                             self.pawn.world.call_later(
-                                2 / pcprofile.TICKS_PER_SECOND, searched)
+                                2 / pcprofile.TICKS_PER_SECOND, searched, owner=self.pawn)
                             return
                         searched()
             pc_secs = getattr(it, 'pc_surprise_secs', None) if pcprofile.is_pc() and it.kind != 'Alerter' else None
@@ -7534,12 +7536,12 @@ class Routine:
                 self.pawn.pc1_stand_at(g[1])
                 self.pawn.pc1_pose(g[2])
                 self.pawn._stand()
-                w.call_later(g[0] / pcprofile.TICKS_PER_SECOND, look)
+                w.call_later(g[0] / pcprofile.TICKS_PER_SECOND, look, owner=self.pawn)
             else:
                 look()
         self.pawn._stand()
         if it.pc_react_lead:
-            w.call_later(it.pc_react_lead / pcprofile.TICKS_PER_SECOND, begin)
+            w.call_later(it.pc_react_lead / pcprofile.TICKS_PER_SECOND, begin, owner=self.pawn)
         else:
             begin()
 
@@ -8060,7 +8062,7 @@ class Routine:
                 self.pawn.anim.play_sequence(fix, on_end=repaired)
             else:
                 self.pawn._stand()
-                w.call_later(float(tool.pc_tool_repair or 0.0), repaired)
+                w.call_later(float(tool.pc_tool_repair or 0.0), repaired, owner=self.pawn)
 
         def used():
             self.pawn.anim.time_scale = 1.0
@@ -8077,7 +8079,7 @@ class Routine:
                     self.pawn.anim.play_sequence(shout, on_end=shouted)
                 else:
                     self.pawn._stand()
-                    w.call_later(float(tool.pc_tool_shout), shouted)
+                    w.call_later(float(tool.pc_tool_shout), shouted, owner=self.pawn)
                 return
             self._fixing_done()
         if seq:
@@ -8166,7 +8168,7 @@ class Routine:
                     # the PC's tutorial_3: his start job heads his queue
                     # (pcprofile.S1_START_TICKS) — the dog's alarm reaches his
                     # script in the pass after it (TutorialPCS1.pc_nb_wait)
-                    w.call_later(left, lambda: self.hear_alerter(alerter_item, triggered_by_woody))
+                    w.call_later(left, lambda: self.hear_alerter(alerter_item, triggered_by_woody), owner=self.pawn)
                     return
                 # Intro103's frozen tutorial neighbour: Unfreeze and run
                 # (Rottweiler.cs:290-295; CheckHiddenItem is a no-op here,
@@ -8373,7 +8375,7 @@ class Routine:
                 self.pawn.pc1_stand_at(g[1])
                 self.pawn.pc1_pose(g[2])
                 self.pawn._stand()
-                self.pawn.world.call_later(g[0] / pcprofile.TICKS_PER_SECOND, surprise)
+                self.pawn.world.call_later(g[0] / pcprofile.TICKS_PER_SECOND, surprise, owner=self.pawn)
             else:
                 surprise()
 
@@ -8387,7 +8389,7 @@ class Routine:
             # `wakeup` from the neighbour to the dog (fcn.004728d0), which
             # reaches it with the slide's first move (PCWakePet)
             wd = self.pawn.world
-            wd.call_later(wp[1] / pcprofile.TICKS_PER_SECOND, lambda n=wp[0]: wd.pc_wake_pet(n))
+            wd.call_later(wp[1] / pcprofile.TICKS_PER_SECOND, lambda n=wp[0]: wd.pc_wake_pet(n), owner=self.pawn)
         if lead:
             # the handler's list (fcn.0047d520, fcn.0047b6a0 and their kin):
             # pushed with the run-now flag 0 as the trigger pass delivers the
@@ -8395,7 +8397,7 @@ class Routine:
             # level's update runs fcn.00472390 before fcn.00439cd0), its StopMsg
             # on the next — the first element two ticks after the trigger
             self.pawn._stand()
-            self.pawn.world.call_later(lead / pcprofile.TICKS_PER_SECOND, begin)
+            self.pawn.world.call_later(lead / pcprofile.TICKS_PER_SECOND, begin, owner=self.pawn)
         else:
             begin()
 
@@ -8414,7 +8416,7 @@ class Routine:
             if w.level_script is not None:
                 w.level_script.pc_react_step(it, 'fire_wait')
             w.call_later(it.pc_fire_wait / pcprofile.TICKS_PER_SECOND,
-                         lambda: w.play_angry(self.pawn, it, on_done=self._surprise_near_stopped))
+                         lambda: w.play_angry(self.pawn, it, on_done=self._surprise_near_stopped), owner=self.pawn)
             return
         if it is not None and it.tricked and self.pawn.world is not None:
             self.pawn.world.play_angry(self.pawn, it,
@@ -8506,7 +8508,7 @@ class Routine:
                 # beside him where the mobile scene has her there already
                 # (214's shower: its olga_out, then 40 px along): its
                 # seconds before the hit (PCHitRun)
-                self.pawn.world.call_later(float(secs), self._hit_pawn_arrived)
+                self.pawn.world.call_later(float(secs), self._hit_pawn_arrived, owner=self.pawn)
             else:
                 self._hit_pawn_arrived()
         elif target_pawn.zone is None or not self.pawn.goto_zone(
@@ -8582,7 +8584,7 @@ class Routine:
             if sec <= 0.0:
                 w.pc_trick_jingle()
             else:
-                w.call_later(sec, w.pc_trick_jingle)
+                w.call_later(sec, w.pc_trick_jingle, owner=self.pawn)
         if seq:
             pc = getattr(self.pawn, 'pc_hit_secs', None)
             if pc:
@@ -8610,7 +8612,7 @@ class Routine:
             if w is not None:
                 if tail > 0.0:
                     # (the PC's handler step before the shout: S2_HIT_TAIL_TICKS)
-                    w.call_later(tail, lambda t=target: w.continue_angry_animation(t))
+                    w.call_later(tail, lambda t=target: w.continue_angry_animation(t), owner=self.pawn)
                 else:
                     w.continue_angry_animation(target)   # Target.ContinueAngryAnimation
         self._urgent_finished()
@@ -8737,7 +8739,7 @@ class Routine:
                         self.pc_shout_icon = 'bubble_wut'
                         if lead:
                             self.pawn.world.call_later(lead / pcprofile.TICKS_PER_SECOND,
-                                                       lambda: go(i))
+                                                       lambda: go(i), owner=self.pawn)
                         else:
                             go(i)
                 if startle and self.pawn.anim.has(startle):
@@ -8890,15 +8892,6 @@ class Routine:
             return
         if self.state == self.USING and self._pc_wait is not None:
             self._pc_wait_tick(dt)
-        if self.state == self.USING and pcprofile.is_pc() and self.item is not None \
-                and self.item.pc_bar_clips:
-            # a bar stay's clips hold while the neighbour's reaction scene is
-            # up (PCBarClips: the PC's bar counts no tick then — 210's
-            # Mother's nap 41.3 s for 20.5 through his fall into the empty
-            # pool, the bar probe of 2026-10-03)
-            a = self.pawn.anim.anim
-            self.pawn.anim.pc_paused = bool(a is not None and a.name in self.item.pc_bar_clips
-                                            and getattr(self.pawn.world, '_pc_scene', False))
         if self.state == self.USING and self._pc_credit is not None:
             # the record pays so far into its clip (PCCreditInClip), the
             # reaction still waiting for the use; a clip paced short of that
@@ -9563,11 +9556,12 @@ class ProgressBarState:
         s = self.spec['seqs'][idx]
         if s['AnimationStartIndex'] <= self.item.current_seq_index \
                 < s['AnimationEndIndex']:                      # cs:148
-            if pcprofile.is_pc() and getattr(w, '_pc_scene', False):
-                # the PC's bar (fcn.1000b154's object) counts no tick while
-                # the neighbour's reaction scene is up: 210's Mother's nap ran
-                # 41.3 s for its 20.5 through his fall into the empty pool
-                # (the bar probe, 2026-10-03), 214's chair sleep 63.6 for 50
+            if self.pawn.pc_frozen:
+                # the PC's bar (fcn.1000b154's object, a job of its actor's
+                # queue) counts no tick while a scene has that actor paused
+                # (World._pc_freeze): 210's Mother's nap ran 41.3 s for its
+                # 20.5 through his fall into the empty pool (the bar probe,
+                # 2026-10-03), 214's chair sleep 63.6 for 50
                 return
             self.seconds += dt
             if self.executed_once:
@@ -9674,6 +9668,15 @@ class World:
         # while it is clear; the reaction whose SHOUT's end drops it and the
         # latest scene's token (pc_scene_start)
         self._pc_scene = False
+        # the PC's Trick Camera (pc_trick_camera): the user's option where
+        # the app's prefs hold one (None: the original's default), the pawns
+        # the scene up has paused, the pawn its camera is on, and a click of
+        # the player's that waits for Woody's release
+        self.trick_camera = None
+        self._pc_scene_hold = None       # (his pawn, the flags): a scene's start waiting for Woody's mini-game
+        self._pc_scene_frozen = ()
+        self.pc_scene_camera = None
+        self._pc_frozen_click = None
         self._pc_scene_shout = None
         self._pc_scene_use = None         # (routine, station, token): dropped at the stand's end
         self._pc_scene_token = 0
@@ -10104,6 +10107,8 @@ class World:
         if not span:
             return
         rise, drop = float(span[0] or 0.0), span[1]
+        # (the scene elements' flags where the flow's are not the usual 6)
+        flags = int(span[2]) if len(span) > 2 else pcprofile.S2_SCENE_FLAGS
         self._pc_scene_token += 1
         tok = self._pc_scene_token
 
@@ -10114,22 +10119,34 @@ class World:
 
         def up():
             if live():
-                self._pc_scene = True
+                if self.pc_trick_camera() and self.is_dexterity_on:
+                    # the start is not done while Woody's mini-game runs (the
+                    # level's slot 0x50, fcn.1000d31a 0x1000d347-0x1000d354,
+                    # the flag +0x6e already stored): the step's list waits
+                    # on it — he stands, his clips and timers with him —
+                    # until the game is over (World.tick, _pc_scene_hold)
+                    self._pc_scene = True
+                    self._pc_scene_hold = (routine.pawn, flags)
+                    self._pc_freeze(routine.pawn, True)
+                    if os.environ.get('NFH_TC_LOG'):
+                        print('TC t=%.2f scene start waits for the mini-game' % self.time, flush=True)
+                    return
+                self._pc_scene_set(True, flags, routine.pawn)
 
         def down():
             if live():
-                self._pc_scene = False
+                self._pc_scene_set(False)
                 self._pc_scene_shout = None
 
         # (the angry's item is the stand's trick or the station itself)
         self._pc_scene_shout = (station, item) if drop == 'shout' else None
         self._pc_scene_use = (routine, station, tok) if drop == 'use' else None
         if rise > 0.0:
-            self.call_later(rise, up)
+            self.call_later(rise, up, owner=routine.pawn)
         else:
             up()
         if isinstance(drop, (int, float)):
-            self.call_later(float(drop), down)
+            self.call_later(float(drop), down, owner=routine.pawn)
 
     def pc_scene_use_end(self, routine):
         """the tricked stand is over: the scene that drops with it ends
@@ -10139,14 +10156,113 @@ class World:
         if r is routine and tok == self._pc_scene_token \
                 and station in (routine.item, routine.urgent_item):
             self._pc_scene_use = None
-            self._pc_scene = False
+            self._pc_scene_set(False)
 
     def _pc_scene_shout_end(self, item):
         """the reaction's SHOUT is over: the scene that drops after it ends
         (the end callback the list runs next, fcn.1000d559)"""
         if self._pc_scene_shout is not None and item in self._pc_scene_shout:
             self._pc_scene_shout = None
-            self._pc_scene = False
+            self._pc_scene_set(False)
+
+    def pc_trick_camera(self):
+        """the PC's Trick Camera is on (the manual's Options Menu;
+        gameoptions.xml `<ingame autoscroll=>`): Season 2's scene elements
+        carry it as their flag 8 (fcn.1000f51a / fcn.1000ebbf OR it in from
+        the level's option byte, [level+0x28]->+4). NFH2 ships it on (the
+        options' constructor, game.exe fcn.0040c26d: +4 = 1), NFH1 off — and
+        Season 1's own camera is not read, so only Season 2 has it here.
+        NFH_TRICK_CAMERA=0/1 pins it (the harness), else the user's stored
+        option (World.trick_camera), else the original's default"""
+        if not pcprofile.is_pc() or self.woody is None or not self.woody.nfh2:
+            return False
+        v = os.environ.get('NFH_TRICK_CAMERA')
+        if v is not None:
+            return v == '1'
+        if self.trick_camera is not None:
+            return bool(self.trick_camera)
+        return pcprofile.S2_TRICK_CAMERA
+
+    def _pc_scene_set(self, on, flags=None, actor=None):
+        """the level's scene flag written, with what the camera callback
+        does after it under the Trick Camera (GameLogic.dll, the callback's
+        update 0x1000d70b). A start (fcn.1000d31a): the flag +0x6e first
+        (0x1000d338), and with the scene's flag 8 the camera goes to the
+        actor (the level's slot 0x40, 0x1000d420), the actor named `mother`
+        is paused where the scene's flags have bit 1 (0x1000d423: her flag
+        0x100000 set unless her 0x10000 — a behaviour fiber of hers — is up,
+        0x1000d471-0x1000d489) and the actor named `woody` the same way
+        whatever the flags (0x1000d4e6-0x1000d4fe). An end (fcn.1000d559):
+        the flag cleared (0x1000d57a), the camera released (0x1000d596),
+        both actors' 0x100000 cleared (0x1000d5e8, 0x1000d64f). A paused
+        actor's queue runner runs nothing (fcn.100492a8: 0x100492c5-
+        0x100492cc) — its walk, its action and its bar stand where they are;
+        the oracle's run of 207 has Woody and the Mother paused 8.3, 18.5,
+        14.3 and 28.0 s through the spring's, the elephant's, the shell's
+        and the castle's scenes and Woody alone through the crash on her
+        (flags 4)"""
+        self._pc_scene = bool(on)
+        if not on:
+            self._pc_scene_release()
+            return
+        if not self.pc_trick_camera():
+            return
+        flags = pcprofile.S2_SCENE_FLAGS if flags is None else flags
+        held = list(self._pc_scene_frozen)
+        w = self.woody
+        if w is not None and w not in held and not self._pc_catch_seq:
+            held.append(w)
+        m = self.pawns.get('Mother')
+        if flags & pcprofile.S2_SCENE_MOTHER and m is not None and m not in held \
+                and not (self._pc_catch_seq and getattr(self, '_last_catcher', None) is m):
+            held.append(m)
+        for p in held:
+            self._pc_freeze(p, True)
+        self._pc_scene_frozen = tuple(held)
+        if os.environ.get('NFH_TC_LOG'):
+            print('TC t=%.2f scene up flags=%s held=%s' % (self.time, flags, [p.role for p in held]), flush=True)
+        self.pc_scene_camera = actor if actor is not None else self.pawns.get('Rottweiler')
+
+    def _pc_scene_release(self):
+        """the scene's end under the Trick Camera: the paused actors go on,
+        the camera returns to Woody and the click he was sent while paused
+        is taken (his queue's job, run from the tick after)"""
+        held, self._pc_scene_frozen = self._pc_scene_frozen, ()
+        if self._pc_scene_hold is not None:
+            held = held + (self._pc_scene_hold[0],)
+            self._pc_scene_hold = None
+        for p in held:
+            self._pc_freeze(p, False)
+        if held and os.environ.get('NFH_TC_LOG'):
+            print('TC t=%.2f scene down, click=%s' % (self.time, self._pc_frozen_click is not None), flush=True)
+        if self.pc_scene_camera is not None:
+            self.pc_scene_camera = None
+            self.snap_request = 'Woody'
+        click, self._pc_frozen_click = self._pc_frozen_click, None
+        if click is not None and self.woody is not None and not self.game.ending:
+            used, args = click
+            self.inventory.used = used
+            self.woody_click(*args)
+
+    def _pc_freeze(self, pawn, on):
+        """an actor paused by a scene (the PC's flag 0x100000) or released:
+        its tick, its routine's and its bar's are passed over while it is
+        (World.tick, ProgressBarState.tick), its own animation clock and the
+        clock of the item whose clips time its stay stand"""
+        pawn.pc_frozen = bool(on)
+        pawn.anim.pc_paused = bool(on)
+        rt = next((r for r in self.routines if r.pawn is pawn), None)
+        it = rt.item if rt is not None and rt.state == rt.USING else None
+        pl = self.players.get(it.pid) if it is not None else None
+        if pl is not None and pl is not pawn.anim:
+            pl.pc_paused = bool(on)
+        if not on:
+            # (whatever item player the stay had held)
+            for q in self.players.values():
+                if q.pc_paused and not any(x.pc_frozen and x.anim is q for x in self.pawns.values()) \
+                        and not any(r.pawn.pc_frozen and r.item is not None
+                                    and self.players.get(r.item.pid) is q for r in self.routines):
+                    q.pc_paused = False
 
     def _pc_trick_done(self, item):
         """the trick's completion as the mobile books it (cs:785-792)"""
@@ -10551,9 +10667,9 @@ class World:
             pawn._stand()
             if fire_post > 0.0:
                 # its StopMsg's check flag (fcn.0047bc90), after the fire's ticks
-                self.call_later(fire_pre, lambda: setattr(self, '_pc_end_check', True))
+                self.call_later(fire_pre, lambda: setattr(self, '_pc_end_check', True), owner=pawn)
             self.call_later(fire_pre + fire_post,
-                            lambda: self._angry_without_animations(pawn, item, on_done, routine, nfh2))
+                            lambda: self._angry_without_animations(pawn, item, on_done, routine, nfh2), owner=pawn)
             return
         if item.angry_without_animations and not (pc_s1 and pc_shout > 0.0) \
                 and not pair_play:                  # cs:719-736
@@ -10609,7 +10725,7 @@ class World:
                     # her own steps and her walk to him before the fight
                     # (PCHitAfter: 213's Olga out of the boat, into the water
                     # and out — GameLogic 0x100391cc, 0x1003917e -> fcn.1000eb19)
-                    self.call_later(after, lambda afr=afr, pawn=pawn: afr.run_to_hit_pawn(pawn))
+                    self.call_later(after, lambda afr=afr, pawn=pawn: afr.run_to_hit_pawn(pawn), owner=pawn)
                 else:
                     afr.run_to_hit_pawn(pawn)      # Pawn.RunToHitPawn
                 oit = afr.item
@@ -10697,7 +10813,7 @@ class World:
                     pawn.pc1_pose(g[2])
                     if g[0] > 0:
                         pawn._stand()
-                        self.call_later(g[0] / pcprofile.TICKS_PER_SECOND, play_fixes)
+                        self.call_later(g[0] / pcprofile.TICKS_PER_SECOND, play_fixes, owner=pawn)
                         return
                 if fixes:
                     if fix_secs:
@@ -10733,7 +10849,7 @@ class World:
                 if item.pc_react_tail:
                     pawn.anim.time_scale = 1.0
                     pawn._stand()
-                    self.call_later(item.pc_react_tail / pcprofile.TICKS_PER_SECOND, done)
+                    self.call_later(item.pc_react_tail / pcprofile.TICKS_PER_SECOND, done, owner=pawn)
                 else:
                     done()
 
@@ -10751,7 +10867,7 @@ class World:
                     pawn.anim.time_scale = 1.0
                     pawn.pc1_pose(late_pose)
                     pawn._stand()
-                    self.call_later(late, then)
+                    self.call_later(late, then, owner=pawn)
                 else:
                     then()
 
@@ -10772,7 +10888,7 @@ class World:
                 if fire_post > 0.0:
                     self._pc_end_check = True
                     pawn._stand()
-                    self.call_later(fire_post, nxt)
+                    self.call_later(fire_post, nxt, owner=pawn)
                 else:
                     nxt()
 
@@ -10803,10 +10919,10 @@ class World:
                 lead = fire_pre - (pcprofile.S1_FIRE_ICON_TICKS / pcprofile.TICKS_PER_SECOND
                                    if pc_shout > 0.0 else 0.0)
                 if lead > pcprofile.TIMER_EPS:
-                    self.call_later(lead, icon)
+                    self.call_later(lead, icon, owner=pawn)
                 else:
                     icon()
-                self.call_later(fire_pre, shout)
+                self.call_later(fire_pre, shout, owner=pawn)
             else:
                 icon()
                 shout()
@@ -10885,7 +11001,7 @@ class World:
                 if tail_secs:
                     pawn.anim.time_scale = 1.0
                     pawn._stand()
-                    self.call_later(tail_secs, lambda: after_run(played_angry))
+                    self.call_later(tail_secs, lambda: after_run(played_angry), owner=pawn)
                 else:
                     after_run(played_angry)
 
@@ -11868,7 +11984,7 @@ class World:
                     if src.direct_use and w.anim.has(src.direct_use):
                         w.anim.play_single(src.direct_use)
                     self.call_later(src.action_duration,
-                                    lambda s=src: self._raise_alarm(s))
+                                    lambda s=src: self._raise_alarm(s), owner=w)
                 return False
             if src.wake_alerter_flag:
                 if pcprofile.is_pc() and src.pc_whistle_pet:
@@ -11966,7 +12082,7 @@ class World:
                     self.woody.state = self.woody.IDLE     # Woody.Stop
                 item.last_alarm_time = self.time
                 self.call_later(item.action_duration,
-                                lambda s=item: self._raise_alarm(s))
+                                lambda s=item: self._raise_alarm(s), owner=self.woody)
         elif item.wake_alerter_flag:
             for fsm in self.alerters.values():
                 fsm.wake_up()
@@ -12295,9 +12411,11 @@ class World:
         return self.players.get(id(sprite))
 
     # -- Woody using items -------------------------------------------------
-    def call_later(self, delay, fn):
-        """MonoBehaviour.Invoke, as GameInfo.InvokeMethodForSetPrime uses it"""
-        self._delayed.append([delay, fn])
+    def call_later(self, delay, fn, owner=None):
+        """MonoBehaviour.Invoke, as GameInfo.InvokeMethodForSetPrime uses it;
+        `owner`: the pawn whose action the wait is part of — it stands while
+        a scene has that pawn paused (_pc_freeze)"""
+        self._delayed.append([delay, fn] if owner is None else [delay, fn, owner])
 
     def set_primed(self, item, primed):
         """Item.SetPrimed (Item.cs:1169-1243) + the TrickItem override that
@@ -12443,6 +12561,16 @@ class World:
         woody = self.woody
         inv = self.inventory
         self._last_input_time = self.time    # FindInput's input stamp
+        if woody.pc_frozen:
+            # a click while a scene has him paused: the PC's message loop
+            # still takes it — its job is pushed onto his queue, which runs
+            # nothing until the scene's end (fcn.100492a8) — so the click
+            # waits, the latest one, with the inventory it was made with
+            self._pc_frozen_click = (inv.used, (wx, wy, item, door))
+            if os.environ.get('NFH_TC_LOG'):
+                print('TC t=%.2f click held: %s %s' % (self.time, getattr(item, 'name', None) or getattr(door, 'name', None),
+                                                       (inv.used or {}).get('type')), flush=True)
+            return True
         # GetMoveDestination's head (Pawn.cs:593-595): DoorClicked drops,
         # ItemAux takes the raw collider hit — a Door is an Item too
         # (Helpers.GetItemFromCollider, Helpers.cs:138-141), which is what
@@ -13365,7 +13493,7 @@ class World:
                         self.set_active(linked, False)
                 if item.delay_activate_after_using > 0.0:
                     self.call_later(item.delay_activate_after_using,
-                                    delay_activate_item)
+                                    delay_activate_item, owner=self.woody)
                 else:
                     self.set_active(aiu, True)
             tgt = self.level.items.get(item.set_tricked_on_item) \
@@ -14739,10 +14867,20 @@ class World:
         # (pcprofile.TIMER_EPS)
         eps = pcprofile.TIMER_EPS if pcprofile.is_pc() else 0.0
         for entry in self._delayed[:]:
+            if len(entry) > 2 and entry[2].pc_frozen:
+                continue                  # (its owner paused by a scene: _pc_freeze)
             entry[0] -= dt
             if entry[0] <= eps:
                 self._delayed.remove(entry)
                 entry[1]()
+        if self._pc_scene_hold is not None and not self.is_dexterity_on:
+            # Woody's mini-game is over: the scene's start goes on — the
+            # neighbour's list with it, Woody (and the Mother) paused
+            pawn, flags = self._pc_scene_hold
+            self._pc_scene_hold = None
+            self._pc_freeze(pawn, False)
+            if self._pc_scene:
+                self._pc_scene_set(True, flags, pawn)
         if self._pc_landing is not None:
             self._pc_landing_tick(dt)
         # the entrance walk (Woody.cs:223-229): the timer runs down, he walks
@@ -14880,10 +15018,11 @@ class World:
                 catcher.state = catcher.IDLE
                 reach()
         for p in self.pawns.values():
-            if p is not self.woody:
+            if p is not self.woody and not p.pc_frozen:
                 p.tick(dt)
         for r in self.routines:
-            r.tick(dt)
+            if not r.pawn.pc_frozen:
+                r.tick(dt)
         # the behaviors' MonoBehaviour.Update bodies (enabled components only)
         for b in self.behavior_objs:
             if b.enabled:
@@ -14925,7 +15064,7 @@ class World:
             self._kid_update(kid)
         for fsm in self.alerters.values():
             fsm.tick(dt)
-        if self.woody:
+        if self.woody and not self.woody.pc_frozen:
             self.woody.tick(dt)
         if pcprofile.is_pc() and self.woody is not None \
                 and pcprofile.s2_sight(self.woody.nfh2):

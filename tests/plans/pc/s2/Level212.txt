@@ -17,6 +17,17 @@
 # the ledge — the pile: the whip and the plate (805), the cigars (827), the bench (845), the
 # bull (867) and the ledge with the slot (899) tops the gauge on his lap 7 (runs/p212p: 100 at
 # 899.0 s).
+# v10 (2026-10-18, the Trick Camera on — the original's default; Level212-tcoff.txt is v9, the
+# plan with it off): every scene of his pauses Woody, so the whole pile is laid before its
+# first coin. The whip gets the dagger right after his lap-6 whip, as he sits down to his
+# cigars and before she is back at her statue (695); then the mine and the lorry as before,
+# the TNT and the paint up the beach's stairs while he is at the ledge and she at her statue
+# (760), the bull's resin behind his lap-7 bull (769), the slot and the ledge once he is off
+# to the throne (778-782) — and the pile runs with Woody in hiding: the whip and the plate
+# (806), the cigars (832), the bench (847), the bull (874), the slot (903) and the ledge
+# (906): 100 at 905.9 s. With the option off her round stands 6 s otherwise against his
+# lap-6 whip and the early window is shut — v9 holds there.
+option trickcamera on
 take PaintPot IT2_Paint                # Zone04 up the beach's stairs once she has left for her Zone03 stand (25)
 park! Zone01                           # back down before she returns and he comes for the cigars (37)
 park! Zone02                           # below Zone03
@@ -39,21 +50,18 @@ whenusing Whip                         # (404) his lap-4 whip: the thrones paid 
 whenusing CigarBox                     # (425) he is off to Zone04
 whenusing Whip                         # (532) his lap-5 whip
 whenusing CigarBox                     # (554) he is off to Zone04
-whenusing Whip                         # (681) his lap-6 whip
+whenusing Whip                         # (674) his lap-6 whip
+whenusing CigarBox                     # (690) he is in the cigar room: Zone03 is empty until she comes back to her statue (698)
+usewith Whip IT2_Dagger                # Zone03 from below: his lap-7 whip (801), the pile's first coin with the plate
 prime ClosedMine1 IT2_Crowbar          # Zone01 through Zone02 while he is up at the cigars and the bench: IT2_Tnt
 hide Lorry                             # Zone01: he passes the beach for his bull
-usewith Whip IT2_Dagger                # Zone03 once she has left it (728): his lap-7 whip (801), the pile's first coin with the plate
-whenusing AztecThrone                  # (780) his lap-7 throne sit: Zone05
-whenin Mother Zone04                   # (790) she has left her Zone03 stand
-park! Zone02                           # down from the statue
-park! Zone01
-whenin Mother Zone03                   # (802) she has left her Zone04 stand
-usewith! CigarBox IT2_Tnt              # Zone04 through the beach door (~806), he at the whip: his next cigars (834)
-usewith! SleepBench IT2_Paint          # Zone04: his next bench (861)
-park! Zone01                           # out before she comes back (821)
-usewith MechanicalBull IT2_Resin       # Zone01 (~820): his next bull (877)
+whenzone Zone02                        # (739) he has left the beach for the ledge
+usewith CigarBox IT2_Tnt               # Zone04 up the beach's stairs while she stands at her statue (735-751): his next cigars (828)
+usewith SleepBench IT2_Paint           # Zone04: his next bench (837)
+usewith MechanicalBull IT2_Resin       # Zone01, his lap-7 bull behind him: his next bull (874)
+whenzone Zone03                        # (769) he is off the ledge for the throne
 usewith BoatCoinSlot IT2_Coin          # Zone02: the plate's coin
-usewith ParrotLedge IT2_Corn           # Zone02: his next ledge (~880), the pile's top
+usewith ParrotLedge IT2_Corn           # Zone02: his next ledge (~900), the pile's top — all of it laid before the whip pays (806)
 await AztecThrone 0
 await AztecThrone2 0
 await Whip 0

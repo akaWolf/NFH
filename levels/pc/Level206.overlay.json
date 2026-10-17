@@ -18,11 +18,13 @@
     "PCRunTo": true,
     "PCScene": [
      0.17,
-     "shout"
+     "shout",
+     0
     ],
     "PCSceneLinked": [
      0.17,
-     "shout"
+     "shout",
+     0
     ],
     "PCUseSecondsTricked": 7.42,
     "PCUseSecondsLinked": 6.75,
@@ -82,10 +84,7 @@
     },
     "PCDepartTicks": {
      "Rottweiler": 0
-    },
-    "PCBarClips": [
-     "MotherSleepLoop"
-    ]
+    }
    }
   },
   {
@@ -95,7 +94,8 @@
     "PCLaugh": 3,
     "PCScene": [
      0.17,
-     "shout"
+     "shout",
+     2
     ],
     "PCUseSecondsTricked": 13.58,
     "PCShout": 1,
@@ -146,7 +146,8 @@
     "PCLaugh": 3,
     "PCScene": [
      1.67,
-     "shout"
+     "shout",
+     2
     ],
     "PCUseSecondsTricked": 15.5,
     "PCShout": 1,

@@ -58,6 +58,12 @@ N-th in the level's order, from 1):
                              reference run's crossing past the sleeper)
     manual <text...>         a step the data cannot script — recorded as
                              such in the results (a pass-3 finding)
+    option trickcamera on|off  the Trick Camera option this plan is laid
+                             for (the PC profile, Season 2: the original
+                             ships it on — every reaction scene pauses Woody
+                             and, mostly, the Mother; World.pc_trick_camera);
+                             without the line the original's default.
+                             NFH_TRICK_CAMERA=0|1 overrides it for a sweep
     entrance skip            (first line) start with the walk-in finished:
                              Woody at his StartLocation, input unlocked —
                              a manual step; no plan needs it since the
@@ -75,6 +81,7 @@ N-th in the level's order, from 1):
     NFH_WALK_LOG=<role> that pawn's walk steps as they start (the PC
     profile's holds, runs and floor stretches with them), NFH_DEX_LOSE=1
     leaves a PC game's thumb to the wobble (the lost game's test),
+    NFH_TC_LOG=1 the Trick Camera's scenes (who they pause, a click held),
     NFH_MAX_RESTARTS=<n> the restarts after a catch (default 4);
     NFH_SHOT_FPS=<n> saves n PNG frames a second into the run's dir.
     --profile=mobile selects the mobile-parity runtime (the PC-experience
@@ -130,9 +137,9 @@ class Driver(Recorder):
         self.level_name = os.path.splitext(os.path.basename(level_path))[0]
         GameIntroAnimation.finished = False
         self.app = App(headless=True, prefs=MemoryPrefs())
-        self._enter_level()
         self.plan_path = plan_path
-        self.legs = parse_plan(plan_path)
+        self.legs = parse_plan(plan_path)    # (before the load: its `option` lines)
+        self._enter_level()
         self.results = []                # one dict per leg
         self.restarts = 0
         self.t = 0.0
@@ -3101,6 +3108,11 @@ class Driver(Recorder):
         drifted by the idle animations' timing (a 63 s take became 78 s)"""
         import random
         random.seed(int(os.environ.get('NFH_SEED', '0')))
+        for leg in self.legs:
+            if leg[:2] == ['option', 'trickcamera'] and len(leg) > 2:
+                # the plan's own option state: the player's stored setting
+                # (the App hands it to the world, World.pc_trick_camera)
+                self.app.prefs.set_int('TrickCamera', 1 if leg[2] == 'on' else 0)
         self.app.load_level(self.level_name)
         self.app.tick(pcprofile.frame_seconds(), events=(False, True, False, False))
         self.v = self.app.viewer
@@ -3239,6 +3251,9 @@ class Driver(Recorder):
                 self.results.append({'leg': ' '.join(leg), 'ok': None,
                                      'why': 'manual step (finding)'})
                 i += 1
+                continue
+            if op == 'option':
+                i += 1                      # (set at the level's load: _enter_level)
                 continue
             if op == 'wait':
                 self.run_seconds(float(args[0]))

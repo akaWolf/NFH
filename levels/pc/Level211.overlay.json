@@ -41,7 +41,8 @@
     "PCLaugh": 3,
     "PCScene": [
      0.17,
-     "shout"
+     "shout",
+     2
     ],
     "PCUseSecondsTricked": 2.5,
     "PCShout": 1,
@@ -76,7 +77,8 @@
     "PCLaugh": 3,
     "PCScene": [
      0.17,
-     "shout"
+     "shout",
+     2
     ],
     "PCUseSecondsTricked": 3.75,
     "PCShout": 1,
@@ -104,7 +106,8 @@
     "PCMinigameFailedTicks": 10,
     "PCScene": [
      0.17,
-     "shout"
+     "shout",
+     2
     ],
     "PCUseSecondsTricked": 13.83,
     "PCShout": 1,
@@ -124,7 +127,8 @@
     "PCLaugh": 3,
     "PCScene": [
      0.17,
-     "shout"
+     "shout",
+     2
     ],
     "PCUseSecondsTricked": 5.58,
     "PCShout": 1,
@@ -143,7 +147,8 @@
     "PCLaugh": 3,
     "PCScene": [
      0.17,
-     "shout"
+     "shout",
+     2
     ],
     "PCUseSecondsTricked": 7.08,
     "PCShout": 1,
@@ -163,11 +168,13 @@
     "PCRunTo": true,
     "PCScene": [
      0.17,
-     "shout"
+     "shout",
+     2
     ],
     "PCSceneLinked": [
      0.17,
-     "shout"
+     "shout",
+     2
     ],
     "PCUseSecondsTricked": 7.25,
     "PCUseSecondsLinked": 5.92,
@@ -209,10 +216,7 @@
     },
     "PCDepartTicks": {
      "Mother": 1
-    },
-    "PCBarClips": [
-     "MotherSleepSingle"
-    ]
+    }
    }
   },
   {

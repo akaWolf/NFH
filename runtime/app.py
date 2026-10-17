@@ -749,6 +749,11 @@ class App:
             return
         # the menu scene of the level: dialogs first (Update), then widgets
         igm.tick(dt)
+        # the Trick Camera option where the player has stored one (the PC
+        # profile's scenes read it, World.pc_trick_camera; unset: the
+        # original's default)
+        w.trick_camera = (self.prefs.get_int('TrickCamera', 0) == 1) \
+            if self.prefs.has_key('TrickCamera') else None
         self._sync_fullscreen(igm.settings)
         if igm.quit_requested:
             self.quit = True

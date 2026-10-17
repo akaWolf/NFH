@@ -5200,8 +5200,8 @@ she sits at 3.3 and looks (flag 4 off from 4.2) until his pistol's
 hatch fall and his crash through the hatch, the reaction scenes, 13.6 s
 and 16.3 s to the tick. So the port's rule is hers already (the look
 until the shot's end, the sleep 49.8 s, pc_durations_others' BARS) but
-for the scene: her sleep holds while the neighbour's scene is up now
-(MotherSleepBehaviour's PC arm, AnimPlayer.pc_paused), and his wait is
+for the scene: her sleep holds while the neighbour's scene is up (the
+Trick Camera's pause of her actor, two paragraphs down), and his wait is
 the Pistol's `PCWaitFor` on her sitting — `at` "inside": the WaitWatch
 loops while her routine is not at its chair use, 0.92 s on from it (a
 sit gone by releases nothing: Routine._pc_wait_tick) — its clips at their
@@ -5212,71 +5212,153 @@ WaitWatch 148.6 -> 156.9 (the PC 149.1 -> 158.6), her sleep 165.3 (167.2),
 the run's offset -12.6 -> -4.7 s; the second lap's -2.98 is her walk
 back three seconds early there.
 
-**Every bar holds through his scene (2026-10-03).** 210's Mother read
-the same way (the bar hook over her naps, 240 ticks each): asleep 1.8-24.2,
-34.3-55.3 … 320.8-340.8 s, then 356.5-397.8 — 41.3 s for the 20.5 — with
-his fall into the empty pool (the tickle at 348, the hard shout to 369)
-inside it; her flag 4 and the bar's count stood together. The rule is the
-bar object's (fcn.1000b154's update 0x1000b312 counts a level tick only
-while its actor's object test holds, and a scene takes the actor out of
-it), not one chair's: the overlays mark the bar clips of every Mother
-stay the lifted model reads as a bar (PCBarClips — 206's and 207's chair
-MotherSleepLoop, 207's ladder swim, 208's and 209's dressing-room idle,
-210's nap and its awake loop, 211's nap; 214's chair through
-MotherSleepBehaviour's own arm) and the port holds them while its scene
-flag is up (Routine.tick, AnimPlayer.pc_paused): 210's replay sleeps her
-353.2-393.4 for the PC's 356.5-397.8. Olga's bars (202's and 210's mat,
-210's shower) are the same object on the PC; 202's probe of her mat
-(the bar hook with the object's name, nocatch8, 2026-10-24) is conclusive:
-Olga's bars are the mat (beachright/mat_hn_guarded, 120 ticks) and the
-ocean (theocean 97, theocean_shark 119), and every stay ran exactly its
-ticks (eleven stays, spans 120/97/120/97/120/97/120/97/120/119/120) — the
-kid's `tongue` posts at each mat stay's start and his `kid_cry` 6 s after
-its end, his two scenes (the SHOUT 1 at 331.7, the shark's credit at 349.3)
-fall between stays. No hold to mark on 202; the rule stands for the
-Mother's bars.
-Two plans sat on the edge of their collapse and the holds pushed them
-over: 211's phone coin landed at 99.94 (its Mother's nap after her
-lap-3 visit to the child came 6 s later) — its final window opens on her
-sit clip now, a second before her sleep, 100.0 at 264.8; 207's board
-crash at 98.9 (the castle's three at 447, her sit for his dive 7 s later
-than before). 207's marks (DeckChair MotherSleepLoop, PoolLadder
-MotherPoolLadderSwim) are restored since 2026-10-24: the PC's own run of
-the plan (600 s, the bar hook and the gauge hook WDBG_RAGE, nocatch9/10)
-has her cycle exactly as the port holds it — deckchair 240 ticks, pool 200,
-her flag 0x100000 while held: 8.3 s under the awning's scene (122.5-130.8),
-18.5 s under the elephant's (376.3-394.8, in the pool), 14.3 s under the
-crayfish's (408.8-423.1) and 28 s under the castle's (440.8-468.8, on the
-chair) — and the port's replay of it sits and swims her within 4 s all the
-way (her final sit 498.2 for the PC's 502.4, his crash 504.1 / 506.7). The
-gauge: fires of 20k (the elephant 389.8, the crayfish 412.8, the towel and
-the castle 441.5 / 444.9), 30k (the castle's extra 459.0) and 30k (the
-crash's credit 504.75), 360 a second off, so the crash peaks at 98 600 of
-the 100 000 the collapse takes — no COLLAPSE! on the PC either, GOOD JOB!
-(the port 98.9 / rating 90). The plan's structure cannot reach it: the
-crash is his lap-5 board, 38.3 s after the castle's third credit plus
-2.3 s to the credit, and he waits 5.1 s more for her sit because the
-castle's scene held her chair — with her sitting as he arrives the peak
-would be 100 170 (a 0.5 s margin), and every lever (the awning's coin
-moved to lap 3 so its hold goes, the elephant's to lap 5) either keeps
-that margin or loses the base (the elephant's and the crayfish's residue
-is what makes 85 070 at 459: without one of them 72 540 / 64 980). The
-collapse needs the castle's three on his lap-3 visit (337) and the second
-spring's crash on his lap-4 board (348, while she sits 331.7-352): the
-gauge then crosses 100 000 at the castle's third credit, 9 s after the
-crash (74 000 + 30 000), a 5 s margin — a plan compressed by a lap
-(the elephant's bucket before his 276, the crayfish before his 308, the
-towel and the castle before 337, the spring before 346) — but the sum
-there is 63 700 at the third credit without a crash inside his own castle
-scene (he cannot dive while he reacts), so that structure does not reach
-it either. Three re-lays tried in the port on 2026-10-25: the awning's
-pedal held back for his lap-3 board (her chair's 8.3 s hold at 122 gone,
-her final sit 7 s earlier) — the awning's predicate never holds past his
-lap-2 board (the first tricked board use unlocks it for that lap alone),
-so the pedal cannot move; the whole plan a lap later (v4: the fires at
-495-564, the crash 609.0, 98.9 again — her holds follow his scenes, the
-phase does not drift in the port). What is left is a plan with another
-coin order; the marks stay and 207 is GOOD JOB! as on the PC.
+**Every bar holds through his scene (2026-10-03) — the Trick Camera's
+pause, read 2026-10-18.** 210's Mother read the same way (the bar hook over
+her naps, 240 ticks each): asleep 1.8-24.2, 34.3-55.3 … 320.8-340.8 s, then
+356.5-397.8 — 41.3 s for the 20.5 — with his fall into the empty pool (the
+tickle at 348, the hard shout to 369) inside it; her flag 4 and the bar's
+count stood together. The first reading made it the bar object's own rule
+and marked her bar clips in the overlays (PCBarClips, held while the port's
+scene flag was up). It is not the bar's: it is the actor's, and Woody's as
+well — the next paragraph. Olga's bars (202's and 210's mat, 210's shower)
+run exactly their ticks through his scenes (202's probe, nocatch8,
+2026-10-24: eleven stays, spans 120/97/120/97/120/97/120/97/120/119/120):
+no scene pauses her.
+
+**The Trick Camera (2026-10-18).** The manual's Options Menu has it — "the
+trick camera will pan to the neighbour just before a successful trick takes
+effect" — and gameoptions.xml keeps it as `<ingame autoscroll=>`. NFH2
+builds its options with it on (game.exe's constructor fcn.0040c26d: the
+byte +4 = 1 beside the time limit's +5), NFH1's file comes with it off; the
+oracle's prefix has the shipped values, so every Season 2 trace was taken
+with the camera on, and the reference videos were played with it off (no
+"Neighbour camera" label on any scene, generic/strings.xml's `camera`
+category). The port had neither: no camera, and the Mother's holds alone.
+GameLogic.dll carries the option as flag 8 of every scene element: the
+wrapper fcn.1000f5c9 reads the level's option byte ([level+0x28]->+4,
+0x1000f5e8-0x1000f5f7) and builds a start (fcn.1000f51a: its flags argument
+OR 1, OR 8 with the option) before the step's list and an end
+(fcn.1000ebbf: the flags, OR 8) after it. The callback's update
+(0x1000d70b) runs fcn.1000d31a for a start: the level's scene flag +0x6e
+whatever the option (0x1000d338 — the completion check's, "The level's end"
+above); then, with flag 8, it waits while Woody's mini-game runs (the
+level's slot 0x50, 0x1000d347-0x1000d354), sends the camera to the actor
+(slot 0x40; the actor's room where the flags have bit 2, 0x1000d36a), sets
+flag 0x100000 on the actor named `mother` where the flags have bit 1 and
+her 0x10000 — a behaviour fiber of hers — is not up (0x1000d423-0x1000d489)
+and on the actor named `woody` the same way whatever the flags
+(0x1000d4e6-0x1000d4fe). fcn.1000d559, the end, clears the scene flag,
+releases the camera and clears both actors' 0x100000 (0x1000d5e8,
+0x1000d64f). The flag is a pause: an actor's queue runner (fcn.100492a8)
+tests it first and runs no job while it is up (0x100492c5-0x100492cc; a
+walking actor is put into its `wait` animation, fcn.10008a92) — so a walk,
+an action and a bar all stand where they are, and the player's clicks,
+which the level's message loop still takes and pushes as jobs, wait on
+Woody's queue. The flags argument at GameLogic's 71 sites of the four
+builders (fcn.1000f5c9, fcn.1000f51a and their twins of the builder API,
+fcn.1000ff47, fcn.1000ffb8): 6 on 41 of them, 2 on 211's, 212's parrot
+ledge and 213's (the Mother paused, the camera on the actor), 4 where she
+is in the scene herself — 207's crash through the awning onto her chair
+(0x10016c5c), 210's elephant (0x1001a296), 214's pistol (0x1003aca1) —, 0
+on 205's, 206's launch pad and the two lessons'.
+The traces agree to the tick (the `tick` events' actor flags): 207's run
+has Woody and the Mother paused 122.5-130.8, 376.3-394.8, 408.8-423.1 and
+440.8-468.8 — the spring's, the elephant's, the shell's and the castle's
+scenes — and Woody alone 502.7-515.3 through the crash; 206's has the
+dynamite's and the weights' with her, the teddy's (the launch pad, flags
+0) and the lesson's 34.6 s without; 202's two scenes pause Woody 6.1 and
+15.9 s. Her chair `enter` stands with the rest: 207's shell scene caught
+her 0.5 s into it and the bar began 14.3 s late.
+Carried (2026-10-18): the option is the PC profile's for Season 2
+(World.pc_trick_camera: the player's stored TrickCamera setting, the
+original's default — on — where none is stored; the menu's toggle shows
+that default; Season 1's own camera code is not read, the profile leaves
+it off there). A scene's start pauses Woody (unless his catch sequence is
+on) and, by the scene's flags, the Mother (World._pc_scene_set): their
+ticks, their routines' and their bars' are passed over, the clocks of
+their animations and of the item whose clips time the stay stand
+(World._pc_freeze), a click made meanwhile is taken at the scene's end
+(woody_click), and the camera rides the scene's actor and glides back to
+Woody (Viewer._update_camera). The scenes' flags come from the lifted
+steps (lap_model_s2._site_flags reads them at the call sites; PCScene's
+third entry where they are not 6, `pc_durations_s2.py --scene-flags`).
+PCBarClips, MotherSleepBehaviour's hold and the progress bar's are gone
+with the reading they stood for; with the option off nothing holds, as on
+the original. 207's replay of the oracle's run now pairs 22 bubbles within
+-0.42 s over 375 s (-0.71 before, her last sit 4 s early).
+The start's wait for a mini-game is carried too: the port's scene, due
+while Woody plays one, holds the neighbour — his clips, his routine and the
+reaction's timers (every delayed call of his carries its pawn) — until the
+game is over, then pauses Woody for the scene (World._pc_scene_hold;
+208's second rat is taken in exactly that wait).
+The plans: a plan states the option it is laid for where it matters
+(`option trickcamera on|off`, the harness; the default the original's),
+and NFH_TRICK_CAMERA pins it for a sweep. With the option off the fourteen
+Season 2 plans stood at 100 as they were. With it on Woody loses the
+scenes' seconds, and five plans whose legs raced them did not hold
+(runs/tc_on1: 202 54 %, 205 90 %, 208 25 %, 211 67 %, 212 40 %); they are
+laid again so that nothing of Woody's has to happen inside a scene:
+- 202: the sawfish goes on the rail while he lies on his lap-4 mat, round
+  by Zone04 (the swim's scene, 15.9 s on the original, held Woody for the
+  whole window between the sea and his walk to the rail);
+- 205: the eels go into the chef's pot before the egg (the skis' scene
+  kept Woody from the pot until after the lap-3 chef);
+- 207: v10, the pile of seven (below);
+- 208: the first rat feeds the snake in the Mother's dressing-room stay,
+  the rake and Fifi with it; the second rat's game runs into the
+  platform's scene start, which waits for it; the elephant's round before
+  he comes round to the shoe machine — the collapse at the bowl, 110 880;
+- 211: the sweets go down in the first Zone04 raid (a rush after the sign
+  and the rod), not between the life jacket's and the diving gear's
+  scenes;
+- 212: the whole pile is laid before its first coin — the dagger on the
+  whip right after his lap-6 whip, the TNT and the paint while he is at
+  the ledge and she at her statue, the resin, the slot and the ledge
+  before the whip pays.
+Each of them, and the nine untouched plans, is at 100 with the option on
+and off (runs/vtc2_pc, vtc2_pc_tcoff) — but 212, whose early whip window is
+shut with the option off (her round stands 6 s otherwise against his
+lap-6 whip): its plan of before is kept beside it as
+`Level212-tcoff.txt`, the option stated in both.
+Open: the paused walker's `wait` pose (the port holds the walking frame);
+Season 1's Trick Camera (NFH1 ships it off; game.exe's camera code is not
+read — the profile leaves it off there whatever the setting).
+
+**207's pile (2026-10-18).** Two plans sat on the edge of their collapse
+under the holds: 211's phone coin landed at 99.94 (its final window opens
+on the Mother's sit clip since, 100.0 at 264.8) and 207's board crash at
+98.9. 207's was the original's own: the PC's run of that plan (600 s, the
+bar and gauge hooks, nocatch9/10) fires 20k (the elephant 389.8, the
+crayfish 412.8, the towel and the castle 441.5 / 444.9), 30k (the bill
+459.0) and 30k (the crash 504.75) at 360 a second off and peaks at 98 600
+of the 100 000 — no COLLAPSE! there either. The crash is his next board
+after the castle, 38.3 s on, and he waits 6 more for her sit: the Trick
+Camera had held her 18.5 + 14.3 + 28.0 s through his three scenes and him
+only the 41 s they lengthen his lap by.
+Three more things of 207 were read on the way and carried: the bar after
+the whiskey — the bar step asks isObjectPresent(bar/bar_whiskey)
+(0x10016588) and plays the keeper's order_drink_drunken (makedrink_drunk,
+110 frames for makedrink's 94: 9.42 s, every visit from the whiskey on —
+the port's lap ran 1.3 s a lap ahead; lap_model_s2.PRIMED_ARMS,
+PCWhenPrimed on the Bartender); the linked castle's end at the billboard
+(the continuation 0x1001513f leaves him at beachleft/bill's neighbor_out,
+190 / 589, and the walk to the mat takes 37 ticks where the port's had him
+on the towel at once: PCApproach `txtl` -324 / `dpxtl` -11,
+code_places_linked over LINKED_CONT); and the awning's pole: the first
+spring's crash hides pool/awning and shows pool/awning_pole for good
+(0x10016db0-0x10016df5, no step switches it back), so the pedal fits any
+time after it.
+The plan (v10): the seven records sum to 160 000, so the whole pile has
+166 s; the first spring's 20 000 is held back for the pile lap's own board
+and the crash is the next lap's — spring 233.9, elephant 281.2, shell
+304.2, castle 332.9 / 336.3, bill 350.4, crash 396.2: 71 860 + 30 000 =
+101 590 on the original (the oracle's run x1; her sit 5 s after his
+arrival still, a 4.4 s margin) and 101 830 in the port (394.7); with the
+Trick Camera off her cycle runs free, she is seated as he arrives and the
+port has 103 390 at 390.4. The oracle's runner leaves Woody where his last
+leg ended — nine would-be catches in the pool room, each one the port's
+replay of the same inputs has within 2 s — so the choreography's proof is
+the port's own run (no catch, no restart) over that agreement.
 
 **213's picnic exit (2026-10-03).** The third lap's walk from the
 tricked picnic to the pinata was 2.2 s short in the port: the PC's leave

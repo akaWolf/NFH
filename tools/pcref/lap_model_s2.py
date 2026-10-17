@@ -136,6 +136,39 @@ ELEM = {'fcn.10002cd5': 'DO', 'fcn.1000f6c7': 'SWITCH', 'fcn.1000f977': 'SHOUT',
         # a wait of so many ticks (vtable 0x100ab804: its run 0x1000c9de counts
         # the pushed ticks down; 205's mat step waits 72 after the `talk`)
         'fcn.1000ca24': 'WAIT'}
+def _site_flags(k, fn, ebx0):
+    """the flags argument of a scene element's call at listing line k: the
+    pushes back to the call before it, last first — fcn.1000f5c9 (SET: out,
+    the body's two slots, the flags) and its builder twin fcn.1000ff47 (the
+    builder in ecx: the body, the flags) take it as the earliest of them;
+    fcn.1000f51a / fcn.1000ebbf (out, the flags, the option byte) as the one
+    before the last; their builder twins fcn.1000ffb8 / fcn.1000f03c (out,
+    the flags) as the earliest. A zeroed ebx (the prologue's `xor ebx, ebx`,
+    `ebx0`) is 0; None for a register the listing does not settle"""
+    pushes = []
+    j = k - 1
+    while j > 0 and k - j < 40:
+        _a, t = ins(j)
+        j -= 1
+        if t is None:
+            continue
+        if t.startswith('call'):
+            break
+        if t.startswith('push '):
+            pushes.append(t[5:].strip())
+    if fn in ('fcn.1000f51a', 'fcn.1000ebbf'):
+        v = pushes[1] if len(pushes) > 1 else None
+    else:
+        v = pushes[-1] if pushes else None
+    if v is None:
+        return None
+    if re.match(r'^(0x[0-9a-f]+|[0-9]+)$', v):
+        return int(v, 0)
+    if v == 'ebx' and ebx0:
+        return 0
+    return None
+
+
 class Level:
     def __init__(self, n):
         self.n = n
@@ -424,6 +457,12 @@ def run_step(lv, start, bytevars, maxn=4000, trace=False, unknown=0, streq=0, la
                     # a constant, or the step's own argument written into the
                     # reserved slot (201's buffet: [ebp+0xc], the actor)
                     imms = [first_push] if isinstance(first_push, int) else []
+                if kind in ('SET', 'Ef51a', 'Eebbf'):
+                    # a scene element's flags, read at the call itself
+                    # (_site_flags): the slots since the last call mix them
+                    # with the option byte and the out pointers
+                    fl = _site_flags(k, fn, bool(regs.get('ebx0')))
+                    imms = [fl] if fl is not None else []
                 if kind == 'E2f40' and pose:
                     ev.append((kind, args, imms, 'instant')); pose = False
                 else:
@@ -1891,6 +1930,40 @@ def code_stays(n):
     return out
 
 
+# a station's other arm while a priming of Woody's stands in the scene: {level:
+# {mobile item: (the primed mobile item, the presence the priming leaves
+# ((hidden, shown), ...), {the lap pair's action: the arm's})}} — 207's bar once
+# the keeper has the whiskey: the bar step asks isObjectPresent(bar/bar_whiskey)
+# (0x10016588-0x100165af; the combination bar/bar_whiskey removes bar/bar for
+# good, nothing switches it back) and plays the keeper's order_drink_drunken
+# (0x100165b1; makedrink_drunk, 110 frames) where the lap plays order_drink
+# (makedrink, 94)
+PRIMED_ARMS = {207: {'Bartender': ('Bartender', (('bar_bar', 'bar_bar_whiskey'),),
+                                   {'order_drink': 'order_drink_drunken'})}}
+
+
+def code_stays_primed(n):
+    """{mobile item: (the primed item, the stay's seconds)} of PRIMED_ARMS:
+    code_stays with the priming's presence in the lap and the arm's actions
+    paired"""
+    out = {}
+    for item, (primed, present, acts) in PRIMED_ARMS.get(n, {}).items():
+        lp, pr = LAP_PRESENT.get(n), PAIRS[n][item]
+        LAP_PRESENT[n] = tuple(lp or ()) + tuple(present)
+        PAIRS[n][item] = [(sel, o, acts.get(a, a)) for sel, o, a in pr]
+        try:
+            v = code_stays(n).get(item)
+        finally:
+            PAIRS[n][item] = pr
+            if lp is None:
+                del LAP_PRESENT[n]
+            else:
+                LAP_PRESENT[n] = lp
+        if v is not None:
+            out[item] = (primed, v)
+    return out
+
+
 def _end_of(d, g, go, parts, hid=None):
     """(room, x, y) where a step leaves him (lap_estimate's position): a
     hideout's leave at its `<actor>_out` (_leave_place) and the translations
@@ -2821,7 +2894,7 @@ def scene_steps(n):
     for item in SCENE_STEPS.get(n, {}):
         sc = _scene_secs(_scene_span(d, _scene_step_events(n, item)))
         if sc and item in SCENE_CONT.get(n, {}):
-            sc = [sc[0], 'shout']
+            sc = [sc[0], 'shout'] + sc[2:]
         out[item] = sc
     return out
 
@@ -3224,12 +3297,49 @@ def _step_parts_split(d, ev, own=None, walked=True):
 # fcn.1000ebbf (Eebbf) an end, and the wrapper fcn.1000f5c9 (SET) puts a start
 # before the list built so far and an end after it
 SCENE_ON, SCENE_OFF = ('Ef51a',), ('SET', 'Eebbf')
+# the flags most scenes are built with (41 of the 71 call sites of
+# fcn.1000f5c9 / fcn.1000f51a and their builder twins fcn.1000ff47 /
+# fcn.1000ffb8): the Mother paused with Woody, the camera on the actor's room
+SCENE_FLAGS = 6
 # (an element appended to another actor's sequence — 'O' before its kind —
 # stores the same flag: 204's gong step raises it in the Elvis's, before his
 # `use`, 0x10031f72)
 
 
+class _Span(tuple):
+    """a _scene_span with the flags its scene elements were built with"""
+    flags = None
+
+
+def _scene_flags(ev):
+    """the flags argument of the flow's first scene element: fcn.1000f5c9's
+    (SET: its third parameter, passed on to both its callbacks) or
+    fcn.1000f51a's (Ef51a: the second) — the camera callback's +4 before the
+    builders OR in bit 0 (a start) and bit 3 (the level's `autoscroll` option,
+    [level+0x28]->+4). With that option the start (fcn.1000d31a) pauses Woody
+    (the actor named `woody`: flag 0x100000 unless his 0x10000 is up,
+    0x1000d4e6-0x1000d4fe) and, on bit 1 (value 2), the actor named `mother`
+    the same way (0x1000d423-0x1000d489); bit 2 (value 4) has the camera take
+    the actor's room where it is known (0x1000d36a). None where the walker
+    read no constant"""
+    for e in ev or []:
+        k = e[0].lstrip('O') if isinstance(e[0], str) else None
+        if k in ('SET', 'Ef51a') and len(e) > 2 and e[2] and isinstance(e[2][0], int):
+            return e[2][0]
+    return None
+
+
 def _scene_span(d, ev, own=None, walked=True):
+    """_scene_span2 with the scene's flags (_scene_flags) on the tuple"""
+    sp = _scene_span2(d, ev, own, walked)
+    if sp is None:
+        return None
+    out = _Span(sp)
+    out.flags = _scene_flags(ev)
+    return out
+
+
+def _scene_span2(d, ev, own=None, walked=True):
     """the scene of a tricked flow — the level's flag +0x6e (SCENE_ON /
     SCENE_OFF) on the flow's clock (_flow): a step whose list the wrapper
     closes (a SET in it) raises it at its first element, Ef51a raises it, the
@@ -3417,7 +3527,14 @@ def _scene_secs(span):
     if span is None:
         return []
     rise, drop = span
-    return [_secs(rise), _secs(drop) if isinstance(drop, int) else drop]
+    out = [_secs(rise), _secs(drop) if isinstance(drop, int) else drop]
+    fl = getattr(span, 'flags', None)
+    if fl is not None and fl != SCENE_FLAGS:
+        # the scene elements' flags where they are not the usual 6
+        # (_scene_flags): 207's crash on the Mother and 210's elephant 4 — she
+        # is in the scene, not paused —, 213's 2
+        out.append(fl)
+    return out
 
 
 def _shout_tail(d, ev, own=None, walked=True):
@@ -3912,7 +4029,7 @@ def code_stays_tricked(n):
                           'tail': _secs(_shout_tail(d, evc)),
                           'cont': 0.0})
                 if e.get('scene'):
-                    e['scene'] = [e['scene'][0], 'shout']
+                    e['scene'] = [e['scene'][0], 'shout'] + e['scene'][2:]
                 if kind == 'fight':
                     ft = d.action_ticks('neighbor', 'fight', actor=actor)
                     e['hit'] = {actor: _secs(ft)}
@@ -4226,6 +4343,27 @@ def code_places_linked(n):
             per.append(q if q != mine[k] else None)
         if any(x is not None for x in per):
             out[item] = per if many else per[0]
+    # a linked flow that hands over to another step (LINKED_CONT) leaves him
+    # where that step's last hideout leave does: 207's sand castle over the
+    # hedgehog's towel ends at the billboard — its `enter` and `leave`
+    # (0x1001513f), out at beachleft/bill's neighbor_out, 324 px left of the
+    # castle's hotspot and 11 above the floor line (the oracle's run: 190 / 589
+    # from the SHOUT to the mat's GoTo)
+    for item, cont in sorted(LINKED_CONT.get(n, {}).items()):
+        if item in out or item not in pairs:
+            continue
+        lv2 = Level(n)
+        for hid, shown in LAP_PRESENT.get(n, ()):
+            lv2.present.discard(hid); lv2.present.add(shown)
+        for it in (item, mobile_linked(n).get(item)):
+            if it in trick:
+                shown, hidden = trick[it]
+                lv2.present = (lv2.present - hidden) | shown
+        evc, _nx = run_step(lv2, cont[0], {}, unknown=1, streq=1)
+        q = _place_of(d, g, evc)
+        if q is not None:
+            many, visits = pairs[item]
+            out[item] = [q] * len(visits) if many else q
     return out
 
 

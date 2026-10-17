@@ -356,7 +356,27 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   `sub esi, [leveldata+0x28]`): the gauge once a second and at every jump.
   207's run: 20k/20k/30k for the castle's three, 30k for the board crash,
   360 a second off, the crash's peak 98 600 of 100 000 — no collapse on the
-  PC either, which the port reproduces with PCBarClips restored (98.9).
+  PC either (the plan of that day; v10's pile peaks at 101 590, the run x1).
+- The Trick Camera: the prefix's gameoptions.xml has NFH2's shipped
+  `<ingame autoscroll="true">` — every reaction scene pauses Woody and, by
+  the scene's flags, the Mother (their flag 0x100000 in the `tick` events'
+  actors: bit 20), so a scripted input lands on Woody's queue and runs at
+  the scene's end. A run with it off: `python3 tools/pcoracle/gameopts.py
+  nfh2 ingame.autoscroll=false` before it (WDBG_PREFIX for the other
+  prefix) — and back to true after. NFH1's file has it off.
+- A plan variant of one level: `~/nfh-bench/wine/s2xplan.sh <level number>
+  <folder> <plan> <tag> [secs]` (WDBG_PLAN, the gauge and the bars logged,
+  uncatchable; `s2x207.sh <plan> <tag> [secs]` is 207's); the replay and its
+  pairing as for a batch run — `UNTIL=<s> NFH_NO_CATCH=1 replay.sh 207 in_b1
+  <tag>`, `s2pair.sh <tag> 207`, `catch_report.py 207 <trace> <run dir>`.
+  The runner leaves Woody where his last leg ended (no park of its own), so
+  an uncatchable run's would-be catches are the runner's standing about, not
+  the plan's: read them against the port's replay of the same inputs. 208's
+  probe `rats` (two takes in a row): the second click on the altar's game
+  does nothing while the first rat is held.
+- `replay.sh` runs the port through `$NFH_RUN_TRICKS` where the bench sets
+  one (`python3 tests/run_tricks.py` else) — the bench's wrapper keeps the
+  replays off the GPU, which the box shares.
 
 ## What the plan batches found (2026-10-03 03:00)
 

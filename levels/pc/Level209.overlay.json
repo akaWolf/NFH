@@ -124,7 +124,8 @@
     "PCLaugh": 0,
     "PCScene": [
      0.17,
-     "shout"
+     "shout",
+     2
     ],
     "PCUseSecondsTricked": 4.67,
     "PCShout": 0,
@@ -198,10 +199,7 @@
     },
     "PCDepartTicks": {
      "Mother": 1
-    },
-    "PCBarClips": [
-     "MotherRoomIdle"
-    ]
+    }
    }
   },
   {

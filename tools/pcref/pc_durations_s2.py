@@ -743,6 +743,15 @@ def write_code_stays(ov, n, clips):
             t = d.action_ticks(obj, act)
             if t is not None:
                 put(item, [round(t / 12.0, 2)])
+    # a station's stay while a priming of Woody's stands in the scene
+    # (lap_model_s2.PRIMED_ARMS: 207's bar after the whiskey) — the item's
+    # PCWhenPrimed arm of that primed item, other arms left as they are
+    for item, (primed, secs) in sorted(lap_model_s2.code_stays_primed(n).items()):
+        for e in ov['patches']:
+            st = e.get('set') or {}
+            if e.get('object') == item and 'PCUseSeconds' in st:
+                st.setdefault('PCWhenPrimed', {}).setdefault(primed, {})['PCUseSeconds'] = secs
+                break
 
 
 def mobile_icons(n):
@@ -937,8 +946,48 @@ def write_code_keys(n):
     print('   written', p)
 
 
+def write_scene_flags(n):
+    """the scene elements' flags alone (lap_model_s2._scene_flags) into the
+    level's overlay: the third entry of PCScene / PCSceneLinked where they are
+    not the usual 6 — the keys the oracle's stands and the hand patches have
+    settled since the last --code-keys stay as they are"""
+    import copy
+    p = os.path.join(ROOT, 'levels', 'pc', 'Level%d.overlay.json' % n)
+    ov = json.load(open(p))
+    ov2 = copy.deepcopy(ov)
+    clips, _waits = clip_secs(n)
+    write_tricked_keys(ov2, n, clips)
+
+    def key(e):
+        return (e.get('object'), e.get('component'), e.get('zone'),
+                json.dumps(e.get('match')) if e.get('match') else None)
+    flags, seen = {}, {}
+    for e in ov2['patches']:
+        k = key(e); i = seen.get(k, 0); seen[k] = i + 1
+        for kk in ('PCScene', 'PCSceneLinked'):
+            v = (e.get('set') or {}).get(kk)
+            if isinstance(v, list) and len(v) == 3:
+                flags[(k, i, kk)] = v[2]
+    seen = {}
+    for e in ov['patches']:
+        k = key(e); i = seen.get(k, 0); seen[k] = i + 1
+        for kk in ('PCScene', 'PCSceneLinked'):
+            v = (e.get('set') or {}).get(kk)
+            if isinstance(v, list) and len(v) >= 2:
+                fl = flags.get((k, i, kk))
+                e['set'][kk] = v[:2] + ([fl] if fl is not None else [])
+                if fl is not None:
+                    print('   %-22s %-14s flags %d' % (e.get('object'), kk, fl))
+    json.dump(ov, open(p, 'w'), ensure_ascii=False, indent=1); open(p, 'a').write('\n')
+    print('   written', p)
+
+
 def main(argv):
     write = '--write' in argv
+    if '--scene-flags' in argv:
+        for n in [int(a) for a in argv if a.isdigit()] or list(range(202, 215)):
+            write_scene_flags(n)
+        return
     if '--code-keys' in argv:
         for n in [int(a) for a in argv if a.isdigit()]:
             write_code_keys(n)

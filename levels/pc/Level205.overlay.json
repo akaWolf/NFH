@@ -52,7 +52,8 @@
     },
     "PCScene": [
      0.17,
-     "shout"
+     "shout",
+     0
     ],
     "PCUseSecondsTricked": 17.67,
     "PCShout": 1,
@@ -100,7 +101,8 @@
     "PCLaugh": 3,
     "PCScene": [
      0.17,
-     "shout"
+     "shout",
+     0
     ],
     "PCUseSecondsTricked": 6.58,
     "PCShout": 1,
