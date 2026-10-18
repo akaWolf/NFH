@@ -65,6 +65,9 @@
      -36
     ],
     "PCToiletPaysAt": 2.416667,
+    "PCToiletPostAt": {
+     "Olga": 3.5
+    },
     "PCToiletPlace": [
      495,
      19
@@ -905,7 +908,6 @@
       "inv": true
      }
     },
-    "PCUseSeconds": 4.083333,
     "PCClipSecondsRole": {
      "Olga": {
       "OlgaWCEnter": 1.75,
@@ -921,7 +923,8 @@
       "now": true,
       "plain": true
      }
-    }
+    },
+    "PCUseSeconds": 4.083333
    }
   },
   {

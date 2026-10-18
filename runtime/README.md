@@ -3785,8 +3785,13 @@ on the same queue's rules:
   stood beside him (`Routine.run_to_hit_pawn`); where the mobile scene has
   her there already the run is its ticks in place (`_pc_run_inplace`, the
   recorder's `pc_run`). Her own action before the run plays where she
-  waits (PCHitMad: 211's `mad` in the wc), the hit's sequence is the fight
-  alone. After it she walks back from the fight's place in the PC's time
+  waits (PCHitMad: 211's `mad` in the wc) from the tick his action posts
+  it — the wc's `puke`, 42 ticks into it (PCToiletPostAt: the post and the
+  `mad` built in 3316, seven ticks before his flow hands her the fight) —,
+  and the hit's sequence is the fight alone. Her hideout's `leave` is
+  built the tick after her icon and lasts the rest of its lead where the
+  clip is her own (PCHitLeaveClip: 210's Mother up from her chair,
+  5276-5292). After it she walks back from the fight's place in the PC's time
   where the scene has her in reach of her station already
   (`Routine._pc_walks_in_place`: 207's Olga to her mat round the
   neighbour, 58 moves 3744-3801), and where the fight answered the tricked
@@ -3944,10 +3949,10 @@ Open, with numbers:
 - What is left of the others' clocks. 213's Olga's run to the fight at the sunk boat
   (4413-4467) is a part of her clips, not a walk of the port's. 205's
   Olga's first move, three px up to the mat's hotspot in tick 2, is a
-  frame. 211's `mad` starts as his flow hands her the fight, six ticks
-  after `puke` posts it (3323 for 3317), its clip the ticks left to her
-  run. 210's Mother stays in her look under m_hurt_n where the original
-  plays the chair's `leave` (5276-5292).
+  frame. Olga's leaves of the hideouts that show her by their own clips —
+  204's rickshaw, 207's mat, 214's shower — before her run to a fight are
+  the object's clip of the mobile's affect, not timed to the leave's
+  ticks.
 - The tricked pistol (214) and 207's hedgehog towel are in no run of the
   original — their stands are the code's (100 ticks; the lay-down and
   `hurt_low`, 53), not seen on its ticks. The other direct placements of

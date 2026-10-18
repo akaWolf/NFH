@@ -91,6 +91,9 @@
     "PCHitIconLead": {
      "Mother": 1.583333
     },
+    "PCHitLeaveClip": {
+     "Mother": "MotherGetUpPillow"
+    },
     "PCFixDepart": [
      805,
      -30

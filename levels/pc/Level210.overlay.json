@@ -41,6 +41,9 @@
     "PCHitIconLead": {
      "Mother": 1.5
     },
+    "PCHitLeaveClip": {
+     "Mother": "MotherGetUpPillow"
+    },
     "PCCreditAt": 2.666667,
     "PCJingleAt": [
      2.666667

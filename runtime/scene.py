@@ -329,9 +329,9 @@ class Item:
                  'pc_shout_linked', 'pc_fix_secs_linked', 'pc_linked_pays_at',
                  'pc_shout_tail', 'pc_shout_tail_linked', 'pc_scene', 'pc_scene_linked', 'pc_scene_pre',
                  'pc_jingle_at', 'pc_jingle_at_linked', 'pc_hit_jingles_linked', 'pc_jingle',
-                 'pc_hit_secs', 'pc_hit_after', 'pc_hit_run', 'pc_hit_icon_lead', 'pc_hit_mad', 'pc_hit_secs_linked', 'pc_hit_place_linked', 'pc_affect_at', 'pc_resume_head_secs', 'pc_extra_coin_linked',
+                 'pc_hit_secs', 'pc_hit_after', 'pc_hit_run', 'pc_hit_icon_lead', 'pc_hit_leave_clip', 'pc_hit_mad', 'pc_hit_secs_linked', 'pc_hit_place_linked', 'pc_affect_at', 'pc_resume_head_secs', 'pc_extra_coin_linked',
                  'pc_extra_pays_after_hit',
-                 'pc_extra_pays_at_linked', 'pc_trick_arm', 'pc_trick_fire', 'pc_toilet_pays_at', 'pc_toilet_place',
+                 'pc_extra_pays_at_linked', 'pc_trick_arm', 'pc_trick_fire', 'pc_toilet_pays_at', 'pc_toilet_post_at', 'pc_toilet_place',
                  'pc_fix_depart', 'pc_use_secs_compound', 'pc_credit_at_compound',
                  'pc_jingle_at_compound', 'pc_extra_pays_at',
                  'enable_anim_index_control', 'anims_to_control',
@@ -1444,6 +1444,9 @@ class Item:
         # her hideout's leave and the GoTo's tick still before her
         # (World.play_angry; 210's Mother out of her chair, 18 ticks)
         self.pc_hit_icon_lead = dict(d.get('PCHitIconLead') or {}) or None
+        # PCHitLeaveClip {role: clip}: the clip of her hideout's leave, played
+        # through the icon's lead before her run (World.play_angry)
+        self.pc_hit_leave_clip = dict(d.get('PCHitLeaveClip') or {}) or None
         # PCHitMad {role: seconds}: her own action before her run to him —
         # the clips her hit sequence opens with on the mobile, played where
         # she waits for these seconds up to her first move (211's Olga in the
@@ -1483,6 +1486,10 @@ class Item:
         # coin) this far into the wc's puke (tools/pcref/lap_model_s2.py
         # TRICKED_RUSH)
         self.pc_toilet_pays_at = d.get('PCToiletPaysAt')
+        # PCToiletPostAt {role}: the second of the wc's action its behaviour
+        # is posted at — the co-actor's own action before her run answers
+        # on that tick (PCHitMad; Routine._urgent_arrived)
+        self.pc_toilet_post_at = dict(d.get('PCToiletPostAt') or {}) or None
         # the PC profile's Season 2: where the rush this item's trick sends
         # him on leaves him — [the x, the height against the floor line] in
         # px of the PC room: the rush step's GoTo element after its action

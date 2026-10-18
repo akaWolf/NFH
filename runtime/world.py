@@ -10265,6 +10265,15 @@ class Routine:
                 if src is not None:
                     self.pc_credit3_timer = float(src.pc_toilet_pays_at)
                     self.pc_credit3_item = src
+                    for _role, at in (src.pc_toilet_post_at or {}).items():
+                        # the wc's action posts the co-actor its behaviour as
+                        # its job ends, and her own action before the run
+                        # answers on that tick (PCToiletPostAt, PCHitMad:
+                        # 211's Olga, the `puke`'s post and her `mad` on the
+                        # wc in 3316 — his flow hands her the fight in 3323)
+                        if w is not None:
+                            w.call_later(float(at), lambda src=src: w._pc_hit_mad_start(src, self.pawn),
+                                         owner=self.pawn)
                     # (the stand's first frame is the next: Routine.tick's `armed`)
                     self._pc_arm_frame = pcprofile.FRAME
             ft = self._pc_trick_item(it)
@@ -14618,32 +14627,40 @@ class World:
                         # and out — GameLogic 0x100391cc, 0x1003917e -> fcn.1000eb19)
                         self.call_later(after, lambda afr=afr, pawn=pawn: afr.run_to_hit_pawn(pawn), owner=pawn)
                         mad = (item.pc_hit_mad or {}).get(affected.role)
-                        seq0 = [x for x in affected.hit_pawn_action.get('sequence', ()) if affected.anim.has(x)]
-                        if mad and mad > 0.0 and len(seq0) > 1:
+                        if mad and mad > 0.0 and not afr._pc_mad_played:
                             # her own action first, where she waits (PCHitMad):
                             # the clips before her hit's last, at the pace
-                            # that lasts it — then the run, and the fight alone
-                            # (begun on the PC as his action posts — 211's
-                            # `puke`, six ticks before his flow hands her the
-                            # fight here: the clip takes what is left to her
-                            # first move)
+                            # that lasts it — then the run, and the fight
+                            # alone. (Begun as his action posts where that is
+                            # before this hand-over — 211's `puke`,
+                            # Routine._urgent_finished; here the clip takes
+                            # what is left to her first move)
                             mad = min(mad, after)
-
-                            def mad_on(affected=affected, afr=afr, clips=seq0[:-1], mad=mad):
-                                mobile = affected.anim.sequence_seconds(clips)
-                                if mobile <= 0.0 or afr._urgent_action is not None:
-                                    return
-                                affected.anim.hold_clip = None
-                                affected.anim.time_scale = pcprofile.Paced(mobile / mad)
-                                affected.anim.play_sequence(clips, as_sequence=False)
-                                afr._pc_mad_played = tuple(clips)
-                            self.call_later(after - mad, mad_on, owner=pawn)
+                            self.call_later(after - mad, lambda item=item, pawn=pawn, mad=mad:
+                                            self._pc_hit_mad_start(item, pawn, mad), owner=pawn)
                         lead = (item.pc_hit_icon_lead or {}).get(affected.role)
                         if lead and 0.0 < lead <= after:
                             # (her fight step's icon from the tick it takes
                             # the behaviour: PCHitIconLead)
                             self.call_later(after - lead, lambda afr=afr: setattr(afr, '_pc_hit_icon', True),
                                             owner=pawn)
+                            lclip = (item.pc_hit_leave_clip or {}).get(affected.role)
+                            tk = 1.0 / pcprofile.TICKS_PER_SECOND
+                            if lclip and lead > tk and affected.anim.has(lclip):
+                                # ... and her hideout's `leave` is built the
+                                # tick after it and lasts the rest of the lead
+                                # (PCHitLeaveClip: 210's Mother out of her
+                                # chair — ICON m_hurt_n in 5275, the `leave`
+                                # in 5276, her first move in 5293; her look's
+                                # loop through those ticks before)
+                                def leave_on(affected=affected, afr=afr, clip=lclip, secs=lead - tk):
+                                    mobile = affected.anim.sequence_seconds([clip])
+                                    if mobile <= 0.0 or afr._urgent_action is not None:
+                                        return
+                                    affected.anim.hold_clip = None
+                                    affected.anim.time_scale = pcprofile.Paced(mobile / secs)
+                                    affected.anim.play_sequence([clip], as_sequence=False)
+                                self.call_later(after - lead + tk, leave_on, owner=pawn)
                     else:
                         afr.run_to_hit_pawn(pawn)      # Pawn.RunToHitPawn
                 oit = afr.item
@@ -15297,6 +15314,35 @@ class World:
             routine.state = routine.USING
         if pawn.wait_in_fear_anim and pawn.anim.has(pawn.wait_in_fear_anim):
             pawn.anim.play_looping(pawn.wait_in_fear_anim)
+
+    def _pc_hit_mad_start(self, item, pawn, secs=None):
+        """the co-actor's own action before her run to the fight (PCHitMad),
+        played where she waits: the clips before her hit's last, at the pace
+        that lasts `secs` (the key's own by default). Called as his action
+        posts her the behaviour — 211 on the original: his `puke` posts in
+        3316 and Olga's `mad` on the wc is built that tick, 34 ticks; she is
+        out in 3353 and runs — or, later, as his flow hands her the fight
+        (World.play_angry)"""
+        if not pcprofile.is_pc():
+            return False
+        affected = self.pawn_by_pid(item.pawn_to_affect) if item.pawn_to_affect is not None else None
+        afr = next((r for r in self.routines if r.pawn is affected), None) if affected is not None else None
+        mad = (item.pc_hit_mad or {}).get(affected.role) if affected is not None else None
+        if not mad or mad <= 0.0 or afr is None or afr._pc_mad_played or afr._urgent_action is not None:
+            return False
+        linked = self.level.items.get(item.linked_item_trick) if item.linked_item_trick else None
+        if item is pawn.item_to_ignore_next_time \
+                or (item.pawn_to_affect_only_linked and not (linked is not None and linked.tricked)):
+            return False
+        clips = [x for x in affected.hit_pawn_action.get('sequence', ()) if affected.anim.has(x)][:-1]
+        mobile = affected.anim.sequence_seconds(clips) if clips else 0.0
+        if mobile <= 0.0:
+            return False
+        affected.anim.hold_clip = None
+        affected.anim.time_scale = pcprofile.Paced(mobile / (secs if secs else mad))
+        affected.anim.play_sequence(clips, as_sequence=False)
+        afr._pc_mad_played = tuple(clips)
+        return True
 
     def _pc_fix_walk_detour(self, pawn, item):
         """the seconds the walk step's check adds to a repair whose GoTo
