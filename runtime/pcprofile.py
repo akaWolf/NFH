@@ -359,11 +359,65 @@ S2_SCENE_FLAGS = 6
 S2_SCENE_MOTHER = 2
 
 
+class S2Random(object):
+    """The Season 2 level's generator (GameLogic.dll: the object at the
+    level's +0x74, vtable 0x100b29f4 — the MT19937 of 1998, 624 words,
+    fcn.100593b0). Its seed slot (fcn.100591c0) fills them from the seed by
+    mt[i] = 69069 * mt[i-1]; the draw (0x10059200) regenerates the block
+    past its end — seeding with 4357 first where no seed came (0x1005921a) —
+    and tempers a word; random(n), the level's fcn.10040141 (the slot
+    0x10059330), is the draw modulo n. The level's constructor seeds it with
+    the app's count (0x10044dfa: [+0x44]->+0x1c — game.exe's GetTickCount as
+    it creates the level, 0x4032bd) and writes the seed to the gamelog
+    (`<level value= seed=>`). Its draws: the SHOUT builder's two
+    (fcn.1000f977: the freakout's of three, then the level's table's) and the
+    laugh picker's where the level's byte +0x70 is set (fcn.1004274e; clear in
+    the oracle's runs). Three of those runs end on a freakout the eighth to
+    tenth draw picks — 207 seeded 64104604 freakout2, 54110186 freakout1,
+    201 seeded 241525063 freakout3 — and the generator gives each."""
+    N, M = 624, 397
+    DEFAULT_SEED = 4357
+
+    def __init__(self, seed=None):
+        self.mt = None
+        if seed is not None:
+            self.seed(seed)
+
+    def seed(self, seed):
+        mt = [int(seed) & 0xffffffff]
+        for _i in range(1, self.N):
+            mt.append((69069 * mt[-1]) & 0xffffffff)
+        self.mt = mt
+        self.i = self.N
+
+    def draw(self):
+        if self.mt is None:
+            self.seed(self.DEFAULT_SEED)
+        mt = self.mt
+        if self.i >= self.N:
+            n, m = self.N, self.M
+            for k in range(n):
+                y = (mt[k] & 0x80000000) | (mt[(k + 1) % n] & 0x7fffffff)
+                mt[k] = mt[(k + m) % n] ^ (y >> 1) ^ (0x9908b0df if y & 1 else 0)
+            self.i = 0
+        y = mt[self.i]
+        self.i += 1
+        y ^= y >> 11
+        y ^= (y << 7) & 0x9d2c5680
+        y ^= (y << 15) & 0xefc60000
+        y ^= y >> 18
+        return y & 0xffffffff
+
+    def randrange(self, n):
+        return self.draw() % n
+
+
 def s2_reaction_seconds(level, rng, full=False):
     """the seconds of the PC neighbour's SHOUT at this level (the trick
     record's laugh level where the model reaches no SHOUT): the level's
     action, or, once the gauge has overflowed (`full`), the freakout the
-    SHOUT picked first"""
+    SHOUT picked first — both drawn from the level's generator
+    (World.pc_s2_random, S2Random)"""
     freak = S2_FREAKOUT_TICKS[rng.randrange(len(S2_FREAKOUT_TICKS))]
     table = S2_SHOUT_TICKS[min(max(int(level), 0), 3)]
     pick = table[rng.randrange(len(table))]
@@ -630,6 +684,21 @@ S1_START_TICKS = 37
 # the HUD clock divides by 12), the script's first step there pushing its
 # GoTo without a first run (0x1001e0ce), the GoTo's first update moving
 S2_START_TICKS = 2
+# Season 2's Woody: the level's first step builds his `start` (generic/
+# objects.xml: the oneshot's frames; the DoAction at 0x10013791, tick 2 of
+# every run of the original) and its job is done in tick 13 — a walk told
+# before then is pushed behind it and moves first in 14 (201, 202 and 207:
+# the first GoToPos taken in tick 9 or 10, the first move in update 14)
+S2_WOODY_START_TICKS = 13
+# ... and his pick-up: the use's handler runs in the tick after his walk's
+# last move and builds the container's `open` (objects.xml: time 0, a job of
+# two ticks), the `take` three ticks after it (0x1000b790, 0x1000c18a) with
+# a first run — its job the Loader's time + 2, PCWoodySeconds `use` — and a
+# walk told meanwhile moves first two ticks after the take is done (201 on
+# the original: the last move in 93, `open` 94, `take` 97, take0 97-112,
+# the first move in 115; the vanity bag the same from 1146: 1168)
+S2_WOODY_OPEN_TICKS = 3
+S2_WOODY_TAKE_TAIL_TICKS = 2
 # Woody's own start job (the same fcn.004718b0, pushed at the head of his queue at
 # 0x43a207; its Woody branch fcn.00471960): its first tick idles, its second pushes
 # the walk to the room `anc` (fcn.004716f0 -> fcn.004764b0, the string 0x4e0c80 — the

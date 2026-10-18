@@ -11,6 +11,7 @@ activates it when GameInfo.ShowTutorialTextAfterIntro is set
 x-location within Threshold (Woody.Update, Woody.cs:288-291). The world
 calls the hooks from the same places the original raises them.
 """
+import pcprofile
 from gui import adjust_rect, font_size
 
 from menu import GUI_DEPTH
@@ -929,8 +930,18 @@ class TutorialPC201(_SceneFollow, Tutorial):
         self.cam_d = cam or {}
         self.actions = []                 # no LevelScriptActions: current is None
         self.step = '818c'
+        self.tick_n = 0                   # the level tick the scripts' steps run for (the PC's)
+        self._fr = None                   # the frames since the level's first tick
+        self._due = {}                    # {tick: [the neighbour's script's steps due then]}
+        self._d_wait = 0                  # the director's own list under way: its elements' ticks
+        self._shout_done = False          # his tricked flow's SHOUT has ended (pc_shout_done)
+        self._fix_done = False            # ... its repair (pc_fix_done)
+        self._combo_icon = None           # the combo's null icon's end (pc_trick_hook)
+        self._wait_icon = False           # his wait's null icon is due (tick)
+        self._wp_keys = None              # the puddle's lap keys while a phase's own step plays (_wp_step)
         self.text = None                  # the message box's text
-        self.msg = None                   # its code name
+        self.msg = None                   # its code name (the director's last)
+        self.msg_up = None                # ... the one the box shows (_show)
         self.shown = []                   # the messages in the order shown
         self.markers = set()              # the items under the marker arrow
         self.signs = set()                # the waypoints shown
@@ -982,6 +993,12 @@ class TutorialPC201(_SceneFollow, Tutorial):
             woody.zone = z
             woody.pos_snap = True
             self.level.entrance_location = (woody.sprite.x, woody.sprite.y)
+            # (his first walk leaves that point of the PC room, as the
+            # other levels' from their PCStart: World.spawn_woody)
+            from world import _PCStartPoint
+            rec = self.pc.get('woody')
+            woody._pc_depart = (float(rec[1]), float(rec[2]) - z.pc_room['floor'], woody.sprite.x,
+                                woody.sprite.y, _PCStartPoint(z.pid))
         rott = self.rott
         z, x, _y = self._pc_point(self.pc.get('entry'))
         if rott is not None and z is not None:
@@ -1002,6 +1019,11 @@ class TutorialPC201(_SceneFollow, Tutorial):
             # the soap chest holds 999 (ship1/objects.xml): the puddle takes
             # soap again after each crash
             self.wp.use_once = False
+        r = self.rott_routine
+        if r is not None:
+            # (no bubble until his script's first step sets one: ICON
+            # captncap in 130 on the original)
+            r.pc_bubble = ''
 
     def _pc_point(self, rec):
         """[zone, pc x, pc y] -> (zone, mobile x, pc y)"""
@@ -1041,18 +1063,74 @@ class TutorialPC201(_SceneFollow, Tutorial):
             return
         if self.director is not None:
             self.director.tick(dt)
-        if self.modal:
-            return
-        getattr(self, '_d_' + self.step)()
-        self._nb_tick()
+        if self._fr is None:
+            # the level's tick 1 runs the director's first step — the
+            # welcome box, which halts the level until its button (the
+            # original ticks once and waits: its run, the box in tick 1,
+            # `waypoint1` in 2)
+            self._fr = 0
+            self.tick_n = 1
+            self._level_tick()
+        elif not self.modal:
+            self._fr += 1
+            if self._fr % 5 == 4:
+                # the scripts' steps of the next PC tick, on the last frame
+                # of this one: `aux` and the neighbour stand first in
+                # level.xml, their steps read what the tick before left —
+                # Woody at 402 after update 19 is at waypoint1 for the
+                # director's step of tick 20 (`waypoint2` in 21) — and what
+                # they set shows from the next tick's first frame
+                self.tick_n = (self._fr + 1) // 5 + 1
+                self._level_tick()
+        rr = self.rott_routine
+        if rr is not None and rr.frozen and rr.state == rr.IDLE and rr.pc_bubble is None \
+                and not self._wait_icon:
+            # his script's wait: its step's null icon (fcn.100422a5 with 0) —
+            # at once after an action (the rail's look, the buffet's repair),
+            # the tick after a GoTo alone (the hat: the GoTo's step again in
+            # 790 on the original, the wait's ICON 0 in 791)
+            a = rr.action
+            if a is not None and a.get('move_only'):
+                self._wait_icon = True
+                self._due.setdefault(self.tick_n + 1, []).append(self._nb_wait_icon)
+            else:
+                rr.pc_bubble = ''
         if self.follow:
             r = self.rott
             if r is not None:
                 self.viewer.cam.x, self.viewer.cam.y = r.sprite.x, r.sprite.y
                 self.viewer._clamp_camera()
 
+    def _nb_wait_icon(self):
+        self._wait_icon = False
+        rr = self.rott_routine
+        if rr is not None and rr.frozen and rr.state == rr.IDLE and rr.pc_bubble is None:
+            self._show(lambda: setattr(rr, 'pc_bubble', ''))
+
+    def _level_tick(self):
+        """one level tick of the two scripts: the neighbour's steps first —
+        a behaviour he posted in the tick that ended is offered now and the
+        director's waiting step takes it in this one (his post in 635 on the
+        original, `soappuddle` in 637) —, then the director's step, once a
+        tick, a tick more for each element of a list it pushed"""
+        self._nb_tick()
+        for fn in self._due.pop(self.tick_n, ()):
+            fn()
+        if self._d_wait > 0:
+            self._d_wait -= 1
+            return
+        getattr(self, '_d_' + self.step)()
+
     def _go(self, step):
         self.step = step
+
+    def _show(self, fn):
+        """what a step of tick T shows — a bubble, a message, the camera's
+        pause — is up from that tick's first frame: the steps run on the
+        last frame of T-1, after its world update (tick), the write is the
+        first thing of the next frame's (World._tick's queue, before the
+        pawns move)"""
+        self.world._delayed.insert(0, [0.0, fn])
 
     # -- the director's element helpers --------------------------------------
     def _msg(self, name):
@@ -1060,12 +1138,19 @@ class TutorialPC201(_SceneFollow, Tutorial):
         if self.msg == name:
             return
         self.msg = name
-        self.text = (self.pc.get('texts') or {}).get(name) if name else None
         if name:
             self.shown.append(name)
-        if self.director is not None:
-            self.director.animating = True
-            self.director.restart()
+
+        def up():
+            self.msg_up = name
+            self.text = (self.pc.get('texts') or {}).get(name) if name else None
+            if self.director is not None:
+                self.director.animating = True
+                self.director.restart()
+        if self._fr is None:
+            up()                          # (the welcome box's tick: nothing before it)
+        else:
+            self._show(up)
 
     def _marker(self, pc_name, on):
         """fcn.10042077: the marker arrow over the object ('ms') or none"""
@@ -1100,6 +1185,24 @@ class TutorialPC201(_SceneFollow, Tutorial):
         if abs(woody.sprite.y - woody.floor_y(z)) > 0.05:
             return False
         from world import pc_room_x
+        import pcprofile
+        rec = (self.pc.get('waypoints') or {}).get(name)
+        pl = woody._pc_place()
+        if pl is not None and rec is not None:
+            # (his place in the PC room's own px — a walk's stretch of floor
+            # by its ticks' moves, Pawn._pc_mark_x: the mobile scene's
+            # length between the same two points maps a step or two off —
+            # as this tick's move leaves it: the step reads it on the tick's
+            # last frame, the stretch's count a frame short of the tick)
+            px = pl[0]
+            st = woody._step
+            fl = st.get('pc_floor') if (st is not None and woody.state == woody.WALK) else None
+            if isinstance(fl, dict) and 'x0' in fl and 'pc_secs' not in st and 'pc_prehold' not in st:
+                wr = pcprofile.s2_walk_rec(woody.role, woody._pc_gait(), woody.sneaking)
+                if wr is not None:
+                    k = int((fl.get('el', 0.0) + pcprofile.FRAME_DT) * pcprofile.TICKS_PER_SECOND + 1e-6)
+                    px = woody._pc_mark_x(fl, k, wr)
+            return abs(px - rec[1]) <= (self.pc.get('at_px') or 0)
         return abs(pc_room_x(z, woody.sprite.x) - pc_room_x(z, x)) <= (self.pc.get('at_px') or 0)
 
     def _moving(self):
@@ -1207,8 +1310,14 @@ class TutorialPC201(_SceneFollow, Tutorial):
         self._msg('awaitslip')
         if self.latch_tutorial:
             self.latch_tutorial = False
+            # (the vanity bag's switch is an element of a list the step
+            # pushes, fcn.1000f6c7 at 0x100278b7 and fcn.10049216: its tick,
+            # then the next step — his post in 1080 on the original,
+            # `beautycase` in 1083, where the puddle's direct show of
+            # 0x10027ac5 leaves two)
             self._open('bottomleft/beautycase')
             self._go('7687')
+            self._d_wait = 1
 
     def _d_7687(self):
         if self._has('hairpin'):
@@ -1312,8 +1421,9 @@ class TutorialPC201(_SceneFollow, Tutorial):
 
     def _d_6a3d(self):
         self._msg('danke')
-        self._open('topleft/spaghetticar')
+        self._open('topleft/spaghetticar')    # (a pushed switch, as 0x10027820's)
         self._go('6640')
+        self._d_wait = 1
 
     def _d_6640(self):
         # the last step: the box clears while Woody has no room (a pass)
@@ -1381,15 +1491,38 @@ class TutorialPC201(_SceneFollow, Tutorial):
         mx = _port_x(z, x) if (z is not None and x is not None
                                and getattr(z, 'pc_room', None)) else (item.x if item else 0.0)
         a = _blank_move_action(item.zone if item is not None else None, freeze=freeze, move_x=mx)
+        if item is not None:
+            a['pc_goto_item'] = item.pid      # (to the object's hotspot: Routine._start_action)
         return a
 
-    def _run_actions(self, actions):
+    def _run_actions(self, actions, index=0):
+        """his script's step sets its icon and calls its GoTo in this tick,
+        the mover's first move is the next's (ICON reling and the GoTo in
+        868 on the original, the first move in 869): the routine takes over
+        a tick on, its first station's icon up meanwhile"""
         r = self.rott_routine
         if r is None:
             return
         r.actions = list(actions)
-        r.index = 0
-        r.unfreeze(start_next=True)
+        r.index = index
+        # (the step before's look-ahead icon is not this list's: the wait's
+        # null one stayed over the left slip of 1501-1513)
+        r.pc_bubble_next = None
+        a = r.actions[index] if 0 <= index < len(r.actions) else None
+        it = self.level.items.get(a.get('item')) if a is not None and a.get('item') else None
+        if it is not None:
+            ic = r._pc_visit_icon(it, it.pc_use_visit)
+            ic = ic if ic is not None else (it.bubble_icon_active or it.bubble_icon)
+            self._show(lambda: setattr(r, 'pc_bubble', ic))
+        self._due.setdefault(self.tick_n + 1, []).append(self._nb_release)
+
+    def _nb_release(self):
+        r = self.rott_routine
+        if r is not None:
+            r.unfreeze(start_next=True)
+            # (the icon his step set stays up into the walk: the routine's
+            # own takes over once it is under way)
+            self._due.setdefault(self.tick_n + 1, []).append(lambda: setattr(r, 'pc_bubble', None))
 
     def _wp_side(self):
         """the puddle's visit slot by the side the mobile's prime toggle
@@ -1400,9 +1533,27 @@ class TutorialPC201(_SceneFollow, Tutorial):
 
     def _nb_entry(self):
         """the director's TUTENTRY(neighbor, tutorial): his waiting step's
-        latch (fcn.10013269) lets it go on"""
-        {'start': self._nb_demo, 'cap': self._nb_slip, 'rail': self._nb_buffet,
-         'buffet': self._nb_combo}.get(self.nb_phase, lambda: None)()
+        latch (fcn.10013269) lets it go on — the post is offered the tick
+        after, the waiting step takes it there and the step it hands over
+        to runs a tick on: its ICON and GoTo two ticks after the post (866
+        and 868 on the original, 1483 and 1485, 2259 and 2261); the first
+        has the script's own start between — the camera's element in 129,
+        the hat's step in 130 for the post of 127"""
+        fn = {'start': self._nb_demo, 'cap': self._nb_slip, 'rail': self._nb_buffet,
+              'buffet': self._nb_combo}.get(self.nb_phase)
+        if fn is None:
+            return
+        if self.nb_phase == 'start':
+            self._due.setdefault(self.tick_n + 2, []).append(self._follow_on)
+            self._due.setdefault(self.tick_n + 3, []).append(fn)
+        else:
+            self._due.setdefault(self.tick_n + 2, []).append(fn)
+
+    def _follow_on(self):
+        """the camera's element of a phase's first step (Ef51a): Woody is
+        paused from that tick's first frame (_show) — the flag set in 129,
+        868, 1485 and 2261 on the original"""
+        self._show(lambda: setattr(self, 'follow', True))
 
     def _nb_demo(self):
         # 0x1002aa5b -> 0x1002a933: the hat (lookaround, use), the buffet's
@@ -1420,7 +1571,19 @@ class TutorialPC201(_SceneFollow, Tutorial):
             self.wp.final_normal = (-0.6, self.wp.final_normal[1])
         self._wp_side()
         self._run_actions(b[:5] + [self._park(cap)])
-        self.follow = True
+        if self.wp is not None and isinstance(self.wp.pc_use_secs, list) and len(self.wp.pc_use_secs) > 1:
+            # (the demo's left slip has the camera's end after it — the
+            # Eebbf of 0x1002a4ea, a tick the lap's own step 0x10028ea6 has
+            # not: the slip from 635 on the original, the hat's step in 649)
+            self._wp_secs = list(self.wp.pc_use_secs)
+            self.wp.pc_use_secs = [self._wp_secs[0], self._wp_secs[1] + 1.0 / 12.0]
+        r = self.rott_routine
+        if r is not None and self.pc.get('entry_walk'):
+            # (from level.xml's point in the room `bridge` through its door
+            # and over the upper deck: the first move in 131 on the
+            # original, the hat's step again in 192)
+            r.pawn._pc_path_secs = float(self.pc['entry_walk']) / 12.0
+        self._follow_on()
         self._nb_sent = False
         self.nb_phase = 'demo'
 
@@ -1433,9 +1596,35 @@ class TutorialPC201(_SceneFollow, Tutorial):
         # his wait is at the rail he looked at (0x10029f84: no DoAction, its
         # GoTo finds him there): the look freezes the manager on completion
         self._run_actions([b[2], dict(b[3], freeze_after_completion=True)])
-        self.follow = True
+        # (the lesson's own step for the crash, 0x1002a1cb, has no wrapper
+        # round its list where the lap's 0x1002847f has one — the crash a
+        # tick sooner: crash_short from 1008 on the original for the arrival
+        # of 1007, its record paid in 1014, shout2 built in 1051 —, and the
+        # step that tells the director runs between the SHOUT's list and the
+        # rail's step: 1080, the rail's ICON in 1081)
+        self._wp_step(stand=44, credit=7, tail=2)
+        self._follow_on()
         self._nb_sent = False
+        self._shout_done = False
         self.nb_phase = 'slip'
+
+    def _wp_step(self, stand=None, credit=None, tail=None):
+        """the puddle's tricked flow by a step of the lesson's own, in ticks
+        (the stand to its SHOUT, its record, the ticks after the SHOUT's
+        job) — the lap's keys put back by a call with none"""
+        wp = self.wp
+        if wp is None:
+            return
+        if self._wp_keys is not None:
+            wp.pc_use_secs_tricked, wp.pc_credit_at, wp.pc_jingle_at, wp.pc_shout_tail = self._wp_keys
+            self._wp_keys = None
+        if stand is None:
+            return
+        self._wp_keys = (wp.pc_use_secs_tricked, wp.pc_credit_at, wp.pc_jingle_at, wp.pc_shout_tail)
+        wp.pc_use_secs_tricked = stand / 12.0
+        wp.pc_credit_at = credit / 12.0
+        wp.pc_jingle_at = [credit / 12.0]
+        wp.pc_shout_tail = tail / 12.0
 
     def _nb_buffet(self):
         # 0x10029f84 -> 0x10029ea4: the left slip, the hat, the damaged
@@ -1445,7 +1634,12 @@ class TutorialPC201(_SceneFollow, Tutorial):
         self._wp_side()
         # he waits at the buffet he repaired (0x10029939: no GoTo)
         self._run_actions([b[4], b[0], dict(b[1], freeze_after_completion=True)])
-        self.follow = True
+        if self.buffet is not None:
+            # (the step that tells the director runs between the repair and
+            # the wait's: 1955, the wait's null icon in 1956)
+            self.buffet.pc_shout_tail = 1.0 / 12.0
+        self._fix_done = False
+        self._follow_on()
         self._nb_sent = False
         self.nb_phase = 'pain'
 
@@ -1458,11 +1652,10 @@ class TutorialPC201(_SceneFollow, Tutorial):
         r = self.rott_routine
         if r is None or len(b) < 5:
             return
-        r.actions = list(b[:5])
-        r.index = 2
-        r.unfreeze(start_next=True)
-        self.follow = True
+        self._run_actions(b[:5], index=2)
+        self._follow_on()
         self._nb_sent = False
+        self._shout_done = False
         self.nb_phase = 'combo'
 
     def _nb_run(self):
@@ -1492,20 +1685,39 @@ class TutorialPC201(_SceneFollow, Tutorial):
         idx = r.index % len(r.actions) if r.actions else -1
         parked = r.frozen and r.state == r.IDLE
         if self.nb_phase == 'demo':
-            if idx == 4 and r.state != r.IDLE:
-                self._nb_reply()          # 0x1002a4ea: as the left slip's step starts
+            if idx == 4 and r.state == r.USING and not self._nb_sent:
+                # 0x1002a4ea: the left slip's step posts as it builds the
+                # slip — run again at the puddle, his walk done (the post
+                # and `slipleft` in 635 on the original, the walk from 620)
+                self._nb_reply()
+                if getattr(self, '_wp_secs', None) is not None:
+                    # its Eebbf after the slip, the tick the slip's job is
+                    # done in (the lap's stay less its next step's tick: the
+                    # slip from 635, Woody free again in 648)
+                    n = int(round(self._wp_secs[1] * 12.0)) - 1
+                    self._due.setdefault(self.tick_n - 1 + n, []).append(
+                        lambda: self._show(lambda: setattr(self, 'follow', False)))
             if idx == 5:
-                self.follow = False       # its Eebbf after the slip
+                if self.follow:
+                    self.follow = False
+                if getattr(self, '_wp_secs', None) is not None and self.wp is not None:
+                    self.wp.pc_use_secs, self._wp_secs = self._wp_secs, None
             if parked and idx == 5:
                 self.nb_phase = 'cap'
         elif self.nb_phase == 'slip':
-            if idx == 1 and not self._nb_sent:
+            if self._shout_done and not self._nb_sent:
                 # 0x1002a14a after the crash's sequence (its Eebbf the camera's
-                # end); the mobile's Hold3 write: the next pass is the left one
-                self._nb_reply()
-                self.follow = False
-                if self.wp is not None:
-                    self.wp.primed = False
+                # end), in the tick its SHOUT's job is done — the post in 1080
+                # on the original, the rail's step in 1081; the mobile's Hold3
+                # write: the next pass is the left one
+                self._shout_done = False
+                # (the camera's end takes the SHOUT's done tick, the step
+                # that posts runs in the next: 1079 and 1080)
+                self._due.setdefault(self.tick_n + 1, []).append(self._nb_reply)
+            if idx == 1 and self.wp is not None and self._nb_sent and self.wp.primed:
+                # (once the flow is over and the rail's step has him)
+                self.wp.primed = False
+                self._wp_step()
             if parked and idx == 1:
                 self.nb_phase = 'rail'
             if self._nb_back and r.state == r.USING and r.item is self.rail \
@@ -1515,10 +1727,21 @@ class TutorialPC201(_SceneFollow, Tutorial):
                 self._nb_back = False
                 r.pawn.anim.skip_clip = True
         elif self.nb_phase == 'pain':
-            if parked and idx == 2 and not self._nb_sent:
-                self._nb_reply()          # 0x100299c5 after the repair
-                self.follow = False
+            if self._fix_done and not self._nb_sent:
+                # 0x100299c5 after the repair, in the tick its job is done
+                # (the post in 1955 on the original, the director's `combo`
+                # in 1957); the wait's step, 0x10029939, a tick on
+                self._fix_done = False
+                self._nb_reply()
+            if parked and idx == 2 and self._nb_sent:
                 self.nb_phase = 'buffet'
+        elif self.nb_phase == 'combo':
+            if self._shout_done and not self._nb_sent:
+                # 0x1002947b after the wheeze and the SHOUT (their step
+                # 0x100294fc), the tick after the camera's end: the post in
+                # 2618 on the original, `danke` in 2620
+                self._shout_done = False
+                self._due.setdefault(self.tick_n + 1, []).append(self._nb_reply)
         elif self.nb_phase == 'free' and self._rail_repair is not None:
             rail = self.rail
             anim = r.pawn.anim
@@ -1540,27 +1763,54 @@ class TutorialPC201(_SceneFollow, Tutorial):
     def pc_trick_hook(self, r, it, target):
         """Routine._finish's tricked stop: the combo's crash_long is followed
         by the script's entry, run, wheeze and shout instead of the angry in
-        place (0x100297c5 -> 0x1002968d: the actor put at the entry's
-        neighbor_entry, fcn.100418f6, in its room, fcn.10041ad0, the gait 2;
-        0x100294fc: the GoTo to neighbor_shout, the wheeze, SHOUT 2)"""
+        place. 0x100297c5's list done, 0x1002968d runs in that tick: the
+        null icon, the actor put at the entry's neighbor_entry
+        (fcn.100418f6) in its room (fcn.10041ad0), the gait 2; 0x100294fc
+        the tick after: the GoTo to neighbor_shout — its first move a tick
+        on —, and run again there the wheeze and SHOUT 2; 0x1002947b tells
+        the director and 0x100291cf starts the free lap from the puddle.
+        The original's run: crash_long from 2397, ICON 0 in 2474 and 2475,
+        the moves 2476-2497, the wheeze built in 2498, shout2_hard in 2530,
+        the post in 2618, ICON reling in 2619, the first move in 2620"""
         if self.nb_phase != 'combo' or it is not self.wp or not self._opened():
             return False
         w = self.world
         pawn = r.pawn
         if not target.pc_credited:
-            w.pc_s2_credit(pawn, target)  # the crash_long's records pay as it ends
+            w.pc_s2_credit(pawn, target)  # (the records the stand's clock has not paid)
         z, x, _y = self._pc_point(self.pc.get('entry'))
         sz, sx, _sy = self._pc_point(self.pc.get('shout'))
         if z is None or sz is None:
             return False
+        tick = 1.0 / pcprofile.TICKS_PER_SECOND
         pawn.steps = []
         pawn._step = None
         pawn.sprite.x, pawn.sprite.y = x, pawn.floor_y(z)
         pawn.zone = z
         pawn.pos_snap = True
-        pawn.pc_run = True
-        pawn.in_urgent = True
-        r.state = r.MOVING
+        pawn._stand()
+        r.pc_bubble = ''                  # 0x1002968d's ICON 0, 0x100294fc's after it
+        r.state = r.USING
+        r.timer = 0.0
+
+        def hold(ticks, then):
+            # (a stand of whole ticks from this frame on: the frame that
+            # sets it is none of them)
+            r.pc_hold = ticks * tick
+            r.pc_hold_cb = then
+            r._pc_hold_skip = pcprofile.FRAME
+
+        def run():
+            pawn.pc_run = True
+            pawn.in_urgent = True
+            r.state = r.MOVING
+            if self.pc.get('shout_run'):
+                # (one movement at the run's gait from the entry: 22 moves
+                # on the original)
+                pawn._pc_path_secs = float(self.pc['shout_run']) * tick
+            if not pawn.goto_zone(sz, sx, on_arrive=wheeze):
+                pawn._pc_path_secs = None
+                wheeze()
 
         def wheeze():
             pawn.pc_run = False
@@ -1568,21 +1818,24 @@ class TutorialPC201(_SceneFollow, Tutorial):
             r.state = r.USING
             r.timer = 0.0
             pawn._stand()                 # no wheeze clip in the mobile set
-            r.pc_hold = float(self.pc.get('wheeze') or 0) / 12.0
-            r.pc_hold_cb = shout
+            # (the step's list from the tick after it: the wheeze's job,
+            # then the SHOUT's)
+            hold(1 + int(self.pc.get('wheeze') or 0), shout)
 
         def shout():
             fl = it.final_linked
             it.final_linked = (0.0, 0.0)  # the linked stand shift is the crash spot's
+            # (the camera's end and the step that tells the director come
+            # between the SHOUT's job and the free lap's step)
+            tail, target.pc_shout_tail = target.pc_shout_tail, 2.0 * tick
             r._angry_target = target
             w.play_angry(pawn, target, on_done=shouted)
+            target.pc_shout_tail = tail
             it.final_linked = fl
 
         def shouted():
-            # 0x1002947b tells the director; the free lap from the puddle
-            # (0x100291cf), its slip rightwards (the mobile End1's write)
-            self._nb_reply()
-            self.follow = False
+            # the free lap from the puddle (0x100291cf), its slip rightwards
+            # (the mobile End1's write)
             if self.wp is not None and not self.wp.primed:
                 w.set_primed(self.wp, True)
             self._wp_side()
@@ -1591,8 +1844,8 @@ class TutorialPC201(_SceneFollow, Tutorial):
             self.nb_phase = 'free'
             r._angry_done()
 
-        if not pawn.goto_zone(sz, sx, on_arrive=wheeze):
-            wheeze()
+        self._combo_icon = lambda: setattr(r, 'pc_bubble', None)
+        hold(2, run)
         return True
 
     def _open_rail(self):
@@ -1619,10 +1872,34 @@ class TutorialPC201(_SceneFollow, Tutorial):
         self._rail_shut = False
         rail.use_anim['Rottweiler'] = [clip] + use
         rail.pc_use_secs = None           # the visit timed per clip
+        # (the look's stay less its last tick, the next step's own: its
+        # ICON there, the first move the tick after — the look's step in
+        # 2809 on the original, ICON captncap in 2859)
         rail.pc_clip_secs = dict({clip: float(ticks) / 12.0},
-                                 **({use[0]: float(look)} if look else {}))
+                                 **({use[0]: float(look) - 1.0 / 12.0} if look else {}))
         if rail.idle_tricked:
             self.world.play_item_anim(rail, rail.idle_tricked)
+
+    def pc_shout_done(self, pawn, item):
+        """World.play_angry: a tricked flow's SHOUT is over — the tick its
+        list's next element, the camera's end, takes (Eebbf: Woody free
+        again in 1079, 1933 and 2617 on the original); his script's step
+        after it runs in the next (_nb_tick)"""
+        if pawn is self.rott:
+            self._shout_done = True
+            if self.follow:
+                self.follow = False
+            if self._combo_icon is not None:
+                # (the null icon of the entry's steps stays until the free
+                # lap's step sets its own, two ticks on: World.play_angry's
+                # tail and step)
+                fn, self._combo_icon = self._combo_icon, None
+                self.world.call_later(2.0 / pcprofile.TICKS_PER_SECOND, fn, owner=pawn)
+
+    def pc_fix_done(self, pawn, item):
+        """World.play_angry: a tricked flow's repair is over (_nb_tick)"""
+        if pawn is self.rott:
+            self._fix_done = True
 
     def pc_shout(self, pawn, item):
         """the scripted shout's level where the tutorial's step is not the
@@ -2406,11 +2683,9 @@ class TutorialPC206(_SceneFollow, Tutorial):
         self._icon(s, 'being_hit')   # m_hurt_n: the remaster's being_hit (E06 at 73 s)
         if not s.take('mother_fight'):
             return
-        import pcprofile
-        import random
         rott = self.rott
         level = self.pc.get('shout') or 1
-        secs = pcprofile.s2_reaction_seconds(level, random, rott.pc_rage_full)
+        secs = pcprofile.s2_reaction_seconds(level, self.world.pc_s2_random(), rott.pc_rage_full)
         ticks = int(round(secs * 12))
 
         def shouted():

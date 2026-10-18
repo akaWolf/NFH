@@ -400,9 +400,11 @@ def main():
           wait(app, lambda: 'waypoint3' in t.signs, 30))
     z, x, _y = t._pc_point(wps['waypoint3'])
     w.woody_click(x, wd.sprite.y, None, None)
+    # (his step sets its icon and calls its GoTo in one tick, the routine
+    # takes the walk over the tick after: TutorialPC201._run_actions)
     check('pc 201: waypoint3 starts his demo lap',
           wait(app, lambda: t.nb_phase == 'demo', 30)
-          and not t.rott_routine.frozen)
+          and wait(app, lambda: not t.rott_routine.frozen, 1))
     check('pc 201: his left slip shows the puddle (soappuddle)',
           wait(app, lambda: 'soappuddle' in t.shown, 120)
           and not items['WaterPuddle'].locked)

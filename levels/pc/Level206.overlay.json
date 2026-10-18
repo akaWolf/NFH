@@ -1711,6 +1711,16 @@
    "set": {
     "PCOrder": 3
    }
+  },
+  {
+   "object": "DentureAdhesive",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.333
+    }
+   },
+   "source": "Woody's trick action (ship2's objects.xml, the DoActions job: the Loader's time + 2 at 12 a second, tools/pcref/pc_woody.py): use <- topleft/kukidentomat_open take, the job 16 ticks"
   }
  ]
 }

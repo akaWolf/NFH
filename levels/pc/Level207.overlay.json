@@ -1582,6 +1582,16 @@
    "set": {
     "PCOrder": 3
    }
+  },
+  {
+   "object": "CrayFish",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.333
+    }
+   },
+   "source": "Woody's trick action (in_b1's objects.xml, the DoActions job: the Loader's time + 2 at 12 a second, tools/pcref/pc_woody.py): use <- beachright/crayfish_container take, the job 16 ticks"
   }
  ]
 }

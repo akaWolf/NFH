@@ -1212,6 +1212,16 @@
    "set": {
     "PCOrder": 2
    }
+  },
+  {
+   "object": "ToyDispenser",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.333
+    }
+   },
+   "source": "Woody's trick action (cn_c1's objects.xml, the DoActions job: the Loader's time + 2 at 12 a second, tools/pcref/pc_woody.py): use <- wallleft/toy_o_mat_container take, the job 16 ticks"
   }
  ]
 }

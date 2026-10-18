@@ -3161,10 +3161,10 @@ What stays, each with its number:
 
 ## The PC profile's Season 2, tick for tick (2026-10-18, in progress)
 
-The Season 1 method on the Season 2 originals: the thirteen levels' arm
-runs (`~/nfh-bench/wine/logs/oracle_<folder>_armm1.jsonl`, 201 has none —
-its tutorial waits for its own boxes) against the port's frame-level
-replays, a port frame f the original's tick f / 5 + 1
+The Season 1 method on the Season 2 originals: the fourteen levels' arm
+runs (`~/nfh-bench/wine/logs/oracle_<folder>_armm1.jsonl`; 201's is its
+plan's own, the welcome box clicked by the runner) against the port's
+frame-level replays, a port frame f the original's tick f / 5 + 1
 (`tools/pcoracle/tick/visits.py`: every icon change of the neighbour, his
 arrivals and the trick records' credits on one clock; `legs.py` the same by
 station; `flows.py` each tricked flow in the overlay's terms; `scenes.py`
@@ -3461,22 +3461,25 @@ scenes' pauses off their tick, of those paired — `visits.py <n> armm1
 
 | level | icons paired | off their tick | spans off | unpaired (PC / port) | credits | off | pauses | off |
 |---|---|---|---|---|---|---|---|---|
+| 201 | 15 | 0 | 0 | 0 / 0 | 4 | 0 | 5 | 0 |
 | 202 | 39 | 0 | 0 | 0 / 0 | 2 | 0 | 2 | 0 |
 | 203 | 16 | 0 | 0 | 0 / 0 | 4 | 0 | 3 | 0 |
 | 204 | 28 | 0 | 0 | 0 / 0 | 5 | 0 | 4 | 0 |
 | 205 | 24 | 0 | 0 | 0 / 0 | 4 | 0 | 4 | 0 |
-| 206 | 30 | 0 | 0 | 0 / 1 | 4 | 0 | 7 | 0 |
+| 206 | 30 | 0 | 0 | 0 / 0 | 4 | 0 | 7 | 0 |
 | 207 | 35 | 0 | 0 | 0 / 0 | 6 | 0 | 8 | 0 |
 | 208 | 32 | 0 | 0 | 0 / 0 | 2 | 0 | 2 | 0 |
 | 209 | 34 | 0 | 0 | 0 / 0 | 6 | 0 | 8 | 0 |
 | 210 | 37 | 0 | 0 | 0 / 0 | 7 | 0 | 7 | 0 |
 | 211 | 28 | 0 | 0 | 0 / 0 | 6 | 0 | 10 | 0 |
 | 212 | 50 | 0 | 0 | 0 / 0 | 7 | 0 | 12 | 0 |
-| 213 | 30 | 26 | 19 | 1 / 3 | 8 | 8 | 12 | 12 |
+| 213 | 30 | 26 | 19 | 1 / 1 | 8 | 8 | 12 | 12 |
 | 214 | 45 | 0 | 0 | 0 / 0 | 4 | 0 | 8 | 0 |
 
 A span is an icon to the next; one span off shifts every icon after it, so
-"off their tick" counts the shifted ones too. 202, 203, 204, 205, 206, 207,
+"off their tick" counts the shifted ones too (a credit is a record's first:
+the original calls a paid record's credit again and adds nothing — 201's
+`auweh` in the combo). 201, 202, 203, 204, 205, 206, 207,
 208, 209, 210, 211, 212 and 214 are on the original's ticks through the whole run —
 every icon, arrival, first move, credit and pause of the neighbour's,
 207's and 214's Mother with him (her 50 and 28 icons: the chair, the pool,
@@ -3521,6 +3524,79 @@ rises where the wrapper's own list starts (after Fifi's put and Olga's
 frame before the run to that door (`Pawn._pc_no_move_run`), and the PC's
 minigame is not put off by a watcher in sight (the remaster's rule —
 the denture machine is played under the Mother in her chair).
+
+201 is the tutorial, two scripts answering each other and Woody between
+them: the director's 21 messages, the lesson camera's five pauses of
+Woody, the neighbour's 15 icons, the four records and Woody's own 21 walks
+are all on the original's ticks (`walks.py 201 armm1 Woody`; the messages
+by the `msg` hook against `hud.msg`). The director and the neighbour stand
+before Woody in level.xml: their steps of a tick read what the tick before
+left, so `TutorialPC201` runs them on the last frame of the tick before,
+after its world update, and what a step shows — a bubble, a message, the
+camera's pause — is the first thing of the next frame (`_show`). A
+behaviour one posts is taken by the other's waiting step the tick after
+and that step's successor runs a tick on. What it took beyond that:
+
+- the neighbour comes from level.xml's point in the room `bridge`, which
+  the mobile scene has not: the walk to the hat is one movement of the
+  model's ticks (PCTutorial `entry_walk`, 61), as the combo's run from the
+  entry to the shout spot is (`shout_run`, 22 at the gait 2);
+- a phase's camera ends with the element after its SHOUT's job (the
+  lesson's own Eebbf: Woody free again in 1079, 1933 and 2617), the demo's
+  with its left slip's; the step that tells the director runs a tick after
+  that, between the flow and the next step's icon (the puddle's and the
+  buffet's PCShoutTail for the lesson's steps);
+- the damaged buffet's fight is Olga's own script: his `flirt` posts her
+  `buffet_crash`, her step plays the buffet's `crash` of hers and runs her
+  to the gap beside him while his own crash still plays — she is under way
+  11 ticks before his stand ends (`lap_model_s2.FIGHT_OWN`: PCAffectAt,
+  a negative PCHitAfter, `World._pc_hit_run_early`);
+- the combo is the script's steps after the crash_long: the null icon and
+  the placement at the entry, the GoTo a tick on, 22 moves, the wheeze's
+  job (31) and SHOUT 2, the post and the free lap's icon — and its second
+  record, `owe`, pays on its own tick (PCLinkedPaysAt for a step that is
+  not the lap's, `LINKED_STEP`);
+- the free lap repairs the open rail first: the step's ticks to the look's
+  (PCTutorial `rail_repair`, 22: the repair's job from the tick after the
+  arrival, the switch back in its done tick);
+- the level ends on the last flow's scene: the freakout the SHOUT picked
+  (below), `won` in its done tick, the neighbour and the Mother paused by
+  the flag from there (`World._win`: no next icon).
+
+**The level's generator.** GameLogic.dll's random(n) (fcn.10040141) is a
+virtual call on the object at the level's +0x74, vtable 0x100b29f4: the
+MT19937 of 1998 — 624 words filled from the seed by 69069 (fcn.100591c0),
+the tempered draw (0x10059200), draw modulo n (0x10059330). The level's
+constructor seeds it with the count the app made the level at
+(0x10044dfa; game.exe pushes GetTickCount, 0x4032bd) and writes the seed
+into the gamelog, `<level value= seed=>`. It is drawn from by the SHOUT's
+builder — the freakout of three first, then the level's table — and by the
+laugh picker where the level's byte +0x70 is set (fcn.1004274e; clear in
+the oracle's runs). `pcprofile.S2Random` is that generator and
+`World.pc_s2_random` the level's: the App seeds it from its clock, a
+replay from the run's gamelog (`option seed`, written by
+`tools/pcoracle/oracle2plan.py`), the harness from NFH_SEED or not at all
+(the generator's own 4357). Three runs of the original end on a freakout
+their eighth to tenth draw picks — 207 seeded 64104604 freakout2,
+54110186 freakout1, 201 seeded 241525063 freakout3 (65 ticks: the last
+pause 3030-3196) — and the generator gives all three.
+
+**Woody's own ticks** (201's run; Season 2's handler steps
+fcn.1000b790 / fcn.1000c18a / fcn.100043f9): his `start` is done in tick
+13 and a walk told before moves first in 14; a pick-up is the `open`
+built the tick after his last move, the `take` three ticks on and two
+ticks' tail before a walk told meanwhile may move; a trick's action is
+built the tick after the last move with a first run. The mini-game is
+made in that tick too — a tick after the arrival, which is when the
+director's poll of it passes — its count is full 68 ticks after its
+fourth update for the toolbox's 270 at the best rate, the job ends the
+tick after, and the handler goes on with the opened twin's `open` and
+`take` where he stands (PCWoodySeconds `use` for a mini-game's container,
+`tools/pcref/pc_woody.py`; the remaster's follow-up click and its walk are
+not the PC's). A hotspot off the floor line where the mobile scene has no
+climb is stood out for the run's ticks (the buffet's, 15 px: three). His
+room is none from the pass's first move, not from the frame its step
+becomes the current one.
 
 210 (three plain laps, then the drained pool under the basket, the
 turban, the bat on the elephant and the hedgehog chair with the damaged
@@ -3603,8 +3679,18 @@ Open, with numbers:
 - The tricked pistol (214) and 207's hedgehog towel are in no run of the
   original — their stands are the code's (100 ticks; the lay-down and
   `hurt_low`, 53), not seen on its ticks. The other direct placements of
-  the scripts (fcn.100418f6: 201's `neighbor_entry`, Fifi on 208 and 210)
-  are not read by the model.
+  the scripts (fcn.100418f6: Fifi on 208 and 210) are not read by the
+  model; 201's `neighbor_entry` is the lesson's own (`TutorialPC201`).
+- Woody's own walks on the other levels (`walks.py <n> armm1 Woody`; 201's
+  21 are exact): of each run's walks 202 has 3 of 14 off, 203 9 of 11, 204
+  6 of 12, 205 10 of 13, 206 4 of 11, 207 12 of 18, 208 12 of 17, 209 13
+  of 15, 210 18 of 22, 211 12 of 19, 212 22 of 29, 214 12 of 27 — the
+  starts are the original's, the lengths short by 3 to 8 ticks where they
+  differ (204: 159 for 163, 63 for 66, 16 for 20, 19 for 27) — not gone
+  through: the sneaking gait, the back doors and the climbs 201 has not.
+- The laugh picker's draws (fcn.1004274e, the level's byte +0x70) are not
+  made: with the audience on, the original's generator is drawn from at
+  each record too, and a seed alone would not give its freakouts.
 - A walking Woody is no place in Season 2 (`Pawn._pc_place`: his standing
   places only — a station's, a replayed point's): the neighbour's walk
   check does not see him cross. 205 `armnoglass`: Woody leaves the chef's

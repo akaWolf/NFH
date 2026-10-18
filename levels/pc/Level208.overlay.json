@@ -1413,6 +1413,16 @@
    "set": {
     "PCOrder": 2
    }
+  },
+  {
+   "object": "Mouse",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.333
+    }
+   },
+   "source": "Woody's trick action (in_c1's objects.xml, the DoActions job: the Loader's time + 2 at 12 a second, tools/pcref/pc_woody.py): use <- altar/rat_container take, the job 16 ticks"
   }
  ]
 }

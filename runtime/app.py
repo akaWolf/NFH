@@ -529,6 +529,10 @@ class App:
         w.menu_toggle_hook = self.igm.toggle
         w.show_exit_confirmation = self._show_exit_confirmation
         w.on_score_computed = self._save_score
+        # the level's seed is the app's millisecond count as it makes the
+        # level (the PC's game.exe: GetTickCount pushed into GameLogic's
+        # level constructor, 0x4032bd; pcprofile.S2Random)
+        w.pc_seed = int(time.monotonic() * 1000.0) & 0xffffffff
         # the tutorial layer (LevelScript + the scene's camera script);
         # GameInfo.ShowTutorialTextAfterIntro activates it at StartGame
         # (IntroAnimation.cs:305-307)

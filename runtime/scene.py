@@ -329,7 +329,7 @@ class Item:
                  'pc_shout_linked', 'pc_fix_secs_linked', 'pc_linked_pays_at',
                  'pc_shout_tail', 'pc_shout_tail_linked', 'pc_scene', 'pc_scene_linked', 'pc_scene_pre',
                  'pc_jingle_at', 'pc_jingle_at_linked', 'pc_hit_jingles_linked', 'pc_jingle',
-                 'pc_hit_secs', 'pc_hit_after', 'pc_hit_run', 'pc_hit_secs_linked', 'pc_hit_place_linked', 'pc_resume_head_secs', 'pc_extra_coin_linked',
+                 'pc_hit_secs', 'pc_hit_after', 'pc_hit_run', 'pc_hit_secs_linked', 'pc_hit_place_linked', 'pc_affect_at', 'pc_resume_head_secs', 'pc_extra_coin_linked',
                  'pc_extra_pays_after_hit',
                  'pc_extra_pays_at_linked', 'pc_trick_arm', 'pc_trick_fire', 'pc_toilet_pays_at', 'pc_toilet_place',
                  'pc_fix_depart', 'pc_use_secs_compound', 'pc_credit_at_compound',
@@ -1424,6 +1424,10 @@ class Item:
         # beside him (PCHitPlaceLinked: 207's lift at the destroyed castle's
         # `olga` point, 0x10017642 — her way back starts there)
         self.pc_hit_place_linked = dict(d.get('PCHitPlaceLinked') or {}) or None
+        # the seconds into his tricked use the co-actor's own tricked action
+        # starts at (PCAffectAt: 201's buffet — Olga's `crash` on the
+        # behaviour his `flirt` posts as its job ends)
+        self.pc_affect_at = d.get('PCAffectAt')
         self.pc_resume_head_secs = d.get('PCResumeHeadSeconds')
         self.pc_extra_coin_linked = d.get('PCExtraCoinLinked')
         # ... and how long after his resume its record's tick falls (PCExtraPaysAfterHit: 207's bill, the

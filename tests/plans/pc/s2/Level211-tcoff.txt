@@ -21,6 +21,10 @@
 # diving gear's scenes, Woody held 139.3-147.1 and 152.7-161.9 and back at the plate only as
 # the neighbour walked in. 100 at 269.5 s with the option off (and on, until the sweets' scene
 # ran its whole chain).
+# 2026-12-26 (Woody's own ticks are the original's — each use a tick longer, the walks' first
+# steps): the sweets first, at the door he comes in by, then the sign and the rod on the way to
+# the stairs down; the old order ran back across the room for the sweets and met the Mother at
+# the stairs' head by three tenths of a second.
 option trickcamera off
 take FireExtinguisher IT2_Extinguisher # Zone03 in the Mother's first sleep, from the start zone next door
 take Urinal IT2_Pissballs              # Zone02
@@ -32,9 +36,9 @@ usewith LifeJacket IT2_Pressuretank    # Zone02
 usewith DivingGear IT2_Extinguisher    # Zone02
 prime Dog IT2_Sausage                  # Zone03 (a Mother sleep): the held sausage's source primes on its PrimingItem (Item.cs:1548-1572, RemoveInventoryAfterRequirePriming) and unlocks + primes the Handbag (Item.WoodyPrime's ObjectToPrimeWhenPrimed / UnlockObjectToPrime)
 take Handbag IT2_Rasp                  # Zone03
+usewith! Sweets IT2_Pissballs           # Zone04: RushToToilet; with the sign tricked Toilet211Behavior (Item.cs:2373-2384) sends him to the women's toilet, sets Olga on him and pays an extra TrickDone
 usewith ToiletSign IT2_Rasp            # Zone04 (KeepAfterUse: the rasp stays; DependsOn of ToiletMen/ToiletWomen)
 usewith FishingRod IT2_Bentnail       # Zone04, the same window: ActivateItemTrick -> OlgaStandStill
-usewith! Sweets IT2_Pissballs           # Zone04: RushToToilet; with the sign tricked Toilet211Behavior (Item.cs:2373-2384) sends him to the women's toilet, sets Olga on him and pays an extra TrickDone
 take CompressedAir IT2_Pressuretank    # Zone01 again (KeepFull)
 unlock LifeBoat IT2_Rasp               # Zone01, before his lap-3 boat (218 s under the PC walks): the dexterity trick item (DexterityTrickItem, unlocker IT2_Rasp, DexterityKeepItem) — the done-pass falls out of CanWoodyUse's chain and the boat is tricked (Item.cs:1475-1507; RemoveFromRoutineAfterUseTricked)
 park Zone02                            # off his way to the boat (Zone01) and the Mother's to the child (Zone04)

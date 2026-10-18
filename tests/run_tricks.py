@@ -64,6 +64,10 @@ N-th in the level's order, from 1):
                              reference run's crossing past the sleeper)
     manual <text...>         a step the data cannot script — recorded as
                              such in the results (a pass-3 finding)
+    option seed <n>          the seed of the Season 2 level's generator
+                             (the PC profile: the count the original made
+                             the level at, in its gamelog — a replayed run's
+                             reactions are then the original's picks)
     option trickcamera on|off  the Trick Camera option this plan is laid
                              for (the PC profile, Season 2: the original
                              ships it on — every reaction scene pauses Woody
@@ -3113,11 +3117,19 @@ class Driver(Recorder):
         self.look_at(wx, y)
         sx, sy = self.v.cam.world_to_screen(wx, y, WIDTH, HEIGHT)
         self.v.floor_only = True
+        if self.v.woody is not None and pcprofile.is_pc() and pcprofile.SEASON2:
+            # (the walk's last stretch of floor ends on the original's x:
+            # its PC px, not the mobile length's — Pawn._pc_floor_marks)
+            self.v.woody._pc_point_x = int(x)
         try:
             res = self._click(sx, sy)
         finally:
             self.v.floor_only = False
         if self.v.woody is not None:
+            if res != 'stored':
+                # (a click kept behind his action walks as that ends: its
+                # path takes the point then)
+                self.v.woody._pc_point_x = None
             self.v.woody._pc_goto_y = (z.pid, int(x), int(pcy) if pcy is not None else None,
                                        min(max(wx, z.left), z.right))
         return (True, None) if res in ('world', 'stored', 'unhide') else (False, 'click %s' % res)
@@ -3241,6 +3253,15 @@ class Driver(Recorder):
                 # (the App hands it to the world, World.pc_trick_camera)
                 self.app.prefs.set_int('TrickCamera', 1 if leg[2] == 'on' else 0)
         self.app.load_level(self.level_name)
+        # the Season 2 level's generator (pcprofile.S2Random) from the
+        # plan's `option seed` — a replayed run's own, its gamelog's —, else
+        # NFH_SEED, else unseeded (the generator's own default): not the
+        # App's clock, which no two runs share
+        seed = next((int(leg[2]) for leg in self.legs
+                     if leg[:2] == ['option', 'seed'] and len(leg) > 2), None)
+        if seed is None and int(os.environ.get('NFH_SEED', '0')):
+            seed = int(os.environ['NFH_SEED'])
+        self.app.viewer.world.pc_seed = seed
         self.app.tick(pcprofile.frame_seconds(), events=(False, True, False, False))
         self.v = self.app.viewer
         self.v.virtual_mouse = self.mouse
@@ -3281,7 +3302,13 @@ class Driver(Recorder):
         # 60 Hz rows, and a stuck one grew a 190 MB log on /tmp
         self._tick_i += 1
         if self._tick_i % STATE_EVERY == 0:
-            self.log.write(json.dumps(self._state(t)) + '\n')
+            row = self._state(t)
+            tut = getattr(self.app, 'tutorial', None)
+            if pcprofile.is_pc() and row.get('hud') is not None and getattr(tut, 'shown', None) is not None:
+                # (the PC lesson's message box by its name — the director's
+                # fcn.100101f3 on the original's side: tick/visits' pairing)
+                row['hud']['msg'] = getattr(tut, 'msg_up', getattr(tut, 'msg', None))
+            self.log.write(json.dumps(row) + '\n')
 
     def restart(self):
         self._enter_level()
