@@ -297,6 +297,13 @@ if logp.endswith('.jsonl'):
         return None
     evs = []; flag = None
     for r in recs:
+        if n < 200 and r.get('ev') == 'action' and len(r.get('args') or []) > 2 \
+                and r['args'][1] == 'woody' and r['args'][2] == 'decline':
+            # Season 1: his `decline` of an input is a job of his — the idle job starts anew behind it —
+            # and the port is not given that input (above): the clip alone, in the update the original
+            # builds the action in (its animation the update after: the leg runs a tick on, `until`)
+            evs.append((r['tick'], 'decline'))
+            continue
         if r.get('ev') == 'injected' and r['step'].get('leg'):
             if r['step']['leg'] in declined:
                 walk = walked(r['step'], r['tick'])
@@ -409,6 +416,21 @@ for l in s.split('\n'):
             wx, zone = world_x(a['room'], int(a['position'].split('/')[0]))
             out.append('park! %s   # x %.3f' % (zone, wx))
 print('# replayed from %s (tools/pcoracle/oracle2plan.py)' % os.path.basename(logp))
+if n < 200 and logp.endswith('.jsonl'):
+    # Season 1: Woody's idle clips as the run drew them (game.exe's idle job, fcn.00479040: one of two by
+    # the level's generator) — the port's draws are then the run's own (`option idles`)
+    names = {'idle1': 'IdleClock', 'idle2': 'IdleKnock'}
+    idles = []
+    for l in open(logp):
+        if '"action"' not in l or '"woody"' not in l:
+            continue
+        try: r = json.loads(l)
+        except ValueError: continue
+        a = r.get('args') or []
+        if r.get('ev') == 'action' and len(a) > 2 and a[1] == 'woody' and a[2] in names:
+            idles.append(names[a[2]])
+    if idles:
+        print('option idles %s' % ','.join(idles))
 # the run's seed of the level's generator, from the gamelog the original wrote beside the trace (Season 2:
 # `<level value= seed=>`, GameLogic's level constructor) — the port's reactions are then the run's own picks
 glog = os.path.join(os.path.dirname(logp), os.path.basename(logp).replace('oracle_', 'gamelog_', 1).replace('.jsonl', '.xml'))

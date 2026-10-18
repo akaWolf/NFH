@@ -5286,6 +5286,18 @@ Seven moves of the fourteen runs stay inside clips: 206's dynamite three
 times (the mobile's visit is one clip where he took it), two `beat`
 exits in depth alone (211, 213) and 213's Olga's run from her boat.
 
+**Woody's idle clips, Season 1 (2026-10-18).** game.exe's idle job
+(fcn.00479040) is the job under all his others: 361 ticks after it starts
+— the update after a walk's last move, the second after an action's next
+animation, the end of his `start` — it pushes `idle1` or `idle2` by a draw
+and notes the tick again, so the clips come 361 ticks apart; idle1 is
+w_clock's 31 frames, idle2 w_toc's 22 (generic/anims.xml), and his
+`decline` of an input (w_nono, 19) is a job the idle job starts anew
+behind. The remaster's boredom is 30 s of no input and its clips their own
+lengths: none of the 137 clips of the 38 runs was on its tick. Under the
+profile the job is the original's (runtime/README.md "his idle job"): all
+137 on their ticks, start and length (`tools/pcoracle/tick/idle.py`).
+
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is
 the water turned back on after the neighbour has closed it: his lap-1
 chain closes `bas/valve_on` (61.3, case 1), vents the heater (77.3), and at

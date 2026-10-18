@@ -496,7 +496,14 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   and place, and each door pass's start and end; `allsum.sh <n>:<tag> …`
   a line a run: the steps, the icons with no partner, the fires and the
   passes that are off. A port bubble after the trace's last tick, or after
-  the original's time limit, has no partner by construction.
+  the original's time limit, has no partner by construction. `idle.py
+  [--all] [<n>:<tag> …]` Woody's idle clips (game.exe's idle job): the
+  update each clip's animation is set in and its length on both sides, and
+  the start differences by the animation before it; `oracle2plan.py` gives
+  a Season 1 replay the run's own draws of the two clips (`option idles
+  IdleClock,IdleKnock,…`: idle1 / idle2 as the trace has them) and his
+  `decline` of an input the port is not given (the leg `decline`, in the
+  update the original builds the action in).
   Season 2 (a level from 201 on: the traces in `wine/logs`, SetIcon per
   actor, `goto` / SHOUT / credit / bar events; `tickcmp.py` takes
   `--role=Mother|Olga`, `--bars`, `--rage`): `visits.py <n> <tag>
