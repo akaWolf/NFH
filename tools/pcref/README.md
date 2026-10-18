@@ -467,6 +467,31 @@ leaves (the bull behind the wall: +0x28, `look` on the visits after: 50
 ticks), `code_passes` runs a tricked item's step with its latch set (the
 sunk boat's step passes with its icon: PCPassAfter).
 
+2026-10-18, the others' clocks (the Mother's and Olga's stays, waits and
+fights on the originals' ticks). `pc_durations_others`: a `bar` over
+several mobile clips whose share is no whole tick is written whole too
+(`TOTALS` -> PCClipTotalRole: the overlay's snap reads a share within a
+frame of a tick as the tick); the dressing room's `enter` is `open` and
+its `leave` `route` (208, 209), 210's and 211's chair `enter` `open`,
+211's chair `leave` and toilet `leave` `route`; a WAITS_ROLE entry takes
+`now` (the handler pushes its list as the behaviour is posted), `plain`
+(the tricked use posts another behaviour: no release), `alt` (a behaviour
+of another of his actions answered from where she waits: `item`, `skip`,
+`then`, `then_tricked`) and `then_tricked`; `MUTEX_AFTER` (PCMutexAfter:
+a role parked on the mobile's mutex goes on by her step's own list after
+the releasing action's behaviour — 205's Olga at the table on `sun`);
+205's mat clips by her `pingpong` handler's list (`wakeup` `open`, the
+`leave` with the step's and the GoTo's ticks). `pc_durations_s2`:
+`BEHAVIOUR_AT` 205 with the tick the post is taken in; PCHitIconLead and
+PCHitMad from the model. `lap_model_s2`: `_hit_run` splits her way by the
+fight's GoTo — in his room the movement is pushed without a first run and
+the fight built the tick after her last move (after + 1, run moves + 1),
+from another room the step runs again in his room (run moves + 2);
+`_hit_steps_run` and the rush's fight (211's sweets) the same; `hit_icon`
+— her fight step's icon her hideout's leave and a tick before her first
+move; `hit_mad` — her own action before the run, with the two ticks to
+her first move.
+
 `python3 tools/pcref/pc_arms.py [levels] [--all] [--summary]` is the arm
 audit of those scripts: per case, every path through its tests (IsVariant /
 IsTricked / isPresent / LOOKUP / INV / a class byte) with the steps' ticks

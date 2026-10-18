@@ -66,6 +66,19 @@ for r in rows:
         if rec is None or rec not in paid:
             credits.append(r['tick'])
         if rec is not None: paid.add(rec)
+if S2:
+    # (several ICON calls of one tick leave the last one's — what that tick shows: 210's Mother re-checking
+    # from her chair, the chair step's icon and the bar's null icon in one tick, 844: no change at all)
+    merged = []
+    for t, ic in icons:
+        if merged and merged[-1][0] == t: merged[-1] = (t, ic)
+        else: merged.append((t, ic))
+    icons = []
+    for t, ic in merged:
+        if not icons or icons[-1][1] != ic: icons.append((t, ic))
+    # (a null icon first is no change either: the bubble is empty until a step sets one — 211's Mother, whose
+    # two steps set none, her chair's bar the null icon in 12)
+    if icons and icons[0][1] == '': icons = icons[1:]
 pc = []
 for i, (t, ic) in enumerate(icons):
     t1 = icons[i + 1][0] if i + 1 < len(icons) else 1e9
@@ -111,7 +124,7 @@ for i, (t, th, st, item) in enumerate(prows):
         us = next((prows[k] for k in range(i, nxt) if prows[k][2] == 'using' and (mv is None or prows[k][0] >= mv)), None)
         po.append((t, th or '', mv, us[0] if us else None, (us[3] if us else item) or ''))
 # (no bubble from the start is no change where the original's first ICON is a station's — 201's at 130)
-if po and po[0][1] == '' and (not pc or pc[0][1] != ''):
+if po and po[0][1] == '' and (S2 or not pc or pc[0][1] != ''):
     po = po[1:]
 def f(v, w=7):
     return ('%*.1f' % (w, v)) if v is not None else ' ' * (w - 1) + '-'

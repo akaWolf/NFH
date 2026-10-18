@@ -310,7 +310,10 @@ POSTS = {202: {'BeerMat': ('BeachGetUp', 'beachright_mat_hn_guarded', 'leave', '
 # (213, on the original's ticks: `bull` in 1122, the ride's action built in
 # the offer's tick and its animation from the tick after, 1124 — ('ticks',
 # n): so many more)
-BEHAVIOUR_AT = {205: {'OlgaMatBeach': [('neighbor', 'talk', 'neighbor')]},
+# (205's `pingpong` is posted in 27 on the original — his arrival at the
+# mat in 23 — and Olga's `wakeup` is built the tick after: her handler's
+# list starts there, ('ticks', 1))
+BEHAVIOUR_AT = {205: {'OlgaMatBeach': [('neighbor', 'talk', 'neighbor'), ('ticks', 1)]},
                 213: {'MechanicalBullControls': [('ticks', 1)]}}
 # another actor's use whose action posts a behaviour as its job ends: the
 # seconds from the use's end (its clip paced to the action's frames) to the
@@ -660,7 +663,7 @@ def write_tricked_keys(ov, n, clips):
               'PCCreditAt', 'PCCreditAtLinked', 'PCShoutLinked', 'PCFixSecondsLinked',
               'PCLinkedPaysAt', 'PCHitSeconds', 'PCHitSecondsLinked', 'PCHitPlaceLinked', 'PCAffectAt', 'PCResumeHeadSeconds',
               'PCExtraCoinLinked', 'PCExtraPaysAfterHit', 'PCExtraPaysAtLinked', 'PCTrickArm', 'PCTrickFire',
-              'PCToiletPaysAt', 'PCToiletPlace', 'PCFixDepart', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun',
+              'PCToiletPaysAt', 'PCToiletPlace', 'PCFixDepart', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun', 'PCHitIconLead', 'PCHitMad',
               'PCScene', 'PCSceneLinked', 'PCScenePre', 'PCJingleAt', 'PCJingleAtLinked', 'PCHitJinglesLinked',
               'PCUseSecondsCompound', 'PCCreditAtCompound', 'PCJingleAtCompound', 'PCExtraPaysAt',
               'PCSecondTricked', 'PCLinkedAlone', 'PCIconLeadTricked', 'PCIconLeadClip'):
@@ -734,6 +737,16 @@ def write_tricked_keys(ov, n, clips):
             # (lap_model_s2.HIT_FROM: 204's Olga out of the rickshaw)
             _set_key(ov['patches'], item, 'PCHitRun',
                      {ROLE[a]: v for a, v in tr['hit_run'].items() if v is not None})
+        if tr.get('hit_mad'):
+            # her own action before her run to him, played where she waits
+            # (lap_model_s2 TRICKED_RUSH: 211's Olga in the wc, `mad`)
+            _set_key(ov['patches'], item, 'PCHitMad',
+                     {ROLE[a]: v for a, v in tr['hit_mad'].items() if v is not None})
+        if tr.get('hit_icon'):
+            # her fight step's icon so long before her run's first move (the
+            # hideout's leave and the GoTo's tick: lap_model_s2 `hit_icon`)
+            _set_key(ov['patches'], item, 'PCHitIconLead',
+                     {ROLE[a]: v for a, v in tr['hit_icon'].items() if v is not None})
         if tr['credit'] is not None:
             _set_key(ov['patches'], item, 'PCCreditAt', tr['credit'])
             if tr.get('jingles'):

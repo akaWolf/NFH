@@ -5245,9 +5245,16 @@ itself (36 ticks a round about Woody under the plant), the side of the
 fight's place by her x, the sunk boat's step passing in both scripts —
 all fourteen: every icon, arrival, first move, credit and pause of the
 neighbour's on the original's tick.
-Olga's clock and the Mother's on most levels, Woody's own walks past 201,
-and the neighbour meeting a walking Woody, are the open part
-(runtime/README.md, the same section).
+Then the others' clocks: the Mother's bubble and walks and Olga's walks on
+the original's ticks on every level (runtime/README.md "The others'
+clocks": a bar over several clips carried whole, a stay's first clip and a
+hideout's leave by their steps, her next icon in the stay's last tick, a
+wait's release by the behaviour that ends it, a fight's run split by the
+room its GoTo starts in, the walk back from the fight's place, a paused
+door pass, the walk check on a pass's run and on the neighbour in his
+reaction) — but 208's Mother from the tick a walking Woody stands her.
+Woody's own walks past 201, and the actors meeting a walking Woody, are
+the open part (runtime/README.md, the same section).
 
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is
 the water turned back on after the neighbour has closed it: his lap-1

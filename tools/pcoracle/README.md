@@ -503,7 +503,14 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   original's runs of moves inside one walk of the port's are its legs (a
   door pass stands the actor between two), a run the port plays as a
   clip's part pairs with nothing, and the last line counts them: walks
-  paired, off their ticks, alone on either side (Olga has no
+  paired, off their ticks, alone on either side; a move is a tick the
+  place changed with the mover's flag 0x80000 up on one side of it (an
+  action's translation is none: ALLMOVES=1 counts those too), the port's
+  walk the routine's `moving` rows while the pawn is under way or a run of
+  the original's has no way in the scene (`pc_run`), and a pawn's own
+  `walk` rows where a lesson moves it with the routine not started; a walk
+  the trace's or the replay's end cuts pairs by its start, one over before
+  the actor's first record with nothing (Olga has no
   bubble to pair; `Woody` his own — a scene's pause cuts a walk on both
   sides, his arrival is the last frame of his last move's tick, and an
   actor the records first show under way, the moving flag 0x80000 up, made
@@ -517,8 +524,10 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   <n>:<tag> …` under `NFH_STATE_EVERY=1` (fourteen runs, four at a time,
   three minutes). `visits.py` counts a record's credit once (the original
   calls a paid record's again and adds nothing: 201's `auweh` in the
-  combo) and leaves out a port row with no bubble before the original's
-  first ICON.
+  combo), leaves out a port row with no bubble before the original's
+  first ICON and a null icon that is the original's first, and takes
+  several ICON calls of one tick as the last one's (210's Mother, the
+  chair's icon and the bar's null icon in the tick of her re-check).
 - A Season 2 replay carries the run's seed: the original writes it into
   the gamelog beside the trace (`gamelog_<folder>_<tag>.xml`, `<level
   value= seed=>` — the level's generator, runtime/pcprofile.py S2Random),

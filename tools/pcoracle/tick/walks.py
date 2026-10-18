@@ -15,13 +15,19 @@ GAP = int(os.environ.get('GAP', '1'))
 folder = canon.pc_level(n)['folder']
 pcp = '%s/wine/logs/oracle_%s_%s.jsonl' % (H, folder, tag)
 pod = '%s/runs/replay%d_%s/s2_Level%d' % (H, n, tag, n)
-moved = []; ppos = None; pos_at = {}; seen = False
+moved = []; ppos = None; pos_at = {}; seen = False; pflags = 0; last_tick = 0; first_tick = None
+ALLMOVES = bool(os.environ.get('ALLMOVES'))
 for l in open(pcp):
     r = json.loads(l)
     if r['ev'] == 'tick':
+        last_tick = r['tick']
         a = r['actors'].get(ACTOR)
+        if a is not None and first_tick is None: first_tick = r['tick']
         pos = (a['x'], a['y']) if a else None
-        if pos is not None and ppos is not None and pos != ppos and a.get('anim') != 'inv':
+        if pos is not None and ppos is not None and pos != ppos and a.get('anim') != 'inv' \
+                and (ALLMOVES or (a.get('flags', 0) | pflags) & 0x80000):
+            # (a walk's move: the mover's flag 0x80000 up on one side of it — an action's translation
+            # moves the actor with the flag down: 205's ski ride, a slip's slide)
             moved.append(r['tick'] - 1)
         elif pos is not None and ppos is None and seen and a.get('flags', 0) & 0x80000:
             # (an actor the records first show under way — 201's neighbour from the bridge, its Woody after
@@ -30,6 +36,7 @@ for l in open(pcp):
         seen = True
         if pos: pos_at[r['tick']] = pos
         ppos = pos
+        pflags = a.get('flags', 0) if a else 0
 pc = []
 for m in moved:
     if pc and m - pc[-1][1] <= GAP: pc[-1][1] = m
@@ -46,6 +53,14 @@ for l in open(os.path.join(pod, 'state.jsonl')):
               'item': w.get('anim')}
     else:
         rt = next((x for x in r['routines'] if x['role'] == ROLE), None)
+        if rt is not None and rt['state'] == 'moving' and rt.get('pstate') == 'idle' and not rt.get('pc_run'):
+            # (a walk is over where the pawn has stopped: a co-actor's run to her fight stands its step's
+            # last tick out beside him, the routine's move with it)
+            rt = dict(rt, state='stood')
+        elif rt is not None and rt['state'] == 'idle' and rt.get('pstate') in ('walk', 'door_climb', 'door_anim', 'descend', 'item_climb'):
+            # (a walk a lesson's script moves the pawn by, its routine not started: 206's Mother to her chair
+            # and to her fight)
+            rt = dict(rt, state='moving')
     if rt is None: continue
     f = int(round(r['t'] / 0.0166)); t = f / 5.0 + 1
     st = rt['state']
@@ -56,12 +71,16 @@ for l in open(os.path.join(pod, 'state.jsonl')):
             te = float(int(t) + 1) if (ROLE == 'Woody' and abs(t - int(t) - 0.8) < 0.01) else t
             po.append((start, te, rt['item'], st)); start = None
     prev = st
+if prev == 'moving' and start is not None:
+    # (a walk the replay's end cut: the original's run ends there too — the starts alone are compared)
+    po.append((start, None, rt['item'] if rt else '', 'cut'))
 # (paired by time: the original's runs of moves inside one walk of the port's are that walk's legs — a door
 # pass stands the actor between two of them, its clips inside one `moving` of the port's; a run the port
 # plays as a clip's part — a co-actor's way to her fight — pairs with nothing)
 used = set(); rows = []
 for b in po:
-    legs = [i for i, a in enumerate(pc) if a[1] + 1 > b[0] - 0.01 and a[0] < b[1] + 0.01 and i not in used]
+    hi = b[1] if b[1] is not None else 1e9
+    legs = [i for i, a in enumerate(pc) if a[1] + 1 > b[0] - 0.01 and a[0] < hi + 0.01 and i not in used]
     used.update(legs)
     rows.append((b[0], legs, b))
 for i, a in enumerate(pc):
@@ -77,11 +96,23 @@ for _t, legs, b in rows:
         out.append('  PC %6s..%-6s (%4s) %-28s | (the original alone)' % (a0, a1, a1 - a0, place))
         continue
     if not legs:
+        if b[1] is None:
+            continue                      # (begun after the original's trace ended)
+        if first_tick is not None and b[1] <= first_tick + 0.01:
+            continue                      # (over before the original's first record of the actor)
         alone_po += 1
         out.append('  PC %6s  %-6s  %4s  %-28s | port %8.1f..%-8.1f (%6.1f) %-18s %-6s | (the port alone)' % (
             '-', '-', '', '', b[0], b[1], b[1] - b[0], b[2] or '', b[3]))
         continue
+    if b[1] is None:
+        ds = b[0] - a0
+        off += 1 if abs(ds) > 0.01 else 0
+        out.append('  PC %6s..%-6s (%4s) %-28s | port %8.1f..(the run\'s end)          %-18s %-6s | start %+.1f' % (
+            a0, a1, a1 - a0, place, b[0], b[2] or '', b[3], ds))
+        continue
     ds, de = b[0] - a0, b[1] - a1
+    if a1 >= last_tick:
+        de = 0.0                          # (the original's trace ends on the way: the start alone)
     off += 1 if (abs(ds) > 0.01 or abs(de) > 0.01) else 0
     out.append('  PC %6s..%-6s (%4s) %-28s | port %8.1f..%-8.1f (%6.1f) %-18s %-6s | start %+.1f end %+.1f%s' % (
         a0, a1, a1 - a0, place, b[0], b[1], b[1] - b[0], b[2] or '', b[3], ds, de,

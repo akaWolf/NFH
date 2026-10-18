@@ -120,7 +120,13 @@ CLIPS_ROLE = {207: {'DeckChair': ('Mother', {'MotherSitPillow': ('pool_deckchair
                     # the go-and-enter's `enter` of beachright/mat_guarded), asleep
                     # on it after
                     'ShellLaydown': ('Olga', {'BeachLayDown': ('beachright_mat_guarded', 'enter', 'step')})},
-              210: {'DeckChairMother': ('Mother', {'MotherSitPillow': ('pool_deckchair', 'enter', 'step'),
+              # (210 on the original's ticks: the arrival in 20, the `enter`
+              # built in 21 and the null icon with the bar in 31 — `open`; the
+              # bar full and the check in 272, ICON neighbor there and the
+              # chair's `leave` from 273, 17 ticks: the check's own tick is the
+              # runtime's, MotherWakeSleepBehavior — the same after his
+              # `wakeup` where she finds him asleep, 1568 and 1569)
+              210: {'DeckChairMother': ('Mother', {'MotherSitPillow': ('pool_deckchair', 'enter', 'open'),
                                                    'MotherSleepPillow': ('ticks', 0),
                                                    'MotherSleepSingle': ('bar', 0x10018c0b, 3),
                                                    # (the awake step's bar and the sleep step's
@@ -178,28 +184,41 @@ CLIPS_ROLE = {207: {'DeckChair': ('Mother', {'MotherSitPillow': ('pool_deckchair
               # the mobile's Hide_In, thirty MotherRoomIdle and Hide_Out; 208's at
               # Fifi (0x1001d030: the GoTo alone while Fifi is there, then the
               # dressing room — the step's own ticks, lap_model_s2.WALK_STEP_TICKS)
-              208: {'DressingRoom': ('Mother', {'Hide_In': ('bazar_dressing_room', 'enter', 'step'),
+              # On the original's ticks (208's arm run): the arrival in 599,
+              # the `enter` built in 600 and the null icon in 610 (`open`: the
+              # job and the step's tick); the bar made in 611, full in 971 —
+              # ICON fifi there (361); the `leave` built in 972 and her first
+              # move in 982 (`route`)
+              208: {'DressingRoom': ('Mother', {'Hide_In': ('bazar_dressing_room', 'enter', 'open'),
                                                 'MotherRoomIdle': ('bar', 0x1001d1b2, 30),
-                                                'Hide_Out': ('bazar_dressing_room', 'leave')}),
+                                                'Hide_Out': ('bazar_dressing_room', 'leave', 'route')}),
                     'Fifi': ('Mother', {'MotherStandDownSingle': ('step',)})},
-              209: {'DressingRoom': ('Mother', {'Hide_In': ('bazar_dressing_room', 'enter', 'step'),
+              209: {'DressingRoom': ('Mother', {'Hide_In': ('bazar_dressing_room', 'enter', 'open'),
                                                 'MotherRoomIdle': ('bar', 0x1001f564, 30),
-                                                'Hide_Out': ('bazar_dressing_room', 'leave')})},
+                                                'Hide_Out': ('bazar_dressing_room', 'leave', 'route')})},
               # 211's Mother (her script: 0x1002f83f to topright/deckchair — its
               # `enter`, sitdown — for fcn.1000e7f2's 240-tick bar asleep, then
               # 0x1002f570 to the kid for his `shout`, her walk leaving the chair
               # — getup): no pillow pose of its own, the three sleeps the 240
-              211: {'DeckChairMother': ('Mother', {'MotherSitPillow': ('topright_deckchair', 'enter', 'step'),
+              # (on the original's ticks: the arrival in 467, the `enter` built
+              # in 468 and the null icon with the bar in 478 — `open`; the bar
+              # full in 719, the chair's `leave` built in 720 and her first
+              # move in 737 — `route`. The level's start finds her on the
+              # chair's hotspot: the GoTo in tick 1, the `enter` in 2, the
+              # null icon in 12, her first move in 271)
+              211: {'DeckChairMother': ('Mother', {'MotherSitPillow': ('topright_deckchair', 'enter', 'open'),
                                                    'MotherSleepPillow': ('ticks', 0),
                                                    'MotherSleepSingle': ('bar', 0x1002f83f, 3),
-                                                   'MotherGetUpPillow': ('topright_deckchair', 'leave')}),
+                                                   'MotherGetUpPillow': ('topright_deckchair', 'leave', 'route')}),
                     'OlgaChild': ('Mother', {'MotherBawlLeft': ('kid', 'shout', 'step')}),
                     # 211's Olga into the toilet (her step 0x10031591: the GoTo
                     # and wcright's `enter`, olga_enter) and out of it (the
                     # `bonbons` handler's `leave`, olga_leave) — held inside
                     # until then (WAITS_ROLE)
+                    # (the leave's 27 ticks from 62 on the original, her kid
+                    # step's GoTo in 89 and her first move in 90: `route`)
                     'ToiletWomen': ('Olga', {'OlgaWCEnter': ('topleft_wcright', 'enter', 'step'),
-                                             'OlgaWCLeave': ('topleft_wcright', 'leave')})},
+                                             'OlgaWCLeave': ('topleft_wcright', 'leave', 'route')})},
               # 204's Olga into the rickshaw (her step 0x10033305: the go-and-
               # enter's `enter`, waiting inside after)
               204: {'PullKart': ('Olga', {'RickshawEnter': ('groundleft_rickshaw', 'enter', 'step')})},
@@ -234,10 +253,14 @@ CLIPS_ROLE = {207: {'DeckChair': ('Mother', {'MotherSitPillow': ('pool_deckchair
 # Olga's lie-down (the mat's `enter`), the sun loop, the `wakeup` and the
 # `leave` her `pingpong` step plays (0x10025b2a) — the mobile's UseNormal-
 # Sequence, frame for frame the PC's at 8 a second
+# (on the original's ticks: the `wakeup` built in 28, the `leave` in 64 — a
+# job and its done tick, `open` —, her table step's GoTo in 74 and her first
+# move in 75: the leave's job, its done tick and the GoTo's)
 ITEM_CLIPS = {205: {'OlgaMatBeach': ('Olga', {'N2TrickItemExtra1': ('beachright_mat_guarded', 'enter', 'step'),
                                               'N2TrickItemUseNormal': ('anim', 'beachright/mat', 'sun'),
-                                              'N2TrickItemExtra3': ('beachright_mat_guarded', 'wakeup'),
-                                              'N2TrickItemExtra2': ('beachright_mat_guarded', 'leave')})},
+                                              'N2TrickItemExtra3': ('beachright_mat_guarded', 'wakeup', 'open'),
+                                              'N2TrickItemExtra2': ('parts', (('beachright_mat_guarded', 'leave'),
+                                                                              ('ticks', 2)))})},
               # 210's mat under Olga: her lap's `enter`, the 120-tick bar
               # asleep and the `leave` (0x1001bced, 0x1001bb8d)
               210: {'OlgaMatBeach': ('Olga', {'N2TrickItemExtra1': ('part', 'beachleft_mat_olga_guarded', 'enter'),
@@ -258,12 +281,34 @@ WAITS_ROLE = {210: {'CallRTMother': ('Mother', {'clip': 'MotherStandDownInfinite
               # mobile's Sweets), at the kid until the rod's `roddone`
               # (FishingRod), at the reling until the diving gear's `goup`
               # (DivingGear)
+              # On the original's ticks (the arm run): the handler pushes the
+              # toilet's `leave` as `bonbons` is posted — 61, with his next
+              # step's icon and GoTo — and its first update is the tick after,
+              # his first move's (`now`: the list starts in the mark's own
+              # frame); `roddone` in 225 and `goup` in 830 are taken by her
+              # waiting step the tick after, its GoTo there and her first move
+              # the next — 227 and 832, a tick after his own (`then` a tick,
+              # `tick`)
+              # (the laxative dish posts no `bonbons` — `plain`: she is in the
+              # toilet still when he comes to puke)
               211: {'ToiletWomen': ('Olga', {'clip': 'OlgaWCUse', 'role': 'Rottweiler', 'item': 'Sweets',
-                                             'then': 0.0}),
+                                             'then': 0.0, 'now': True, 'plain': True}),
+                    # (the tricked rod posts `rodhook`, which her handler does
+                    # not answer — `plain`: she stays at the kid's, and goes to
+                    # the toilet from there on `goup`, the reling left out —
+                    # `alt`; the manipulated diving gear posts `goup` as its
+                    # action ends, a tick before his flow goes on: her first
+                    # move two ticks after the mark — `then_tricked`, 1908 and
+                    # 1910 on the original)
                     'OlgaStandStill': ('Olga', {'clip': 'OlgaStandUpInfinite', 'role': 'Rottweiler',
-                                                'item': 'FishingRod', 'then': 0.0}),
+                                                'item': 'FishingRod', 'then': round(1 / 12.0, 6), 'tick': True,
+                                                'plain': True,
+                                                'alt': [{'item': 'DivingGear', 'skip': 'OlgaSeaView',
+                                                         'then': round(1 / 12.0, 6),
+                                                         'then_tricked': round(2 / 12.0, 6)}]}),
                     'OlgaSeaView': ('Olga', {'clip': 'OlgaStandLeftInfinite', 'role': 'Rottweiler',
-                                             'item': 'DivingGear', 'then': 0.0})},
+                                             'item': 'DivingGear', 'then': round(1 / 12.0, 6), 'tick': True,
+                                             'then_tricked': round(2 / 12.0, 6)})},
               # 213's Olga (her script's latches, 0x100393ee): at her towel until
               # `boat`, posted as he arrives at the tortilla (0x10038696: its
               # use begun), in the picnic until his `leave` there (his
@@ -295,13 +340,30 @@ WAITS_ROLE = {210: {'CallRTMother': ('Mother', {'clip': 'MotherStandDownInfinite
               # posts `flowers` — her handler (0x1003c37a) pushes her own `wait`
               # (`then_action`, its job's ticks) before the pillar step;
               # bouquet_manip's `crash` sends her on at once (`then_tricked`)
+              # (`tick`: her pillar step's GoTo moves her on the tick the
+              # `wait` and the step leave it — the post in 1554 on the
+              # original, her first move in 1588; a frame late without)
               214: {'Glass': ('Olga', {'clip': 'OlgaStandDownInfinite', 'role': 'Rottweiler', 'item': 'Bouquet',
-                                       'then_action': ('olga', 'wait'), 'then_tricked': 0.0})}}
+                                       'then_action': ('olga', 'wait'), 'then_tricked': 0.0, 'tick': True})}}
 
 
 # {level: {item: (role, {clip: seconds})}}: the marks role_clips reads off the
 # `put` of a clip's parts (PCPutAtRole)
 PUTS = {}
+# level -> mobile item -> (role, parts): a role parked at the item on the
+# mobile's mutex until another's action ends, whose PC step goes on with a
+# list of its own on that action's behaviour (PCMutexAfter: the seconds from
+# the behaviour's post to her first move) — 205's Olga at the table: `sun`
+# posted as his `play` ends (199 on the original), her step 0x1002621c the
+# tick after — a wait element of 30 (fcn.1000ca24) and its done tick —, the
+# table's `leave` (0x10025e49: built in 232), its done tick with the mat
+# step's GoTo (235) and her first move (236)
+MUTEX_AFTER = {205: {'TabbleTennis': ('Olga', (('ticks', 1), ('ticks', 30), ('ticks', 1),
+                                               ('beachright_pingpong_guarded', 'leave'), ('ticks', 3)))}}
+# {level: {item: (role, {clip: seconds})}}: a bar's whole ticks over the
+# mobile clips that stand for it, where their share is no whole tick
+# (PCClipTotalRole, role_clips' `bar`)
+TOTALS = {}
 # level -> mobile item -> (role, {clip: behaviour}): a behaviour another
 # actor's clip posts as its job ends (PCPostAtRole: the clip's seconds and
 # the behaviour) — 213's Olga, the picnic's `enter` (olga_enter:
@@ -373,7 +435,16 @@ def role_clips(n, tables=CLIPS_ROLE):
                     t += 1
                 if t is not None and len(src) > 2:
                     # the bar less so many ticks, over so many mobile clips
-                    t = (t - (src[3] if len(src) > 3 else 0)) / float(src[2])
+                    whole = t - (src[3] if len(src) > 3 else 0)
+                    t = whole / float(src[2])
+                    if whole % src[2]:
+                        # ... its ticks whole where the clips' share is not
+                        # (PCClipTotalRole: the runtime divides it by the
+                        # clip's count in the sequence — a share within a
+                        # frame of a tick is read as the tick,
+                        # pcprofile._tick_snap: 208's 361 over thirty clips
+                        # came out as 360)
+                        TOTALS.setdefault(n, {}).setdefault(item, (role, {}))[1][clip] = round(whole / 12.0, 6)
             else:
                 t = d.action_ticks(src[0], src[1], actor=role.lower())
                 if t is not None and len(src) > 2 and src[2] == 'step':
@@ -673,8 +744,17 @@ def main(argv):
                                       'set': {'ActionStartIndex': k, 'LoopFromStartIndex': False}})
             ov['patches'] = _strip_key(ov.get('patches', []), 'PCUseSecondsRole')
             for k in ('PCSitSeconds', 'PCSleepSeconds', 'PCGetUpSeconds', 'PCClipSecondsRole', 'PCWaitForRole', 'PCPostAtRole',
-                      'PCItemClipSeconds', 'PCPutAtRole'):
+                      'PCItemClipSeconds', 'PCPutAtRole', 'PCClipTotalRole'):
                 ov['patches'] = _strip_key(ov['patches'], k)
+            for item, (role, cl) in TOTALS.get(n, {}).items():
+                _set_key(ov['patches'], item, 'PCClipTotalRole', {role: cl})
+            ov['patches'] = _strip_key(ov['patches'], 'PCMutexAfter')
+            for item, (role, parts) in MUTEX_AFTER.get(n, {}).items():
+                import lap_model_s2
+                dm = lap_model_s2.Data(n)
+                ts = [q[1] if q[0] == 'ticks' else dm.action_ticks(q[0], q[1], actor=role.lower()) for q in parts]
+                if None not in ts:
+                    _set_key(ov['patches'], item, 'PCMutexAfter', {role: round(sum(ts) / 12.0, 6)})
             for item, cl in iclips.items():
                 _set_key(ov['patches'], item, 'PCItemClipSeconds', cl)
             for item, (role, cl) in rclips.items():

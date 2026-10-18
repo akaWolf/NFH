@@ -3386,6 +3386,21 @@ def _hit_run(n, d, ev, actor, spec, at=False):
     t, _p = walk_span(g, frm, (his[0], x, his[2]), actor, d, gait=gait, avoid=his)
     if t is None:
         return None
+    if frm[0] == his[0]:
+        # in his room already, the fight's GoTo is the one to the place
+        # beside him (fcn.1000e601's second arm, fcn.10007d78): its movement
+        # is pushed without a first run — her first move a tick after the
+        # leave's done tick, or after the step's — and the fight is built in
+        # the tick after her last move's. 214's shower on the original: the
+        # leave built in 9767, 39 ticks, her 19 moves 9807-9825, the fight's
+        # first update in 9827; its bouquet: the post in 6247, eleven moves
+        # 6249-6259, the fight in 6261; 207's shell: the step in 3672, 26
+        # moves 3673-3698, the fight in 3700
+        return lv + 1, t + 1
+    # from another room the GoTo is to his room first (fcn.1000807f, moving
+    # in the leave's done tick) and the step runs again there for the place:
+    # the tick between the two movements is the run's (210's Mother: her
+    # first move in 5293, a stand in 5335, the fight in 5353)
     return lv, t + 2
 
 
@@ -3422,7 +3437,10 @@ def _hit_steps_run(n, d, ev, own, walked, spec):
     t, _p = walk_span(d.geom(), frm, d.real.get(obj, obj), actor, d, gait=gait)
     if t is None:
         return None
-    return her_end - end, t + 2
+    # (her GoTo is the next step's, pushed the tick after her list's end and
+    # moving her the tick after that: 207's castle on the original, her
+    # first move in 4106, 65 moves, her action built in 4171)
+    return her_end + 1 - end, t + 1
 
 
 # the scene a tricked continuation needs besides the item's own trick: 211's
@@ -5135,6 +5153,16 @@ def code_stays_tricked(n):
                                     if post + 2 - fl[-1][0] + hrun[0] > 0:
                                         e['hit_after'] = {actor: _secs(post + 2 - fl[-1][0] + hrun[0])}
                                     e['hit_run'] = {actor: _secs(hrun[1])}
+                                    if hrun[0] > 0:
+                                        # her fight step sets its icon as it
+                                        # takes the behaviour, the tick after
+                                        # the post: her hideout's leave and
+                                        # the GoTo's tick before her first
+                                        # move (210's Mother: `crash` posted
+                                        # in 5274, ICON m_hurt_n in 5275, the
+                                        # chair's leave 17, the first move in
+                                        # 5293)
+                                        e['hit_icon'] = {actor: _secs(hrun[0] + 1)}
                                 elif post is not None and post + 2 - fl[-1][0] > 0:
                                     e['hit_after'] = {actor: _secs(post + 2 - fl[-1][0])}
                     # a tricked step with no SHOUT whose flow goes on to the
@@ -5407,13 +5435,19 @@ def code_stays_tricked(n):
                 # update in 3379)
                 seen = 1 if runs_before(n, actor, 'neighbor') else 0
                 out[item]['hit'] = {actor: round(ft / 12.0, 6)}
-                out[item]['hit_after'] = {actor: _secs(post + seen + mad - end)}
+                # (in his room, the fight's GoTo moves her the tick after its
+                # step's — _hit_run's rule: her first move a tick on, the
+                # fight built the tick after her last)
+                out[item]['hit_after'] = {actor: _secs(post + seen + mad - end + 1)}
+                # the `mad` before her run, where she waits: its job and the
+                # two ticks to her first move
+                out[item]['hit_mad'] = {actor: _secs(mad + 2)}
                 frm = g.point(d.real.get(obj, obj), actor)
                 if frm is not None and his is not None:
                     hx = his[1] + FIGHT_GAP if his[1] < frm[0] else his[1] - FIGHT_GAP
                     t, _p = walk_span(g, (his[0], frm[0], frm[1]), (his[0], hx, his[2]), actor, d, avoid=his)
                     if t is not None:
-                        out[item]['hit_run'] = {actor: _secs(t + 2)}
+                        out[item]['hit_run'] = {actor: _secs(t + 1)}
         else:
             if puke is not None and recs:
                 out[item]['toilet_pays_at'] = round(recs[0][1] / 12.0, 6)
