@@ -251,7 +251,7 @@ class Item:
                  'pc_station_ends_on_trick', 'pc_run_to', 'pc_minigame_ticks', 'pc_minigame_levels',
                  'pc_minigame_failed', 'pc_minigame_failed_ticks', 'pc_behaviour_at', 'pc_post_at', 'pc_post_at_role', 'pc_regoto_pending', 'pc_behaviour_at_end', 'pc_minigame_failed_clip', 'pc_minigame_lift', 'pc_sit_secs', 'pc_sleep_secs', 'pc_getup_secs',
                  'pc_clip_secs', 'pc_clip_secs_tricked', 'pc_clip_secs_role', 'pc_clip_total_role', 'pc_wait_for', 'pc_wait_for_role',
-                 'pc_put', 'pc_put_at_role', 'pc_began', 'pc_mark_index', 'pc_item_clip_secs', 'pc_mutex_after', 'pc_cut_pending', 'pc_trick_return', 'pc_return_on',
+                 'pc_put', 'pc_put_at_role', 'pc_began', 'pc_mark_index', 'pc_item_clip_secs', 'pc_mutex_after', 'pc_show_after', 'pc_cut_pending', 'pc_trick_return', 'pc_return_on',
                  'pc_credit_in_clip', 'pc_linked_credit_in_clip', 'pc_plain', 'pc_pair', 'pc_pair_next', 'pc_pair_play', 'pc_credited', 'pc_credit_overflow',
                  'pc_linked_due', 'pc_linked_paid', 'pc_linked_overflow', 'pc_linked_amount',
                  'pc_done_due', 'pc_extra_due', 'pc_masked', 'pc_coin_booked',
@@ -820,6 +820,12 @@ class Item:
         # table: `sun`, a wait of 30, the table's `leave`, the mat's GoTo;
         # Routine._abort_parked_mutex)
         self.pc_mutex_after = dict(d.get('PCMutexAfter') or {}) or None
+        # PCShowAfter: the seconds from the start of the mobile clip that
+        # makes the item to the tick the PC shows it — the object out of
+        # sight (`inv`) through the job of the action that makes it (209's
+        # cow crap: Woody's `gras`, 16 ticks, and the cow's `crap` it posts,
+        # 45; Level208Behaviors.on_advance_frame)
+        self.pc_show_after = d.get('PCShowAfter')
         self.pc_cut_pending = False      # the use's loop called off before it began
         # a tricked station whose shout and repair the PC plays back at it
         # after a run (PCTrickReturn, pc_reactions.py RETURN_S2: 205's nailed

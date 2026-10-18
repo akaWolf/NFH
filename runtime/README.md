@@ -3906,6 +3906,39 @@ The straight run to 212's back door brings him into the throne's room
 Mother's step off the floor (`whenanim Mother Walk_Down`) where they
 waited for her first step along.
 
+**The run up to a station under the scene's climb.** Where the scene
+climbs to a station the PC's movement runs under the climb tick for tick
+(`pc_arr`, `Pawn._pc_item_climb_check` — the stood-out run's machinery,
+`_pc_arrive_check`): a walking actor in the box ahead costs it a tick, a
+standing one is walked round, and the climb stands while the movement is
+stopped or off the run's column and makes what is left of it in the
+ticks left once it is back. 205's two other runs of the original are on
+their ticks whole with it: `armnoglass` — the neighbour up to the chef's
+270 / 246 with Woody on his way down from the counter beside it: four
+moves up to 278, aside to 300 / 278, up to 275, three ticks stood there
+for Woody's walk under him, back to 270 and up, the arrival in 2155 for
+the path's 2144 (25 icons, 35 walks of his, 11 of Olga's, 13 of Woody's
+— whose five stopped ticks there, 2131-2135, are the neighbour's climb in
+his way) — and `armearly` (24 icons, 34 + 11 + 12 walks). Olga's mat
+there: the loop under her ends as her script answers his `talk`'s post,
+five ticks into his stay, and no sooner (`Routine._infinite_flags_on_start`)
+— the mobile's flag ends it with the round under way, and on his fourth
+lap of `armnoglass` a round ran out between his arrival and the post
+(4280 for 4282): her `wakeup` came two ticks early and the cut, left
+over, passed her next stay on the mat at once.
+
+**209's cow crap** is the object of the cow's `crap` action, which the
+behaviour of Woody's `gras` posts — `inv` through the action's job, shown
+as it ends (objects.xml: objnextanim `ms`): `gras` 16 ticks, the tick the
+post is taken in, `crap` 45 (PCShowAfter 5.17 s from his use's start,
+`pc_durations_s2.py SHOW_AFTER`; the run of the original: `gras` built in
+371, `crap` in 388, the object on from 433). The mobile primes the cow as
+his use starts and turns the collider on at frame 27 of her clip
+(Level208Behaviors.cs:121-126): 421.4 on that clock, 11.6 ticks sooner;
+the plan takes it as before. The run's own `take` was sent in 400 and
+played by the original's message with the object still out of sight — the
+replay walks him there at once and takes at his arrival (`leg_take`).
+
 Open, with numbers:
 
 - What is left of the others' clocks. 213's Olga's run to the fight at the sunk boat
@@ -3923,23 +3956,6 @@ Open, with numbers:
 - The laugh picker's draws (fcn.1004274e, the level's byte +0x70) are not
   made: with the audience on, the original's generator is drawn from at
   each record too, and a seed alone would not give its freakouts.
-- The run up to a station is checked only where the scene stands it out
-  (`_pc_arrive_check`); a climb the scene has is not (`ITEM_CLIMB`). 205
-  `armnoglass`: Woody leaves the chef's counter as the neighbour comes up
-  to it and the original sidesteps him — 278 / 278, 300 / 275, three ticks
-  stood there for Woody's walk under him, back to 270 / 275 — arriving in
-  2155 for the port's 2144 (-11, everything after by it; Woody's own five
-  stopped ticks there, 2131-2135, are the port's too). 205 `armearly` is
-  on its ticks whole since Woody's walks are (24 icons, 34 + 11 + 12
-  walks). A standing actor in a back door's walk up is not walked round
-  either (`_pc_climb_check`), and a peek made for Woody's check asks the
-  third actor of a room by its place a tick older — no run has either.
-- 209's cow drops her crap in the `crap` action's 45 ticks (388-432 in the
-  run) and the object is out of sight until its end; the port's collider
-  comes on with the mobile's frame 27 of the cow's primed clip (421.4),
-  11.6 ticks sooner. The run's `take` was sent in 400 and played by the
-  original's message with the object still unseen — the replay walks him
-  there at once and takes at his arrival (`leg_take`).
 - 205's chef turns blind when his 60-tick count ends on the missing
   glasses, or as the neighbour comes for his eel with the glasses down
   (0x10023be8); the port takes the glasses' pick-up itself as the moment.
@@ -3951,11 +3967,16 @@ Open, with numbers:
   still read by the workout's own start here, where the original's list
   was built with the put.
 - The walk check is made for floor pieces, the run off a station, the run
-  to a hotspot the mobile scene has no climb for and a repair's stood-out
-  walk: the mobile's climb to a station, a door's runs and Woody's
-  unmarked walks are not checked or placed, and a detour is stood out
+  up or down to one — stood out or climbed by the scene —, a repair's
+  stood-out walk and a back door's walk up. Left: Woody's own run to a
+  station is not checked (`_pc_arrive_begin`: the others' alone), a
+  standing actor in a back door's walk up is not walked round
+  (`_pc_climb_check`), a pass's own runs at its doors and the run down
+  from a back door are placed and not checked, Woody's unmarked walks are
+  neither, a peek made for Woody's check asks the third actor of a room
+  by its place a tick older, and a detour off a floor piece is stood out
   where the original walks it (the ticks are its own, the places are
-  not).
+  not). No run of the original has any of them.
 
 ## Not implemented
 

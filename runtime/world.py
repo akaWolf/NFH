@@ -3991,6 +3991,9 @@ class Pawn:
         if self._step is not None and self.state == self.DOOR_CLIMB \
                 and pcprofile.SEASON2 and pcprofile.is_pc():
             self._pc_climb_check()
+        if self._step is not None and self.state == self.ITEM_CLIMB \
+                and self._step.get('pc_arr') is not None and pcprofile.SEASON2 and pcprofile.is_pc():
+            self._pc_item_climb_check(self._step)
         if self._step is not None and self.state == self.WALK:
             if pcprofile.SEASON2 and pcprofile.is_pc():
                 self._pc_walk_check()
@@ -4146,7 +4149,9 @@ class Pawn:
                 if rec is not None:
                     k = int(fl.get('el', 0.0) * pcprofile.TICKS_PER_SECOND + 1e-6)
                     return self._pc_mark_x(fl, k, rec), fy, walking
-            arr = st.get('pc_arr') if self.state == self.WALK else None
+            arr = st.get('pc_arr') if (self.state == self.WALK
+                                       or (self.state == self.ITEM_CLIMB and (st.get('pc_arr') or {}).get('live'))) \
+                else None
             if arr is not None:
                 # the run to the station's hotspot as its movement has come
                 # (_pc_arrive_check): on its way, or stood by a check
@@ -4355,10 +4360,11 @@ class Pawn:
         # (the frames of its tick under way that are no tick yet)
         off = ((1 if ran else 0) - lead) * pcprofile.FRAME_DT
         ask = not ran or lead             # (its own check of the tick is still to come)
+        live = bool((st.get('pc_arr') or {}).get('live')) if st is not None else False
         if pl is not None and pl[2] and st is not None and pcprofile.SEASON2 and st.get('kind') == 'item' \
-                and st.get('pc_arr') is None \
-                and (self.state == self.ITEM_CLIMB
-                     or (self.state == self.WALK and st.get('pc_approached') and 'pc_secs' in st)):
+                and ((self.state == self.ITEM_CLIMB and not live)
+                     or (self.state == self.WALK and st.get('pc_arr') is None
+                         and st.get('pc_approached') and 'pc_secs' in st)):
             # the run to the station's hotspot: a tick on (_pc_station_gone)
             it = st['item']
             ap = it.pc_approach.get(self.role)
@@ -4373,7 +4379,8 @@ class Pawn:
             room = getattr(z, 'pc_room', None) if z is not None else None
             if p and p.get('xo') is not None and room is not None and self._pc_climb_frame is not None:
                 return p['xo'], room['floor'] + self._pc_descent_gone(p, 1, off), True
-        arr = st.get('pc_arr') if (st is not None and self.state == self.WALK and pcprofile.SEASON2) else None
+        arr = st.get('pc_arr') if (st is not None and pcprofile.SEASON2
+                                   and (self.state == self.WALK or (self.state == self.ITEM_CLIMB and live))) else None
         if arr is not None and pl is not None and ask and arr['done'] is None and arr['f'] % 5 == 0:
             # the run to the station's hotspot as its movement goes
             # (_pc_arrive_check), its check of the tick still to come: the
@@ -4663,6 +4670,62 @@ class Pawn:
             # (the stand begins with the tick after the last move's: its
             # first frame, whatever frame of a tick the run's checks fall on)
             arr['done'] = f + 6 - pcprofile.FRAME % 5
+
+    def _pc_item_climb_check(self, st):
+        """the walk step's check over the run up or down to a station's
+        hotspot where the scene climbs it: the movement's own places a tick
+        (_pc_arrive_check's, `pc_arr`) under the climb. Left alone the two
+        run together. A walking actor in the box ahead costs a tick, a
+        standing one is walked round — the scene's climb stands while the
+        movement is stopped or off the run's column, and climbs what is
+        left of it in the ticks left once it is back. 205 on the original
+        (the run with no glasses): the neighbour up to the chef's 270 / 246
+        with Woody on his way down from the counter beside it — four moves
+        up to 278, aside to 300, up to 275, three ticks stood for Woody's
+        walk under him, back to 270 and up, the arrival in 2155 for the
+        path's 2144"""
+        arr = st['pc_arr']
+        f = arr['f']
+        arr['f'] = f + 1
+        if f % 5:
+            return
+        z = self.pc_room()
+        room = getattr(z, 'pc_room', None) if z is not None else None
+        rec = pcprofile.s2_walk_rec(self.role, self._pc_gait(), self.sneaking)
+        cur, target, wps = arr['cur'], arr['target'], arr['wps']
+        if room is None or rec is None or cur == target:
+            return
+        fy = room['floor']
+        nxt = pcprofile.s2_walk_next(cur, wps, target, fy, rec, None)
+        by = None
+        others = self._pc_check_others(z)
+        if others:
+            nxt, by = pcprofile.s2_walk_check(cur, nxt, wps, target, fy, (room['x1'], room['x2']),
+                                              rec, others)
+        if (nxt is None or by is not None) and not arr['live']:
+            arr['live'] = True
+            if os.environ.get('NFH_DETOUR_LOG'):
+                print('DETOUR t=%.2f %s at %s -> %s: the climb to the hotspot is walked round %s' % (
+                    getattr(self.world, 'time', -1), self.role, cur, target,
+                    [(o[3].role, o[0], o[1], o[2]) for o in others]), flush=True)
+        arr['moved'] = nxt is not None
+        if nxt is not None:
+            arr['cur'] = nxt
+            if wps and nxt == wps[0]:
+                wps.pop(0)
+        if not arr['live']:
+            return
+        if nxt is None or cur[0] != target[0] or nxt[0] != target[0] \
+                or abs(target[1] - nxt[1]) >= abs(target[1] - cur[1]):
+            st['pc_climb_hold'] = True    # stopped, or not on its way along the run's column
+            return
+        st.pop('pc_climb_hold', None)
+        it = st['item']
+        n = -(-abs(target[1] - cur[1]) // rec[1])       # the ticks left, this one with them
+        dist = abs(it.y - self.sprite.y) - self._use_thr(it)
+        # (the use starts in the frame before its last tick's last, as the
+        # climb left alone has it: _walk_on_path)
+        self._pc_climb_pace = (dist + 1e-6) * 60.0 / max(5 * n - 1, 1) if dist > 0.0 else None
 
     def _pc_climb_check(self):
         """the walk step's check (_pc_walk_check) over a back door's `in`
@@ -5225,6 +5288,10 @@ class Pawn:
                         # frames late (203's toilet on the original: the last
                         # move in 361, the use from 362 — 362.4 here)
                         self._pc_climb_pace = (dist + 1e-6) * 60.0 / (frames - 1)
+                    if self._pc_climb_pace is not None and 'pc_arr' not in s:
+                        # (the run as the PC's own movement, tick for tick
+                        # under the scene's climb: _pc_item_climb_check)
+                        self._pc_arrive_begin(s)
                 else:
                     if s['kind'] == 'item':
                         if not s.get('pc_approached'):
@@ -5360,6 +5427,11 @@ class Pawn:
             if up and self.anim.has(up):
                 self.anim.play_looping(up)
             direction = -1.0 if it.should_walk_down else 1.0
+            if self._step.get('pc_climb_hold') and pcprofile.is_pc() and pcprofile.SEASON2:
+                # (the PC profile: the run's movement is stopped or walks
+                # round an actor — _pc_item_climb_check)
+                self.velocity = (0.0, 0.0)
+                return
             self.velocity = (0.0, direction * (self.run_door_force
                                                if self.in_urgent
                                                else self.door_force))
@@ -9703,7 +9775,10 @@ class Routine:
         213-217) on the once-targets."""
         t = self._anim_by_pid(a.get('stop_inf_item'))
         if t is not None:
-            t.ignore_infinite = True
+            at = getattr(it, 'pc_behaviour_at', None) if pcprofile.is_pc() else None
+            w = self.pawn.world
+            if not (at and w is not None):
+                t.ignore_infinite = True
             if pcprofile.is_pc():
                 # the PC's action posts its behavior= message as its job ends
                 # and the other script answers on the tick after (205's
@@ -9711,16 +9786,22 @@ class Routine:
                 # gets her off the mat — `wakeup`, `leave`), PCBehaviourAt
                 # into the stay: the loop ends then; not on the mat yet, she
                 # goes straight to the table — her next use of it passes at
-                # once (World.play_use_item_anim)
+                # once (World.play_use_item_anim).
+                # (... then and no sooner: the mobile's flag ends the loop
+                # with its round under way, and a round that ends between
+                # his arrival and the post took her off the mat before it —
+                # 205's run with no glasses, his fourth lap: the mat's round
+                # out in 4280, the post answered in 4282; her `wakeup` two
+                # ticks early and the cut left over for her next stay, which
+                # passed at once)
                 stop_it = self.level.items.get(a.get('stop_inf_item'))
 
                 def cut(t=t, stop_it=stop_it):
+                    t.ignore_infinite = True
                     if t.anim is not None and t.anim.infinite:
                         t._stop_single()
                     elif stop_it is not None:
                         stop_it.pc_cut_pending = True
-                at = getattr(it, 'pc_behaviour_at', None)
-                w = self.pawn.world
                 if at and w is not None:
                     w.call_later(float(at), cut, owner=self.pawn)
                 else:

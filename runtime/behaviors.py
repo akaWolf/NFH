@@ -1298,7 +1298,29 @@ class Level208Behaviors(Behavior):
         p = self.player(cow)
         cur = p.anim.name if p is not None else None
         cur_frame = p.frame if p is not None else -1
-        if cur in ('N2TrickItemPrimedNormal', 'N2TrickItemPrimedTricked') \
+        show = crap.pc_show_after if pcprofile.is_pc() else None
+        if show:
+            # the PC profile: the crap is the object of the cow's `crap`
+            # action (in_c2 objects.xml: objanim `inv`, objnextanim `ms`),
+            # which the behaviour of Woody's `gras` posts — out of sight
+            # through that action's job and shown as it ends (PCShowAfter,
+            # from the primed clip's start, Woody's use: the original's run
+            # has `gras` built in 371, `crap` in 388, the object on from
+            # 433). The mobile's collider comes on at the clip's frame 27:
+            # 421.4 on that clock, 11.6 ticks sooner
+            if cur in ('N2TrickItemPrimedNormal', 'N2TrickItemPrimedTricked') \
+                    and not self.cow_crap_aux and not getattr(self, '_pc_crap_due', False) and cur_frame < 27:
+                self._pc_crap_due = True
+                el = cur_frame / float(p.anim.fps or 10.0) + p.acc
+
+                def shown():
+                    self._pc_crap_due = False
+                    if not self.cow_crap_aux:
+                        self.cow_crap_aux = True
+                        self.collider(crap, True)
+                        self.cow_crap_aux1 = False
+                self.world.call_later(max(show - el, 0.0), shown)
+        elif cur in ('N2TrickItemPrimedNormal', 'N2TrickItemPrimedTricked') \
                 and cur_frame == 27 and not self.cow_crap_aux:   # cs:121-126
             self.cow_crap_aux = True
             self.collider(crap, True)
