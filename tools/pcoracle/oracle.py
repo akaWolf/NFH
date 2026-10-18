@@ -22,7 +22,7 @@ object: +0x2c, +0x30, +0x40 — captured from the path finder fcn.1000a711), and
 fcn.1000e3e0, DoAction fcn.10002cd5, icon fcn.100422a5, behaviour post fcn.1004000a, SHOUT fcn.1000f977, a trick record paid fcn.100522e6 —
 with the calling step's return address. The level tick is fcn.10044234 (12 a second)."""
 import gdb, os, re, sys, time, struct, json, subprocess, threading, signal
-port = os.environ.get('WDBG_PORT', '33333'); want = os.environ.get('WDBG_LEVEL'); secs = float(os.environ.get('WDBG_SECS', '60'))
+port = os.environ.get('WDBG_PORT', '33333'); want = os.environ.get('WDBG_LEVEL'); secs = float(os.environ.get('WDBG_SECS', '60')); max_ticks = int(os.environ.get('WDBG_TICKS', '0'))   # (WDBG_TICKS: stop at that game tick — a run's length in game time whatever the box's load)
 HOME = os.path.expanduser('~'); LOGS = os.environ.get('WDBG_LOGS', HOME + '/nfh-bench/wine/logs')
 T = os.path.dirname(os.path.abspath(__file__))
 DUMMY = os.environ.get('WDBG_DUMMY', '400 300').split()
@@ -529,7 +529,7 @@ class Tick(gdb.Breakpoint):
             state['dummy_i'] = state.get('dummy_i', 0) + 1; click_dummy()
             emit({'tick': state['tick'], 'ev': 'dummy', 'retry': state['dummy_i']})
         emit({'tick': state['tick'], 'wall': round(now - state['t0'], 3), 'ev': 'tick', 'actors': actor_states()})
-        return now - state['t0'] > secs
+        return now - state['t0'] > secs or (max_ticks and state['tick'] >= max_ticks)
 class Loop(gdb.Breakpoint):
     def __init__(self): super().__init__('*%#x' % gl(0x10044464), internal=True)
     def stop(self):

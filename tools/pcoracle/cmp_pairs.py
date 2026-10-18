@@ -9,8 +9,19 @@ changes — matched by value in sequence, the slips listed); the neighbour's sta
 port's routine clip starts (STATION_CLIPS: the PC action -> the port's anim, by level — the ones not
 listed are printed unpaired); the trick records paid (PC CREDIT, port TRICKS); the catches (the PC's
 `woody fight`, the port's Woody caught). Each pair prints both times and the port minus the PC in seconds;
-the summary the mean and the spread per kind."""
+the summary the mean and the spread per kind.
+
+Both sides are read in the game's seconds: the PC's tick / 12, the port's logged time — the harness's clock,
+real seconds at 83 ms a tick under the profile (pcprofile.frame_seconds: 0.996 s a game's second) — over
+PORT_REAL. Read raw, the port ran 0.4 % ahead of the PC all along: -1.2 s by the fifth minute, in no pair's
+own time."""
 import json, os, re, sys
+
+PORT_REAL = 83 * 12 / 1000.0     # real seconds a game's second (pcprofile.TICK_MS * TICKS_PER_SECOND)
+
+def gs(t):
+    """the port's logged time (state.jsonl's `t`, a click's frame / 60) in the game's seconds"""
+    return t / PORT_REAL
 
 STATION_CLIPS = {
     # PC DoAction (room/object family, action) -> the port's routine anim that starts then (Level202)
@@ -54,19 +65,20 @@ def load_port(d):
     for s in st:
         r = next(x for x in s['routines'] if x['role'] == 'Rottweiler')
         th = s['hud'].get('think') if s['hud'] else None
+        t = gs(s['t'])
         if th != last_think:
-            thinks.append((s['t'], th or '')); last_think = th
+            thinks.append((t, th or '')); last_think = th
         if r['anim'] != last_anim:
-            clips.append((s['t'], r['anim'])); last_anim = r['anim']
+            clips.append((t, r['anim'])); last_anim = r['anim']
         if s['game']['tricks'] != last_tricks:
-            tricks.append(s['t']); last_tricks = s['game']['tricks']
+            tricks.append(t); last_tricks = s['game']['tricks']
         c = bool(s['game'].get('caught') or s['game'].get('lives_lost'))
-        if c and not was_caught: caught.append(s['t'])
+        if c and not was_caught: caught.append(t)
         was_caught = c
     inputs = []
     try:
         for c in json.load(open(os.path.join(d, 'clicks.json'))):
-            inputs.append((c['frame'] / 60.0, '%s %s' % (c.get('item'), c.get('type'))))
+            inputs.append((gs(c['frame'] / 60.0), '%s %s' % (c.get('item'), c.get('type'))))
     except OSError:
         pass
     return inputs, thinks, clips, tricks, caught
@@ -89,11 +101,12 @@ def port_segments(d, role='Rottweiler', until=90.0, to_px=None):
     out = []; last = None
     for l in open(os.path.join(os.path.expanduser(d), 'state.jsonl')):
         s = json.loads(l)
-        if s['t'] > until: break
+        t = gs(s['t'])
+        if t > until: break
         r = next(x for x in s['routines'] if x['role'] == role)
         if r['anim'] != last:
             x, y = (to_px(r['x'], r['y'], r['zone']) if to_px else (r['x'], r['y']))
-            out.append((s['t'], r['anim'], x, y)); last = r['anim']
+            out.append((t, r['anim'], x, y)); last = r['anim']
     return out
 
 def px_mapper(n):
@@ -238,9 +251,9 @@ def lap_orders(pc_path, port_dir, role='neighbor', port_role='Rottweiler', until
     port_seq = []; last = None
     for l in open(os.path.join(os.path.expanduser(port_dir), 'state.jsonl')):
         st = json.loads(l)
-        if st['t'] > until: break
+        if gs(st['t']) > until: break
         r = next(x for x in st['routines'] if x['role'] == port_role)
-        if r['item'] != last: port_seq.append((st['t'], r['item'])); last = r['item']
+        if r['item'] != last: port_seq.append((gs(st['t']), r['item'])); last = r['item']
     # the visits: consecutive GoTos to one object's family are one visit; the port's items the same way;
     # paired in order while the names agree (the item whose PCApproach for the role names the family),
     # the deltas per visit

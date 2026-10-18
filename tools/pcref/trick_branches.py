@@ -972,6 +972,22 @@ def summarise(row, lv):
         # switched to the burning one): after the fire, before its shout
         after.append(('(ready step)', ready_held))
         held = max(0.0, held - ready_held)
+    # the case's instants at its end, behind the fire (the object's switch
+    # back and its message, a message alone): the fire pushed its own list —
+    # the `shout` icon, the shout, the StopMsg — onto the queue's head, so
+    # they run after it, a tick each, and the next case in the tick of the
+    # last (the oracle's runs: 101's glued binoculars fire at tick 1521, 94
+    # after the arrival, the sofa's ICON 97 on, a tick later than 107's
+    # flash with no such step; 104's foam 77 and 31; 101's fart bag, the
+    # LEAVE from the fire's second tick for 7, the `shout` icon in the
+    # ninth, the sofa's ICON 104 on). They are counted with the stand's
+    # last action below, as before; post_fire names them and the list they
+    # went into (post_in) for the caller that takes them out again — a
+    # step with a shout and no later steps of its own (pc_reactions.py
+    # PCCaseTail)
+    post_fire, post_in = 0.0, None
+    if held and seen_fire and last is not None and last is not fixes:
+        post_fire, post_in = held, ('before' if last is before else 'after')
     if held and last:
         # the trailing instants: with the last action of the stand
         lbl, v = last[-1]; last[-1] = (lbl, v + held); held = 0.0
@@ -981,10 +997,20 @@ def summarise(row, lv):
         actor = row['args'][4] if len(row['args']) > 4 else None
         v = lv.action(actor, anim) if isinstance(actor, str) and isinstance(anim, str) else None
         if v is None and isinstance(anim, str):
-            v = lv.clip(anim)
+            # the step's own actor (a register: the neighbour) — the fire
+            # builds his action of that name (0x47bb8a): its record, else
+            # the animation alone as an action, timed as `auto` — the frames
+            # less one — and, an ACTION step, two ticks more (108 on the
+            # original, no `spit` record in level_suntan: spit's 19 frames
+            # from 2896, the list's StopMsg in 2916; show_black_teeth's 56
+            # from 3056, the `shout` icon in 3113)
+            v = lv.action('neighbor', anim)
+            if v is None:
+                n = lv.frames('neighbor', anim)
+                v = (n - 1 + 2) / FPS if n else None
         own = ('%s.%s' % (actor, anim), v)
     return dict(before=before, after=after, own=own, fix=fix, fixes=fixes, unknown=unknown, walks=walks,
-                repair=repair, pre_fire=pre_fire + held)
+                repair=repair, pre_fire=pre_fire + held, post_fire=post_fire, post_in=post_in)
 
 
 def dump_cases(n, levels):

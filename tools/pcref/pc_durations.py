@@ -118,10 +118,35 @@ VISIT_RESET = {107: ['Drawing']}
 # — there from his arrival's ms0 at tick 3630 to the next case's ICON at 3678,
 # 48 ticks where the open shade's visit takes 30: two ticks pass in the pins'
 # case and the empty one before case 12's list, the entry's sixth element)
-WHEN_TRICKED = {107: {'Drawing': ('Dove', "the list's first update", [('bal/picture', 'paint_nonsense')],
+# 103's candle box with the fire cracker in it: case 3 asks IsVariant for
+# kit/candlebox_boom and pushes a list — the box's `take` (17 ticks, as the
+# plain box's) and the switch back to kit/candlebox, a message step
+# (0x45e8e0-0x45e9ca: fcn.00477f60 and fcn.0047c640 appended, fcn.004766e0,
+# the list pushed, fcn.00444d30) — where the plain arm pushes the take alone:
+# the list's first update and the message's tick more, 19 ticks from the
+# arrival's job to the cake's first move against 18 (the oracle's 103: the
+# call at 1333, ICON cake at 1352, the move at 1353). Only while the cracker
+# is in the box (the seventh element: the arm of the trick laid, not fired)
+WHEN_TRICKED = {103: {'Candle': ('Candle', "the list's first update and the box's switch back",
+                                 [('kit/candlebox_boom', 'take')], None, False, 2, True)},
+                107: {'Drawing': ('Dove', "the list's first update", [('bal/picture', 'paint_nonsense')],
                                   ('bal/picture_smeared', 'paint_nonsense'), False)},
                 108: {'Shezlong': ('SunShade', "the passes of cases 10 and 11 and the list's first update",
                                    [('bal/foldingchair', 'sunbath_cream')], None, False, 3)},
+                # 109's cookie box with the hot chips in it: the case's other
+                # arm takes them from kit/cookiebox_hot and switches the box
+                # back (the calls at 2210 with the switch; open from 2212, take
+                # 2217, close 2234, the parrot's ICON at 2239, the walk 2240 —
+                # 29 ticks from the tick after the calls, the plain box's 28)
+                # 110's beer with the fuel in it: the case takes it from
+                # bal/fuelbeer and switches the bottle back (the calls at 1075
+                # with the switch; take_low from 1077 for its 9, the barbecue's
+                # ICON at 1086 — 11 ticks from the tick after the calls)
+                110: {'Beer': ('Beer', "the list's first update and the bottle's switch back",
+                               [('bal/fuelbeer', 'take')], None, False, 2, True)},
+                109: {'CornChips': ('CornChips', "the list's first update and the box's switch back",
+                                    [('kit/cookiebox_hot', 'open'), ('kit/cookiebox_hot', 'take'),
+                                     ('kit/cookiebox_hot', 'close')], None, False, 2, True)},
                 105: {'Window': ('Football', "the gait's message back",
                                  [('kit/window', 'throw_bowling'), ('kit/window', 'shout')], None, True)}}
 
@@ -193,15 +218,16 @@ LAP_ARMS = {110: {'BBQ': {'after_fire': [None, [('bal/barbecue', 'give')]],
 # mobile's rush plays its TakeInventory, 1.41 s. 106's toilet after the bath
 # candy: case 16's ICON and GoTo to toi/toilet (the case's own GOTO: PCCaseGoto)
 # and case 17's list — neighbor.puke and the StopMsg, 34 ticks with its first
-# update — before case 18 yields to the milk bottle's case 5 (0x46d0cc-
-# 0x46d282; level_bath's trigger.xml has the nearobj trigger on
-# toi/toiletstuffed, so a stuffed bowl is the walk-by's on his way in and the
-# case runs again after it — armm1: ICON toilet 290.08, the doubletake 295.17,
-# ICON toilet again 309.42, the puke 309.67, ICON milk_bottle 312.58), where
-# the mobile's Puke runs 3.65 s. An int in the list is a message step's ticks;
-# `goto` marks the case's own GOTO
+# update — before case 18, which pushes nothing and yields to the milk
+# bottle's case 5, a tick (0x46d0cc-0x46d282; level_bath's trigger.xml has
+# the nearobj trigger on toi/toiletstuffed, so a stuffed bowl is the
+# walk-by's on his way in and the case runs again after it — armm1 in ticks:
+# ICON toilet again 3713, the puke's call 3716 and its list's first update
+# 3717, ICON milk_bottle 3751, the first move 3752: 35), where the mobile's
+# Puke runs 3.65 s. An int in the list is the ticks of the message steps and
+# job-less cases; `goto` marks the case's own GOTO
 RUSH_STAYS = {103: {'FirstAid': {'uses': [('toi/firstaid', 'take3'), ('toi/firstaid', 'put_plaster')]}},
-              106: {'Toilet': {'uses': [('neighbor', 'puke'), 1], 'goto': True}}}
+              106: {'Toilet': {'uses': [('neighbor', 'puke'), 2], 'goto': True}}}
 # 101's binoculars: the glued pair is gone with its fire (case 4's arm
 # switches nothing back), so case 3 finds neither object, walks to kit/window
 # (the same hotspot, 650 / 420) and case 4 plays `peep_no_binoculars` through
@@ -533,11 +559,14 @@ def main(argv):
                 ov['patches'].append({'object': item, 'component': item_kind(n, item),
                                       'set': {'PCSurpriseSeconds': v}, 'source': src})
         for item in EMPTIES.get(n, ()):
+            # (the case's list: its first update, then the action — the
+            # original's run: the call at 1624, `surprise` from 1626, the
+            # bottle's ICON at 1650 and its walk's first move at 1651)
             t = lap_model.Level(n).job_ticks('neighbor', 'surprise')
-            v = round(t / lap_model.TICK, 3)
-            src = ("the emptied container's branch: the neighbour's `surprise` (Level_Pig's case 13, 0x46a109; "
-                   "generic/objects.xml, an ACTION step of %d ticks — the Loader's time %d + 2 — at 12 a second, "
-                   "tools/pcref/pc_durations.py EMPTIES)" % (t, t - 2))
+            v = round((t + 1) / lap_model.TICK, 3)
+            src = ("the emptied container's branch: the list's first update and the neighbour's `surprise` "
+                   "(Level_Pig's case 13, 0x46a109; generic/objects.xml, an ACTION step of %d ticks — the "
+                   "Loader's time %d + 2 — at 12 a second, tools/pcref/pc_durations.py EMPTIES)" % (t, t - 2))
             e = next((e for e in ov['patches'] if e.get('object') == item
                       and 'PCUseSecondsTricked' in (e.get('set') or {})), None)
             if e is not None:
@@ -736,6 +765,9 @@ def main(argv):
                 if once:
                     br['PCOnce'] = True
                     text += ', once (the visit right after its trick)'
+                if len(wt) > 6 and wt[6]:
+                    br['PCWhile'] = True
+                    text += ', while the trick is laid'
                 e['set']['PCWhenTricked'] = {other: br}
                 e['source'] += ("; with %s tricked the case's other arm: %s and %s"
                                 % (other, instant, text))

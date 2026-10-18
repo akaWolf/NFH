@@ -112,6 +112,7 @@ class Level:
         self.rooms = {}
         self.start = None
         self.placed = {}        # the actors level.xml places: room, position
+        self.obj_pos = {}       # the objects it places: room, position
         for rm in re.finditer(r'<room name="(\w+)" offset="([^"]+)" path1="([^"]+)" path2="([^"]+)">(.*?)</room>', lv, re.S):
             name = rm.group(1)
             x1, y = xy(rm.group(3)); x2, _ = xy(rm.group(4))
@@ -124,6 +125,11 @@ class Level:
                 self.start = (name,) + xy(am.group(1))
             for am in re.finditer(r'<actor name="([^"]+)"[^>]*position="([^"]+)"', rm.group(5)):
                 self.placed[am.group(1)] = (name,) + xy(am.group(2))
+            # (and the objects it gives a position of their own: 112's
+            # fro/outside 380/218 and anc/inside 780/420, the skate list's
+            # way back in)
+            for am in re.finditer(r'<object name="([^"]+)"[^>]*position="([^"]+)"', rm.group(5)):
+                self.obj_pos[am.group(1)] = (name,) + xy(am.group(2))
         # doors and objects of objects.xml: hotspots and the neighbour's action times
         self.doors = {}
         for dm in re.finditer(r'<door name="([^"]+)"([^>]*)>(.*?)</door>', ob, re.S):
@@ -235,11 +241,12 @@ class Level:
     def object_point(self, obj, actor='neighbor'):
         """an entity's hotspot = its position + the hotspot's offset (fcn.00445aa0:
         [+0x28/+0x2c] + the map entry's [+0x10/+0x14], else the position), the one
-        named after the actor that walks to it; objects sit at 0/0 of their room,
+        named after the actor that walks to it; objects sit at 0/0 of their room
+        unless level.xml gives them a position (obj_pos),
         an actor where level.xml places it (109's parrot), else at 0/0 of the room
         of its name (105's football, made by the script)"""
         e = self.objects.get(obj)
-        base = (obj.split('/')[0], 0, 0)
+        base = self.obj_pos.get(obj) or (obj.split('/')[0], 0, 0)
         if not e and obj != 'neighbor' and (obj in self.actors or obj in self.placed):
             # (a pet placed by level.xml whose block is generic/objects.xml's:
             # 111-114's dog, 107 and 108's parrot)
@@ -541,6 +548,17 @@ def _lap(L, toks, start):
         if kind == 'ICON':
             legs.append(('icon', ' '.join(strs), 0)); continue
         if kind == 'TRICK': continue
+        if kind == 'NOLIST':
+            # the action that follows goes through the DoAction wrapper
+            # (fcn.00479c70: pushed at the queue's head by itself), so a list
+            # the case made before it is never pushed — its first update is
+            # no tick (routine_order.py). 113's heater on the original: the
+            # walk's last move in 946, kit/heater vent called in 947, ICON
+            # basin 55 ticks on in 1002
+            if legs and legs[-1] == ('action', 'step subseq', 1):
+                legs.pop()
+                list_start = None
+            continue
         if kind == 'SUBSEQ' and i + 1 < len(toks) and toks[i + 1][0] == 'ACTION' \
                 and actor_action(toks[i + 1][1]):
             # another actor's list, pushed by the same case to that actor's
@@ -627,7 +645,13 @@ def _lap(L, toks, start):
             if par is not None:
                 end, who = par
                 par = None
-                wait = end - now()
+                # (the case that polls sees the other list done in the tick
+                # of its end and pushes its own action with the run-now flag
+                # 0: that action's first update a tick on — the oracle's 105:
+                # the football's list from 67, look_angry called at 148 and
+                # the football's ICON 20 ticks later, in 168, the first move
+                # in 170 after the leave: 106 ticks from the ENTER)
+                wait = end - now() + 1
                 if wait > 0:
                     legs.append(('action', 'step wait %s' % who, wait))
             # the walker's pushes around the call: the action's name is the

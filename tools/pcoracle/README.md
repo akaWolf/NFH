@@ -405,6 +405,50 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
 - `replay.sh` runs the port through `$NFH_RUN_TRICKS` where the bench sets
   one (`python3 tests/run_tricks.py` else) — the bench's wrapper keeps the
   replays off the GPU, which the box shares.
+- `WDBG_TICKS=<n>` (oracle.py, s1_oracle.py) stops a run at that game tick:
+  its length in game time whatever the box's load.
+- The clock of a comparison. A trace's `tick` is the level's clock, twelve
+  a second; the port's state rows carry the harness's `t`, real seconds —
+  0.996 of the level's under the profile (`pcprofile.frame_seconds`, a
+  tick 83 ms). `cmp_pairs.py` and `cmp_run.py` divide by that
+  (`PORT_REAL`): read raw, a run drifted a second in five minutes and
+  every lap came out "a tick short". A row every frame
+  (`NFH_STATE_EVERY=1 replay.sh …`; five by default) puts both sides on
+  one clock exactly — the port's frame f is the original's tick f / 5 + 1,
+  a `tick` record the state before that tick's update, an event behind it
+  that update's; the calls of a tick's trigger pass (the nearobj handlers')
+  are logged under the tick before.
+- `oracle2plan.py` replays a floor walk as the place the oracle sent him
+  to — `gopc <room> <x>`, the GoToPos message's own arguments
+  (`tests/run_tricks.py leg_gopc`: the mobile point that maps back onto
+  that x, a place alone whatever stands there) — where the plan's own leg
+  (`park Zone02`) left the point to the port's harness, 29 px off on 104;
+  and under `NFH_NO_DODGE` a `take` of something already held is clicked
+  all the same (the original's Woody walked to the emptied container:
+  106's drawer, three times).
+
+- `tick/` — the tick-for-tick readers of a replay made with a row every
+  frame (`NFH_STATE_EVERY=1`), the bench under `$NFH_BENCH` (`~/nfh-bench`:
+  the traces in `wine/logs1`, the replays in `runs/replay<n>_<tag>`):
+  `tickcmp.py <n> <tag> [t0 t1] [--anim] [--dir=…]` the neighbour's two
+  sides on one clock (the original's animation and position changes, calls,
+  ICONs; the port's bubble, fire, routine state, with `--anim` its clips);
+  `drift.py <pairs.txt>…` the bubble pairs' offsets in ticks and every
+  change of a tick or more between two neighbours — none when a run is
+  exact; `fires.py <n> <tag>` each fire step's shout call against the
+  port's nearest fire, its `shout` icon and the next case's; `woodycmp.py`
+  and `woodydrift.py <n> <tag> [--all]` Woody's side — his animation, room
+  and place, and each door pass's start and end; `allsum.sh <n>:<tag> …`
+  a line a run: the steps, the icons with no partner, the fires and the
+  passes that are off. A port bubble after the trace's last tick, or after
+  the original's time limit, has no partner by construction.
+- A variant plan can reach a leg before its object is in the scene (105's
+  plan less a trick: the bowling ball's combine on kit/football sent at
+  588 and 657, the piano rolling the ball in at 757). The original takes
+  the message all the same — the action plays, the swap finds nothing and
+  the trick is spent — which no click can do: the ball is not on the
+  screen. Such a leg waits (`until <secs>` before it; plans/arms'
+  Level105_m1w / m2w), and a run without the wait is no reference.
 
 ## What the plan batches found (2026-10-03 03:00)
 

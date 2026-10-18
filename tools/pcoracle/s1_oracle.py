@@ -17,7 +17,7 @@ fcn.00477f60 ([esp+8] object, [esp+0xc] action), SetIcon fcn.00437f70 ([esp+4] i
 $WDBG_LOGS/oracle_<level>.jsonl, as oracle.py's (tick records with the actors' x/y/anim, action, icon,
 injected, leg); the game's own GameLogicLog records the tick of every message (loggamelogic on)."""
 import gdb, os, re, sys, time, struct, json, subprocess, threading, signal
-port = os.environ.get('WDBG_PORT', '33333'); want = os.environ.get('WDBG_LEVEL'); secs = float(os.environ.get('WDBG_SECS', '60'))
+port = os.environ.get('WDBG_PORT', '33333'); want = os.environ.get('WDBG_LEVEL'); secs = float(os.environ.get('WDBG_SECS', '60')); max_ticks = int(os.environ.get('WDBG_TICKS', '0'))   # (WDBG_TICKS: stop at that game tick — a run's length in game time whatever the box's load)
 HOME = os.path.expanduser('~'); LOGS = os.environ.get('WDBG_LOGS', HOME + '/nfh-bench/wine/logs')
 T = os.path.dirname(os.path.abspath(__file__))
 DUMMY = os.environ.get('WDBG_DUMMY', '400 300').split()
@@ -589,7 +589,7 @@ class Tick(gdb.Breakpoint):
             state['dummy_i'] = state.get('dummy_i', 0) + 1; click_dummy()
             emit({'tick': state['tick'], 'ev': 'dummy', 'retry': state['dummy_i']})
         emit({'tick': state['tick'], 'wall': round(now - state['t0'], 3), 'ev': 'tick', 'actors': actor_states()})
-        return now - state['t0'] > secs
+        return now - state['t0'] > secs or (max_ticks and state['tick'] >= max_ticks)
 class WouldCatch(gdb.Breakpoint):
     """the rooms test passed (Woody in the neighbour's room, unhidden): a catch on an unpatched game"""
     def __init__(self): super().__init__('*0x436d2c', internal=True); self.last = -100

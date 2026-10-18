@@ -182,6 +182,14 @@ def station_targets(n):
 # lir/dirtycarpet (0x456704, fcn.0044ac80 — the GOTO step itself, which
 # fcn.00479da0 makes and pushes) before its vacuum_hole
 REACTION_TARGETS = {111: {'Vacuum': 'lir/vacuum', 'DirtyCarpet': 'lir/dirtycarpet'},
+                    # the twisted antenna: the class's shout case runs him to
+                    # lir/twistedantenna (102's case 8, the GOTO at 0x46fefb;
+                    # 101's the same) — its `neighbor` hotspot 200/420, where
+                    # the television's place mapped into the room is 229 (the
+                    # oracle's 101: the run from the door's 763 ends on 200
+                    # in 32 moves, the walk back to the sofa 21)
+                    101: {'Television': 'lir/twistedantenna'},
+                    102: {'Television': 'lir/twistedantenna'},
                     # 110's burning barbecue: the fuel beer's case 8 list goes
                     # on after the fire with the GOTO to bed/extinguisher
                     # (0x460083, fcn.0044ac80)
@@ -264,7 +272,7 @@ def station_vias(n):
     return out
 
 
-def woody_targets(n):
+def woody_targets(n, extra=True):
     """mobile item -> the PC object Woody's action on it takes place at
     (tools/pcref/pc_woody.py's pairing): the base object of the trick's
     combination (combine.xml, the item's PC trick of pc_reactions.TABLE), the
@@ -286,7 +294,9 @@ def woody_targets(n):
     ob = canon.read(os.path.join(lap_model.X, L.folder, 'objects.xml'))
     contents = {}
     for om in re.finditer(r'<object name="([^"]+)"[^>]*>(.*?)</object>', ob, re.S):
-        cs = set(re.findall(r'<content name="([^"]+)"', om.group(2)))
+        # (the names as the mobile's types read: canon.norm's aliases —
+        # `superglue` the remaster's IT_Glue, `toiletpaper` its IT_Wcpaper)
+        cs = {canon.norm(c) for c in re.findall(r'<content name="([^"]+)"', om.group(2))}
         if cs:
             contents[om.group(1)] = cs
     for o in d.values():
@@ -306,7 +316,62 @@ def woody_targets(n):
                                    % re.escape(obj), ob, re.S)]
             if len(cands) == 1:
                 out[nm] = cands[0]
+    if not extra:
+        return out
+    # what the trick table, the contents and the hideouts leave: Woody's other
+    # actions of combine.xml — a combination that is no trick of the
+    # neighbour's (108's poison in the can, bal/ewer_poisoned <- bal/ewer +
+    # poison; the key on the locked first aid; the shade closed, no item) —
+    # paired by the inventory the mobile item takes and the room the item is
+    # in; then the object of the item's own name in its room, as the oracle's
+    # plan runner addresses it (tools/pcoracle/pcmap_s1.py ALIASES: a container
+    # the remaster ships empty, a valve, the tatter) — it, or the variant of
+    # its family that carries Woody's hotspot
+    from runtime.scene import Level
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'pcoracle'))
+    import pcmap_s1
+    M = Level(os.path.join(ROOT, 'levels', 's1', scene_name(n) + '.json'))
+    zmap = zone_map(M, pc_rooms(n), L)
+    zname = {z.pid: z.name for z in M.zones}
+    for item, obj in WOODY_OBJECTS.get(n, {}).items():
+        if item not in out and L.object_point(obj, actor='woody') is not None:
+            out[item] = obj
+    taken = set(out.values())
+    for it in M.items.values():
+        nm = it.name
+        if not nm or nm in out or it.kind not in ('TrickItem', 'Drawing', 'Toilet', 'Television', 'SearchItem'):
+            continue
+        room = zmap.get(zname.get(it.zone))
+        if room is None:
+            continue
+        invs = {canon.norm(t) for t in (getattr(it, 'required_inventory', None), getattr(it, 'second_required', None))
+                if t and t not in ('IT_NONE', 'IT2_NONE')}
+        cands = set()
+        for name, ing in sorted(combos.items()):
+            base = next((i for i in ing if '/' in i), None)
+            held = {canon.norm(i) for i in ing if '/' not in i}
+            if base is not None and base.split('/')[0] == room and base not in taken and invs and invs & held:
+                cands.add(base)
+        cands = [o for o in sorted(cands) if L.object_point(o, actor='woody') is not None]
+        if len(cands) != 1:
+            base = pcmap_s1.ALIASES.get(nm, nm.lower())
+            fam = base.split('_')[0]
+            named = [o for o in sorted(L.objects) if o == '%s/%s' % (room, base)] \
+                + [o for o in sorted(L.objects) if o.split('/')[0] == room and o.split('/')[-1].split('_')[0] == fam]
+            cands = [o for o in named if L.object_point(o, actor='woody') is not None][:1]
+        if len(cands) == 1:
+            out[nm] = cands[0]
     return out
+
+
+# the ones no rule pairs: the dove is the actor `aux` (bal/dove_free <- aux +
+# scissors, his hotspot 560/400), the picture has two combinations with the
+# antispot (the smeared one's and the empty easel's), 110's fuel goes into
+# bal/beer where the trick table has the barbecue's base, 113's outlet has a
+# combination by each of its water variants
+WOODY_OBJECTS = {107: {'Dove': 'aux', 'Drawing': 'bal/picture'},
+                 110: {'Beer': 'bal/beer'},
+                 113: {'ElectricTrap': 'bas/outlet'}}
 
 
 def scene_name(n):

@@ -66,6 +66,58 @@ def mobile_items(n):
 
 # the whistles' pets by level and item (woody_seconds): PCWhistlePet
 WHISTLE = {}
+# Woody's animation after each of those actions, {level: {item: {key: anim}}}
+# (woody_seconds): the record's actornextanim — `smile` after a trick, the
+# object's own standing one after a take (ms0, ms3, ms1), ms2 out of a hideout
+# — PCWoodyNext. Season 1's mover takes its first move's `start` px from ms1
+# or ms3 alone (game.exe 0x47ccce, 0x47cd88; runtime/pcprofile.py
+# s1_start_ok): where he stands after his action decides the walk's ticks
+NEXT = {}
+
+
+# the container step's update that puts the content into Woody's inventory
+# (_container)
+PICK = 1
+# the inventory a container takes by the remaster's own rule, no field of the
+# item naming it: Level108's locked first aid opens with the key from the
+# bedroom's drawer (Item.cs:1407-1413) — the PC's toi/firstaid <-
+# toi/firstaid_locked + key
+UNLOCKS = {108: {'FirstAid': 'IT_Key'}}
+
+
+def _container(L, objs, take):
+    """a container's seconds for Woody: his GOTO's follow-up is the `open`
+    (an ACTION step of its own, two ticks at time 0), then the `take` — and
+    with nothing left in it his `surprise` (generic/objects.xml: `lose`, time
+    auto) in the take's place. The step is game.exe's 0x47ee40, a state a
+    visit of its update: 0 the `open`, 1 the `take` or the `surprise`, 2 —
+    after a take alone — the content into his inventory (fcn.0047e720 /
+    fcn.0047ec60 at 0x47f107-0x47f139), answering "not done", 4 its end; the
+    `surprise` goes from 1 to 4. So a take holds his queue an update longer
+    than its actions (PICK). The originals' runs: open in the arrival's
+    tick, take0 two ticks on for its 20; a click made during a take walked
+    two records after his standing animation came back on all 16 of them
+    (111: take0's last record 1793, ms3 from 1794, the move in 1796's), one
+    record after it on the 5 made during the `lose` (106: ms2 from 790, the
+    move in 791's; the emptied drawer's open at 755, `surprise` called at
+    757, a click made at 770 walked from 772)"""
+    op = {L.job_ticks(o, 'open', actor='woody') for o in objs}
+    op.discard(None)
+    o = op.pop() if len(op) == 1 else 0
+    vals = {'use': round((o + take + PICK) / lap_model.TICK, 3)}
+    notes = ['use <- %s open %d + take %d + the pick %d ticks' % ('/'.join(objs), o, take, PICK)]
+    sur = L.job_ticks('woody', 'surprise', actor='woody')
+    if sur is not None:
+        vals['empty'] = round((o + sur) / lap_model.TICK, 3)
+        notes.append('empty <- open %d + woody surprise %d ticks' % (o, sur))
+    return vals, notes
+
+
+def _next(L, obj, action):
+    r = L._record(obj, action, 'woody') if obj else None
+    if r is None:
+        return None
+    return r[0].get('actornextanim') or r[0].get('actoranim')
 
 
 def woody_seconds(n):
@@ -96,14 +148,22 @@ def woody_seconds(n):
                 if v is not None:
                     vals[t] = round(v / lap_model.TICK, 3)
                     notes.append('%s <- %s %s %d ticks' % (t, base, nm, v))
+                    nx = _next(L, base, nm)
+                    if nx:
+                        NEXT.setdefault(n, {}).setdefault(item, {})[t] = nx
                     break
         if not req:
+            used = 'use'
             v = L.job_ticks(base, 'use', actor='woody')
             if v is None and invs:
+                used = invs[0]
                 v = L.job_ticks(base, invs[0], actor='woody')
             if v is not None:
                 vals['use'] = round(v / lap_model.TICK, 3)
                 notes.append('use <- %s %d ticks' % (base, v))
+                nx = _next(L, base, used)
+                if nx:
+                    NEXT.setdefault(n, {}).setdefault(item, {})['use'] = nx
         if vals:
             out[item] = (kind, vals, notes)
     # the containers: Woody's `take` from the PC object whose `<content>`s are the
@@ -114,7 +174,7 @@ def woody_seconds(n):
     ob = canon.read(os.path.join(lap_model.X, L.folder, 'objects.xml'))
     contents = {}
     for om in re.finditer(r'<object name="([^"]+)"[^>]*>(.*?)</object>', ob, re.S):
-        cs = set(re.findall(r'<content name="([^"]+)"', om.group(2)))
+        cs = {canon.norm(c) for c in re.findall(r'<content name="([^"]+)"', om.group(2))}
         if cs:
             contents[om.group(1)] = cs
     for o in d.values():
@@ -132,8 +192,14 @@ def woody_seconds(n):
         if len(ticks) != 1:
             continue
         t = ticks.pop()
-        out[nm] = ('SearchItem', {'use': round(t / lap_model.TICK, 3)},
-                   ['use <- %s take %d ticks' % ('/'.join(sorted(cands)), t)])
+        vals, notes = _container(L, sorted(cands), t)
+        out[nm] = ('SearchItem', vals, notes)
+        nxs = {_next(L, obj, 'take') for obj in cands}
+        nxs.discard(None)
+        if len(nxs) == 1:
+            NEXT.setdefault(n, {}).setdefault(nm, {})['use'] = nxs.pop()
+        if 'empty' in vals:
+            NEXT.setdefault(n, {}).setdefault(nm, {})['empty'] = _next(L, 'woody', 'surprise') or 'ms2'
     # the dog whistle: the remaster's SearchItem with DirectUse and
     # WakeAlerter (114's DeskDrawer — the PC's wor/ark, the whistle with the
     # gunpowder) gives the item Woody blows wherever he stands; the PC
@@ -164,6 +230,9 @@ def woody_seconds(n):
                 notes.append('%s <- %s %s %d ticks (noise %s at the %s, `%s` to it)'
                              % (t, actor, inv, v, rec.get('noise'), actor, rec.get('behavior')))
                 out[nm] = (kind, vals, notes)
+                nx = rec.get('actornextanim') or rec.get('actoranim')
+                if nx:
+                    NEXT.setdefault(n, {}).setdefault(nm, {})[t] = nx
                 WHISTLE.setdefault(n, {})[nm] = pet
     # the hideouts: Woody's `enter` and `leave` of the PC object carrying the
     # hideout flag and the HideItem's name (the wardrobe 19 and 19 ticks, the
@@ -182,8 +251,107 @@ def woody_seconds(n):
             ts.discard(None)
             if len(ts) == 1:
                 vals[act] = round(ts.pop() / lap_model.TICK, 3)
+            nxs = {_next(L, obj, act) for obj in cands}
+            nxs.discard(None)
+            if len(nxs) == 1:
+                NEXT.setdefault(n, {}).setdefault(nm, {})[act] = nxs.pop()
         if vals:
             out[nm] = ('HideItem', vals, ['%s <- %s %s' % (k, '/'.join(sorted(cands)), v) for k, v in vals.items()])
+    # Woody's other actions (pc_walks_s1.woody_targets' own pairs: a
+    # combination that is no trick of the neighbour's, a container the
+    # remaster ships empty): the object's action named after the inventory
+    # the mobile item takes — or its `use`, a container's `take` — on the
+    # object or the one a combination turns into it (108's first aid: the key
+    # on toi/firstaid_locked, 2 ticks, give3 and ms3)
+    import pc_walks_s1
+    from runtime.scene import Level as MLevel
+    M = MLevel(os.path.join(ROOT, 'levels', 's1', 'Level%d.json' % n))
+    by_name = {it.name: it for it in M.items.values()}
+    types = {((o.get('data') or {}).get('m_GameObject') or {}).get('name'): o.get('type') for o in d.values()}
+    # the inventory a priming station takes: the type the item naming it
+    # as its PrimingItem gives (108's key from the bedroom's drawer primes
+    # the first aid)
+    primes = {}
+    for o in d.values():
+        dd = o.get('data') or {}
+        pi = dd.get('PrimingItem')
+        gv = [i.get('Type') for i in (dd.get('InventoryItems') or []) if isinstance(i, dict) and i.get('Type')]
+        if isinstance(pi, dict) and pi.get('name') and gv:
+            primes.setdefault(pi['name'], []).append(gv[0])
+    for item, obj in sorted(pc_walks_s1.woody_targets(n).items()):
+        it = by_name.get(item)
+        if item in out or it is None or types.get(item) is None:
+            continue
+        objs = [obj] + sorted(b for name, ing in combos.items() if name == obj for b in ing if '/' in b)
+        held = sorted({i for name, ing in combos.items() if name in objs or any(b in ing for b in objs)
+                       for i in ing if '/' not in i})
+        vals, notes = {}, []
+        req = [t for t in [it.required_inventory, getattr(it, 'second_required', None),
+                           getattr(it, 'prime_with_inventory', None)] + primes.get(item, [])
+               if t and t not in ('IT_NONE', 'IT2_NONE')]
+        todo = [(t, [canon.norm(t)] + held) for t in req]
+        if types[item] == 'SearchItem':
+            tk = L.job_ticks(obj, 'take', actor='woody')
+            if tk is not None:
+                vals, notes = _container(L, [obj], tk)
+                nx = _next(L, obj, 'take')
+                if nx:
+                    NEXT.setdefault(n, {}).setdefault(item, {})['use'] = nx
+                if 'empty' in vals:
+                    NEXT.setdefault(n, {}).setdefault(item, {})['empty'] = _next(L, 'woody', 'surprise') or 'ms2'
+        elif not req:
+            todo.append(('use', ['use']))
+        for key, names in todo:
+            hit = next(((o, nm) for nm in names for o in objs
+                        if L.job_ticks(o, nm, actor='woody') is not None), None)
+            if hit is None or key in vals:
+                continue
+            v = L.job_ticks(hit[0], hit[1], actor='woody')
+            note = '%s <- %s %s %d ticks' % (key, hit[0], hit[1], v)
+            nx = _next(L, hit[0], hit[1])
+            # a combination that opens a container: Woody takes what is in
+            # it at once, the result's `open` and `take` behind the action
+            # with no click of the player's (the originals' runs: 108's key
+            # on the first aid, give3 at 863, open 865, take_high3 from 867
+            # to 882; 111's shovel on the flower, use_mid from 1747, open
+            # 1772, take0 from 1774 — a click made at 1779 walked in 1795's
+            # update, 48 ticks from the action's first)
+            res = next((name for name, ing in sorted(combos.items())
+                        if hit[0] in ing and hit[1] in ing and '/' in name), None)
+            if res and contents.get(res) and L.job_ticks(res, 'take', actor='woody') is not None:
+                cv, cn = _container(L, [res], L.job_ticks(res, 'take', actor='woody'))
+                v += int(round(cv['use'] * lap_model.TICK))
+                note += ', then ' + cn[0][len('use <- '):]
+                nx = _next(L, res, 'take') or nx
+            vals[key] = round(v / lap_model.TICK, 3)
+            notes.append(note)
+            if nx:
+                NEXT.setdefault(n, {}).setdefault(item, {})[key] = nx
+        if vals:
+            out[item] = (types[item], vals, notes)
+    # a container the remaster unlocks by a rule of its own (UNLOCKS): the
+    # PC's combination of the locked object and the item, his action of the
+    # item's name on it, then — the result a container — its open, take and
+    # pick by itself, as the combination above. 108 on the original: give3 at
+    # 863, open 865, take_high3 from 867, ms3 from 882
+    for item, t in sorted(UNLOCKS.get(n, {}).items()):
+        res = pc_walks_s1.woody_targets(n).get(item)
+        kind, vals, notes = out.get(item, (types.get(item), {}, []))
+        if res is None or kind is None or t in vals:
+            continue
+        nm = canon.norm(t)
+        base = next((b for name, ing in sorted(combos.items()) if name == res and nm in ing
+                     for b in ing if '/' in b and L.job_ticks(b, nm, actor='woody') is not None), None)
+        if base is None or not contents.get(res) or L.job_ticks(res, 'take', actor='woody') is None:
+            continue
+        v = L.job_ticks(base, nm, actor='woody')
+        cv, cn = _container(L, [res], L.job_ticks(res, 'take', actor='woody'))
+        vals[t] = round((v + int(round(cv['use'] * lap_model.TICK))) / lap_model.TICK, 3)
+        notes.append('%s <- %s %s %d ticks, then %s' % (t, base, nm, v, cn[0][len('use <- '):]))
+        out[item] = (kind, vals, notes)
+        nx = _next(L, res, 'take') or _next(L, base, nm)
+        if nx:
+            NEXT.setdefault(n, {}).setdefault(item, {})[t] = nx
     # the floor drops: Woody's `laydown` for every item the remaster lays with TakeGround
     lay = L.job_ticks('woody', 'laydown', actor='woody')
     for item, (kind, req, clip) in sorted(items.items()):
@@ -191,6 +359,9 @@ def woody_seconds(n):
             continue
         out[item] = (kind, {t: round(lay / lap_model.TICK, 3) for t in req},
                      ['%s <- woody laydown %d ticks' % (t, lay) for t in req])
+        nx = _next(L, 'woody', 'laydown')
+        if nx:
+            NEXT.setdefault(n, {})[item] = {t: nx for t in req}
     return out
 
 
@@ -291,6 +462,8 @@ def main(argv):
     for n in list(range(101, 115)) + list(range(201, 215)):
         res = woody_seconds(n) if n < 200 else woody_seconds_s2(n)
         print('%d: %s' % (n, '; '.join('%s %s' % (it, v[1]) for it, v in res.items())))
+        if '--next' in argv:
+            print('   next: %s' % '; '.join('%s %s' % (it, v) for it, v in sorted(NEXT.get(n, {}).items())))
         if show:
             continue
         p = '%s/levels/pc/Level%d.overlay.json' % (ROOT, n)
@@ -325,6 +498,11 @@ def main(argv):
             pet = WHISTLE.get(n, {}).get(item)
             if pet:
                 e['set']['PCWhistlePet'] = pet
+            nx = NEXT.get(n, {}).get(item)
+            if nx:
+                e['set']['PCWoodyNext'] = nx
+            else:
+                e['set'].pop('PCWoodyNext', None)
         json.dump(ov, open(p, 'w'), ensure_ascii=False, indent=1)
         open(p, 'a').write('\n')
     return 0

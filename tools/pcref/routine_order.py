@@ -200,6 +200,13 @@ def run_level(sw):
             m = re.match(r'call (fcn\.[0-9a-f]+)', t)
             if m:
                 fn = m.group(1)
+                if fn == 'fcn.00479c70':
+                    # the DoAction wrapper pushes its action at the queue's head
+                    # itself (fcn.00444d30): the case's list, where it made one
+                    # before its test (113's heater: fcn.00476770 at the case's
+                    # top, the plain arm's `vent` through the wrapper), is not
+                    # pushed — no first update of it (NOLIST, tools/pcref/lap_model.py)
+                    labels.append(('NOLIST', []))
                 if fn in LABEL: labels.append((LABEL[fn], [] if LABEL[fn] in INSTANT else pstr[-4:]))
                 elif depth < 1 and lo - 0x2000 <= int(fn[4:], 16) < hi + 0x2000 and fn not in NATTRUE and fn not in NATFALSE_FN and not re.search(r'fcn\.(0045c600|004706a0|0045e640|0047f740)', fn):
                     # a helper of the class (the sofa's sit/sit_remo picker, fcn.004707e0): its own
@@ -476,7 +483,7 @@ for lv in order:
                 seen_c.add(c)
                 if n == 0 and c == wrap and c != seq[0][0]:
                     toks.append('WRAP')
-                got = ['%s %s' % (k, ' + '.join(v)) for k, v in labels if k in ('ICON', 'GOTO', 'GOTOENTER', 'GOTO2', 'ENTER', 'LEAVE', 'ACTION', 'TRICK') + INSTANT]
+                got = ['%s %s' % (k, ' + '.join(v)) for k, v in labels if k in ('ICON', 'GOTO', 'GOTOENTER', 'GOTO2', 'ENTER', 'LEAVE', 'ACTION', 'TRICK', 'NOLIST') + INSTANT]
                 if not any(t.split()[0] in ('GOTO', 'GOTOENTER', 'GOTO2', 'ENTER', 'LEAVE', 'ACTION', 'TRICK') + INSTANT for t in got):
                     # a case that pushes no job: the level class's job runs it
                     # in the tick the last job ends (the actor's tick updates

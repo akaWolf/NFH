@@ -82,7 +82,11 @@ if logp.endswith('.jsonl'):
             if r['step']['leg'] in declined: continue
             st = r['step']; sn = bool(st.get('sneak', False))
             if sn != flag: evs.append((r['tick'], 'sneak on' if sn else 'sneak off')); flag = sn
-            if not st.get('resneak'): evs.append((r['tick'], st['leg']))
+            # a floor walk is the place the oracle sent him to (GoToPos: room, x) — the plan's own leg
+            # (`park Zone02`, `walk x y`) lets the port's harness pick its point, 29 px off on 104
+            if st.get('kind') == 'goto' and len(st.get('args') or []) == 2 and not st.get('resneak'):
+                evs.append((r['tick'], 'gopc %s %d' % (st['args'][0], int(st['args'][1]))))
+            elif not st.get('resneak'): evs.append((r['tick'], st['leg']))
     # a bare click on the valve that ships open (113's ValveMain, MainValveOpen) is one click on the
     # PC whatever it leaves — shut or open — where the port's `use` clicks on until the item is tricked
     toggles = {(o.get('data') or {}).get('m_GameObject', {}).get('name') for o in raw['objects'].values()

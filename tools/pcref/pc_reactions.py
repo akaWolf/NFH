@@ -18,7 +18,9 @@ tools/pcref/fire_sites.py (the shout's index and the flags). The keys:
                       the window, the electric shock
   PCFireBefore        the fire before that clip (the slips, the trap)
   PCSlipSeconds       a slip's fall, slip1/slip3 (the ACTION step: 30 + 2 ticks)
-  PCGrabSeconds       a fixing tool's take (the mobile's grab), and at the
+  PCGrabSeconds       a fixing tool's take (the mobile's grab; the tricked
+                      arm's own where its list differs, PCGrabSecondsTricked:
+                      111's vacuum, a StopMsg before the take), and at the
   PCFixUseSeconds     target the use after the repair (the mobile's redo of
   PCReturnSeconds     the fixing use; 0 = the case plays none) and the give on
                       the way back (0 = the case keeps the tool: no walk back);
@@ -117,7 +119,7 @@ REG = {'lir/stickybook': (1, 0), 'lir/bathcandy': (0, 3), 'toi/tub_hair': (0, 3)
 
 
 def use(pc, site=None, before=None, after=None, fix=None, own=None, prime=None, fixwalk=False, pre=None,
-        redo=None, compound=None):
+        redo=None, compound=None, tail=None, lead=None, redo_cut=None, empty=None):
     """a station use: the tool's stand, or the listed (object, action) parts
     (`own`: the five-argument step's clip where the site passes its actor in a
     register; `prime`: the part the mobile's prime leg plays when tricked;
@@ -127,9 +129,17 @@ def use(pc, site=None, before=None, after=None, fix=None, own=None, prime=None, 
     own actions after the repair — PCRedoSeconds, what the mobile's redo of
     the normal use stands for; `compound`: the PC object of the mobile's
     compound trick, the case's other tricked variant with its own fire site —
-    PCUseSecondsCompound, PCFireAtCompound)"""
+    PCUseSecondsCompound, PCFireAtCompound; `tail`: the ticks of the case's
+    own instants behind the repair where `after` is cut by hand — PCCaseTail;
+    `lead`: the ticks of the station's stand before the tricked list that the
+    site's range does not hold — the passes of the cases before its own, its
+    list's first update; `redo_cut`: of a ReuseAfterFix station whose redo is
+    its whole stand again, the ticks the tricked case itself passed in —
+    PCRedoCut; `empty`: the job-less cases before the tricked list's own where
+    the station's visit counts others, PCCaseEmpty — PCCaseEmptyTricked)"""
     return dict(pc=pc, kind='use', site=site, before=before, after=after, fix=fix, own=own, prime=prime,
-                fixwalk=fixwalk, pre=pre, redo=redo, compound=compound)
+                fixwalk=fixwalk, pre=pre, redo=redo, compound=compound, tail=tail, lead=lead,
+                redo_cut=redo_cut, empty=empty)
 
 
 def wb(pc, site=None, fix=None):
@@ -137,7 +147,7 @@ def wb(pc, site=None, fix=None):
     return dict(pc=pc, kind='wb', site=site, fix=fix)
 
 
-def tool(pc, back=None, use=None, site=None, tail=None):
+def tool(pc, back=None, use=None, site=None, tail=None, grab=0, back_tail=0, use_lead=0):
     """a fixing tool's case (the mobile's RoutineActionUseFixingItem chain): the
     take at the tool is the grab (inside the stand's cut or just before the walk
     to the target), the rest of the stand before the fire with the step's own clip
@@ -147,8 +157,14 @@ def tool(pc, back=None, use=None, site=None, tail=None):
     the tool, no walk back), `tail` = ((actor, shout), (object, repair)) what
     the case plays after the sound tool's use: its state message and the
     shout, the check StopMsg, the repair and the switch back (PCToolShout,
-    PCToolRepair)"""
-    return dict(pc=pc, kind='tool', site=site, back=back, use=use, tail=tail)
+    PCToolRepair); `grab` = the ticks of the case's list around the take — its
+    first update, a message step between the take and the GoTo (which a cut
+    holding the take counts with the stand at the target: taken out of it);
+    `back_tail` = the ticks behind the give — the list's closing message step,
+    a job-less case the class passes before the next ICON; `use_lead` = the
+    message steps between the GoTo and the sound tool's action"""
+    return dict(pc=pc, kind='tool', site=site, back=back, use=use, tail=tail, grab=grab, back_tail=back_tail,
+                use_lead=use_lead)
 
 
 TABLE = {
@@ -186,14 +202,25 @@ TABLE = {
           'SinkDeodrant': use('toi/grease_exchanged', before=[('toi/basin', 'grow_hair')], after=[]),
           'Deodrant': use('toi/grease_exchanged', before=[('toi/basin', 'grow_hair')], after=[])},
     105: {'MumPicture': wb('anc/mum_smeared'), 'Toilet': wb('toi/toiletstuffed'), 'Microwave': wb('kit/microwavedirty'),
-          'Piano': use('lir/scoresmeared'),
+          # (the smeared score's case leaves the score before its fire —
+          # the LEAVE step appended to its list, fcn.00473ea0 at 0x46d8ed;
+          # the oracle's call of lir/scoresmeared `leave` at 684, two ticks
+          # before the shout's at 686 — which the extraction reads as an
+          # unknown GoTo: named here)
+          'Piano': use('lir/scoresmeared', before=[('lir/score', 'enter'), ('lir/scoresmeared', 'play_piano_offkey'),
+                                                   ('lir/scoresmeared', 'leave')]),
           'Football': use('kit/bowlingball'), 'PlantStink': use('anc/stinkflower'), 'Phone': use('anc/phone')},
     106: {'MumPicture': wb('anc/mum_smeared'), 'Toilet': wb('toi/toiletstuffed'), 'Microwave': wb('kit/microwavedirty'),
           'Pudding': use('kit/foambottle'), 'PhotoAlbum': use('lir/stickybook'), 'Candy': use('lir/bathcandy'),
           'BathTub': use('toi/tub_hair'), 'Towel': use('toi/dirtytowel')},
     107: {# the stool's stand is the potter's wheel's: the seat, the cry, the hurt
           # and the repair are the chair's, the potting after it the wheel's use
-          'DieselChair': use('kit/stool_pins', after=[]),
+          # — and the case's last step, the ENTER of the stool he sits in
+          # already, an instant (a tick: summarise's `enter (occupied)`; the
+          # original's run with the pins and the wrench — the repair's
+          # switch back in 2242, the wheel's case run in 2243, its fire in
+          # 2320, 77 ticks on)
+          'DieselChair': use('kit/stool_pins', after=[], tail=1),
           # Level_Art's case 9 tricked: potter_fast, the LEAVE of the wheel
           # (its ENTER is the DieselChair's visit), the fire, a GoTo to
           # kit/potterswheel_fast's own hotspot (0x45814a — 630/420, the
@@ -211,13 +238,45 @@ TABLE = {
           'MumStatueFootStool': use('lir/footstool_unlocked'), 'Camera': use('bed/camera_flashy'), 'Dove': use('bal/dove_free')},
     # the brush's redo after the repair is the case's brush_teeth and take3 —
     # the first take3 is the tricked stand's
-    108: {'Shezlong': use('bal/foldingchair_pins'), 'ToothBrush': use('toi/shoebrushset', redo=[]),
+    108: {# the deck chair's cases: 10 the pins' (the visit's first, its list
+          # when tricked), 11 empty, 12 the sunbathing by the shade and the
+          # lotion. The redo after the pins' repair is cases 11 and 12 — 11
+          # in the tick the repair's message ends in, where a visit's stand
+          # counts from the tick after case 10's run: a tick less (redo_cut;
+          # the original without the honey: the switch back at 1989, `sunbath`
+          # called at 1990, the can's ICON at 2018 — a visit's 790 and 818
+          # after an arrival read at 788)
+          'Shezlong': use('bal/foldingchair_pins', redo_cut=1),
+          'ToothBrush': use('toi/shoebrushset', redo=[]),
           'CoffeeMaker': use('kit/coffeebox_soil'),
-          'SunLotion': use('bal/suncream_sweet'), 'Plant': use('anc/deadflower')},
-    109: {'AlarmClock': use('bed/cactusclock'), 'PigMilk': use('kit/babybottle_nitro'), 'Bed': use('bed/bed_pins'),
+          # the sweet lotion's list is case 12's (0x45db6c-0x45dd70, behind
+          # both IsVariant tests: the site's range starts past the list's
+          # SUBSEQ, 0x45dac9): the passes of cases 10 and 11 and the list's
+          # first update before it (lead; the original with the pins and the
+          # honey: case 12's calls at 1994, sunbath_cream_sweet from 1997,
+          # hurt from 2078, the fire at 2091)
+          'SunLotion': use('bal/suncream_sweet', lead=3), 'Plant': use('anc/deadflower')},
+    109: {'AlarmClock': use('bed/cactusclock'),
+          # the bottle's fire is case 20's, the pig's station after its GOTO
+          # (case 17) and the job-less case of the pig out (18): a tick
+          # before case 20's run, as the plain feeding's stand has it (lead;
+          # the original's run: the walk's last move in 3467, the calls at
+          # 3469, shake_bottle from 3472, the fire at 3533)
+          'PigMilk': use('kit/babybottle_nitro', lead=1),
+          # the bed's cases: 5 its ICON and GOTO, 6 the pins' list — job-less
+          # with no pins, the tick the plain visit counts before case 7's
+          # sleep (PCCaseEmpty) and none before the pins' own list (empty) —
+          # the original's run with the pins: ICON bed at 4297, the calls at
+          # 4300, `sleep` on the pins from 4303, the fire at 4324, the switch
+          # back and case 7's ICON sleep at 4421 after shout2_extra
+          'Bed': use('bed/bed_pins', empty=0),
           # the chili's stand plays the chips' trick: CornChips pays it
           # (RoutineActionUse.GetTrickedItem, World._pc_trick_item)
-          'Chili': use('kit/cookiebox_hot'), 'CornChips': use('kit/cookiebox_hot'),
+          # — and after the fire's list the class passes two job-less
+          # cases, 28 and 1 (the key not in his hands), a tick each, before
+          # case 3's ICON (tail; the original's run: shout0 to 2462, its
+          # list's StopMsg in 2464, ICON teeth at 2466)
+          'Chili': use('kit/cookiebox_hot', tail=2), 'CornChips': use('kit/cookiebox_hot', tail=2),
           'Teeth': use('bed/teeth_tabasco'), 'Pig': wb('anc/pigout')},
     110: {'BBQ': use('bal/fuelbeer'),
           # case 9: take the extinguisher, go to the burning barbecue, extinguish_explo,
@@ -226,8 +285,13 @@ TABLE = {
           # the burning barbecue's case 9, sound branch (0x4605fe-0x46080b):
           # extinguish, the `extinguished` state, shout0_medium, the check
           # StopMsg (0x46076c), repair, the switch back to bal/barbecue
+          # (the list: the take, the extinguisher's removal — a message
+          # step, fcn.00451e80 under fcn.0047c640 at 0x4602ab — then the
+          # GoTo, 0x4602f6: the calls at 1162 on the original, take_short
+          # from 1164 for its 5, the run's first move at 1170)
           'FireExtinguisher': tool('bed/extinguisher_knotted', use=('bal/barbecue_burn', 'extinguish'),
-                                   tail=(('neighbor', 'shout0_medium'), ('bal/barbecue_burn', 'repair'))),
+                                   tail=(('neighbor', 'shout0_medium'), ('bal/barbecue_burn', 'repair')), grab=2,
+                                   use_lead=1),
           'CarnivorPlantSpray': use('bal/growspray'),
           # the table's `give` is its own case before the chair's (the
           # tricked visit plays it); after the repair the case enters and eats
@@ -236,24 +300,45 @@ TABLE = {
           'SteakWine': use('lir/vinegar')},
     111: {# the machines' give is the mobile's prime leg (PCUseSeconds' first
           # visit, tools/pcref/pc_durations.py): the tricked use is the rest
-          'Drier': use('bas/tumbledrier_smashed', before=[('bas/tumbledrier_smashed', 'dry')]),
+          # (cases 4 and 6: the tricked arm's list opens with a StopMsg the
+          # sound arm has none of — `lead`. The original's runs: the sound
+          # machine's calls at 400, give_short from 402; the wine's at 6112,
+          # give_short from 6115, the fire at 6237. The drier's arm is the
+          # same list by the code alone — no run plays it)
+          'Drier': use('bas/tumbledrier_smashed', before=[('bas/tumbledrier_smashed', 'dry')], lead=1),
           'WashingMachine': use('bas/washingmachine_wine', before=[('bas/washingmachine_wine', 'wash'),
-                                                                   ('bas/washingmachine_wine', 'get_clothes')]),
+                                                                   ('bas/washingmachine_wine', 'get_clothes')], lead=1),
           'FishTank': use('wor/fishfood_soap'), 'Airer': use('bal/clothes_food'), 'Iron': wb('bed/ironingboard_burn'),
           # case 22: take the vacuum, go to the carpet, vacuum_hole, the fire before
           # vacuum_explode, repair, vacuum2, back to lir/vacuum and give — the carpet
           # (Neutral) only sends him, the glued vacuum is the tool that pays
-          'Vacuum': tool('lir/vacuum_hole', back='lir/vacuum', use=('lir/dirtycarpet', 'vacuum'))},
+          # (the original's run: the calls at 6644, the list's first update
+          # and its StopMsg, take_short from 6647 for the take's 5, the
+          # vacuum's removal 6652, the first move 6653, the last 6661,
+          # vacuum_hole's 36 from 6662, the fire's call 6699; back at the
+          # vacuum the last move 6820, the give's 5 from 6821, the closing
+          # message 6826, case 23 — the way back to the interrupted case —
+          # 6827, that case's ICON 6828 and its first move 6829)
+          'Vacuum': tool('lir/vacuum_hole', back='lir/vacuum', use=('lir/dirtycarpet', 'vacuum'), grab=2, back_tail=2)},
     112: {'Weights': use('bas/barbell_sawed'), 'GroundSkates': wb('kit/skate'), 'FishTank': use('wor/fishfood_steroid'),
           'Yoga': use('wor/book_replaced'), 'YogaBook': use('wor/book_replaced'), 'Trampoline': use('bed/trampoline_elastic'),
           'Rope': use('anc/skippingrope_knotted'), 'Bicycle': use('lir/hometrainer_tonged'), 'ChestExpander': use('bas/expander_elastic')},
     # kit/heater_hot pays at the radiator the valve heats (the Radiator is
     # tricked itself): its tricked stand, the hot heater's own vent, sits in
-    # the overlay's hand-read Radiator patch (PCUseSecondsTricked 3.5,
+    # the overlay's hand-read Radiator patch (PCUseSecondsTricked 3.417,
     # PCShoutIndex) — a rerun must key it on 'Radiator' to keep it
     113: {'ValveHot': use('kit/heater_hot'), 'ChairAssembly': use('lir/stoolkit_pain'), 'ChairAssemblyBook': use('lir/stoolkit_pain'),
-          'Sink': use('toi/basin_flooded'), 'ValveMain': use('toi/basin_flooded'), 'FuseBox': use('anc/fuse'),
-          'Ladder': use('wor/ladder_cut'), 'AngleGrinder': use('bal/anglegrinder_manipulated')},
+          # (the fuse's trick plays at the ladder, case 15: its list's first
+          # update lies before the stand's cut — `lead`. The original's run:
+          # the drill's calls in 3773, the fire's shout in 3878)
+          'Sink': use('toi/basin_flooded'), 'ValveMain': use('toi/basin_flooded'), 'FuseBox': use('anc/fuse', lead=1),
+          # (the cut ladder's case leaves it before its fire as 105's score
+          # does — the LEAVE of the occupied object, fcn.00444ad0 and
+          # fcn.00473ea0, which the extraction reads as an unknown GoTo: named
+          # here. The original's run: wor/ladder_cut enter in 3639, its leave
+          # called in 3709, the fire's shout in 3711)
+          'Ladder': use('wor/ladder_cut', before=[('wor/ladder_cut', 'enter'), ('wor/ladder_cut', 'leave')]),
+          'AngleGrinder': use('bal/anglegrinder_manipulated')},
     114: {# the hat stand serves the medal box and the hat (Level_Hunter's cases
           # 22-24): the take and takehat (the Hat's first visit), the medals or
           # the rat's dance (the five-argument step fires first, then
@@ -317,6 +402,30 @@ NEXT_CASES = {105: {'Football': (3 + 1 + 2, [('neighbor', 'take_low')])}}
 # case 3 (the original's run past it, armm1: the bag's shout 106.33, ICON
 # sofa 115.0, lir/sofa enter 115.33 and the five sits to 128.75)
 NEXT_TRICKED = {101: {'Sofa': 'Sofa'}, 108: {'Plant': 'CoffeeMaker'}}
+# a ReuseAfterFix station whose redo is its case from the top — the ICON, the
+# GOTO or GOTOENTER — after the tricked arm (PCRedoGoto): 102's sawed sofa,
+# case 14 (the fall, the repair) yielding to case 6, ICON sofa and the
+# GOTOENTER (0x46f955) — the original's run: the repair's switch back and
+# ICON sofa in 1812, four moves up from the floor point the repair left him
+# on, lir/sofa enter in 1816; 109's pig, case 18's catch back to case 17's
+# GoTo anc/pig
+REDO_GOTO = {102: ('Sofa',), 109: ('Pig',)}
+# a station another item's trick fires at, inside the object its own case
+# entered (PCLeaveTricked on the station: the next case's walk job leaves the
+# object first, after its ICON — the object's `leave` less the tick its first
+# move shares): 113's drill on the ladder with the fuse out — case 15 plays on
+# wor/ladder, entered by case 14. The original's run: ICON fuse in 3974,
+# wor/ladder leave called in 3975, the fuse box reached a tick later than a
+# walk from the floor would
+HOST_LEAVE = {113: {'LadderDrill': 'wor/ladder'}}
+# the stations the class runs again after an urgent cut their approach short,
+# their own trick fired or not (PCRedoAfterUrgent — the mobile skips a
+# GotTricked action there, ActionManager.cs:614-619): the sofa after the
+# antenna's run — 101's case 7 and 8 yield to case 1, 102's 8 and 9 to case
+# 6, ICON sofa and the GOTOENTER (0x471260, 0x46ffd8); the original's run of
+# 102 with the sofa sawed before: the antenna's repair to 2455, ICON sofa
+# 2456, lir/sofa enter 2477 — and 105's piano after the toilet rush
+REDO_AFTER_URGENT = {101: ('Sofa',), 102: ('Sofa',), 105: ('Piano',)}
 # ... and the case after a station visited as a rush (PCRushNext): 108's
 # toothbrush on the soil coffee's jump (case 5's tricked branch -> case 6:
 # ICON toothbrush 0x45d722, the GOTO; case 2, both arms -> 3) goes on with
@@ -395,12 +504,12 @@ SLIP_CLEAN = {'GroundMarbles': 'marbles'}
 BANANA_LEVELS = (107, 108, 109, 110)
 
 KEYS = ('PCShoutIndex', 'PCShoutSkip', 'PCFixSeconds', 'PCUseSecondsTricked', 'PCFireAt', 'PCFireBefore',
-        'PCSlipSeconds', 'PCSurpriseSeconds', 'PCGrabSeconds', 'PCFixUseSeconds', 'PCToolUseSeconds',
+        'PCSlipSeconds', 'PCSurpriseSeconds', 'PCGrabSeconds', 'PCGrabSecondsTricked', 'PCFixUseSeconds', 'PCToolUseSeconds',
         'PCReturnSeconds', 'PCRunTo', 'PCTrickReturn', 'PCAlignX', 'PCFixPoint', 'PCBreathSeconds',
         'PCShoutAfter', 'PCPrimeSecondsTricked', 'PCStopSkip', 'PCFireLead', 'PCReactLead', 'PCReactTail',
-        'PCRedoSeconds', 'PCFallSeconds', 'PCSlideTo', 'PCEndAfter', 'PCToolShout', 'PCToolRepair',
-        'PCPoseAfter', 'PCUseSecondsCompound', 'PCFireAtCompound', 'PCNearDx', 'PCLeaveTricked',
-        'PCNextCaseSeconds', 'PCThenLook', 'PCNextTricked', 'PCRushNext', 'PCRedoShout', 'PCRedoIcon', 'PCWakePet', 'PCAfterShout',
+        'PCRedoSeconds', 'PCFallSeconds', 'PCSlideTo', 'PCComeBackPoint', 'PCBreathPoint', 'PCEndAfter', 'PCToolShout', 'PCToolRepair',
+        'PCPoseAfter', 'PCUseSecondsCompound', 'PCFireAtCompound', 'PCNearDx', 'PCLeaveTricked', 'PCCaseTail', 'PCLeavePoint', 'PCFixGoto', 'PCFixHelperGoto', 'PCFixLeave', 'PCRedoCut', 'PCCaseEmptyTricked',
+        'PCNextCaseSeconds', 'PCThenLook', 'PCNextTricked', 'PCRushNext', 'PCRedoGoto', 'PCRedoAfterUrgent', 'PCRedoShout', 'PCRedoIcon', 'PCWakePet', 'PCAfterShout',
         'PCAfterShoutFirst', 'PCAfterShoutCompound', 'PCOwnBeforeShout')
 # a step without its StopMsg (flag 1, PCStopSkip) leaves the level's check
 # flag +0x8a to the class's own StopMsg further on (push fcn.0047bc90 before
@@ -712,19 +821,34 @@ def specs(n):
                     # trigger); at the window the `fallout`, the list's timer
                     # of 12 ticks (fcn.0047e520, an element's time + 1) and a
                     # StopMsg before the fire (PCFallSeconds, from the arrival)
-                    keys['PCReactLead'] = 6
+                    # (PCReactLead is the port's stand from the tick after
+                    # the trigger's: five before a first element that moves —
+                    # a move shows in its own tick, an animation the tick after
+                    # the update that sets it. The original's run: the trigger
+                    # in 2986, his last move with it, skate1's first move in
+                    # 2992)
+                    keys['PCReactLead'] = 5
                     # the element before the slide (0x4631aa: fcn.0047c6c0
                     # over fcn.00462d90) posts `wakeup` from the neighbour to
                     # the kitchen's dog (fcn.004728d0), delivered with the
                     # slide's first move (E12: the dog sits up as he flies
                     # out of the window; tools/pcref/pc_pets_s1.py lays it)
-                    keys['PCWakePet'] = ['Dog', keys['PCReactLead']]
+                    keys['PCWakePet'] = ['Dog', keys['PCReactLead'] + 1]
                     keys['PCFallSeconds'] = round(_sum(lv, [('kit/window', 'fallout')]) + (12 + 1 + 1) / FPS, 3)
                     # the slide is the list's GoTo to kit/window's hotspot at
                     # the skate gait (skate1, 18 px a tick; fcn.0044ad10)
                     pt = fix_point(n, 'kit/window')
                     if pt:
                         keys['PCSlideTo'] = pt
+                    # the way back in: the callback before the fire puts him
+                    # on fro/outside (0x462ca0: the room `fro`, the object's
+                    # position — level.xml's 380/218), the GoTo after it walks
+                    # to anc/inside (0x4633c1; 780/420), a GOTO with its two
+                    # ticks before the list's next element
+                    for key, obj in (('PCComeBackPoint', 'fro/outside'), ('PCBreathPoint', 'anc/inside')):
+                        pt = fix_point(n, obj)
+                        if pt:
+                            keys[key] = pt
                     keys['PCFixSeconds'] = round(fix + after, 3)
                     # the list's tail after the run back in (Level_Fitness,
                     # 0x46349f and 0x463507): `wheeze`, then an explicit
@@ -771,8 +895,15 @@ def specs(n):
                         keys['PCFixPoint'] = pt
             elif spec['kind'] == 'tool':
                 inside = sum(v for a, v in sm['before'] if a.startswith(spec['pc'] + '.'))
-                grab = inside or _sum(lv, [(spec['pc'], 'take')])
-                keys['PCGrabSeconds'] = round(grab, 3)
+                # the sound arm's take (the tool as it stands sound: `back`'s
+                # object) and the tricked arm's, where the cut holds it with
+                # the instants its list has before it (111's vacuum: the
+                # tricked arm opens with a StopMsg, 0x4565d3, the sound one at
+                # 0x456a6b with the take) — PCGrabSecondsTricked
+                take = _sum(lv, [(spec.get('back') or spec['pc'], 'take')])
+                keys['PCGrabSeconds'] = round(take + spec.get('grab', 0) / FPS, 3)
+                if inside and abs(inside - take) > 1e-9:
+                    keys['PCGrabSecondsTricked'] = round(inside + spec.get('grab', 0) / FPS, 3)
                 p_in = [(o, a) for o, a in p_before if o == spec['pc']] or [(spec['pc'], 'take')]
                 pose['PCGrabSeconds'] = _pose(L, p_in)
                 pose['PCUseSecondsTricked'] = _pose(L, [(o, a) for o, a in p_before if o != spec['pc']] + p_own)
@@ -787,9 +918,13 @@ def specs(n):
                     pose['PCToolRepair'] = _pose(L, [spec['tail'][1]])
                 if spec.get('back'):
                     pose['PCReturnSeconds'] = _pose(L, [(spec['back'], 'give')])
+                # (the message step between the take and the GoTo, which a
+                # cut holding the take sums with the target's first action: it
+                # is the grab's — `grab`'s second)
+                carried = 1 / FPS if (inside and spec.get('grab', 0) > 1) else 0.0
                 # the step's own clip follows its fire two ticks on (FIRE_LEAD)
-                keys['PCUseSecondsTricked'] = round(before - inside + FIRE_LEAD + own, 3)
-                keys['PCFireAt'] = round(before - inside, 3)
+                keys['PCUseSecondsTricked'] = round(before - inside - carried + FIRE_LEAD + own, 3)
+                keys['PCFireAt'] = round(before - inside - carried, 3)
                 keys['PCFireLead'] = True
                 keys['PCFixSeconds'] = round(fix, 3)
                 keys['PCFixUseSeconds'] = round(after, 3)
@@ -798,14 +933,23 @@ def specs(n):
                     if pt:
                         keys['PCFixPoint'] = pt
                 if spec.get('use'):
-                    keys['PCToolUseSeconds'] = round(_sum(lv, [spec['use']]), 3)
+                    # (with the message step the case's list has between its
+                    # GoTo and the branch — `use_lead`: 110's 0x460376; the
+                    # original's sound extinguisher: the walk's last move in
+                    # 1202, extinguish from 1205 — 111's sound arm has none,
+                    # 0x456b65 the GoTo, 0x456bc3 the vacuum)
+                    keys['PCToolUseSeconds'] = round(_sum(lv, [spec['use']]) + spec.get('use_lead', 0) / FPS, 3)
                 if spec.get('tail'):
-                    # the message step and the shout; the StopMsg, the repair
-                    # and the switch (instants a tick each, lap_model.py)
+                    # the message step and the shout; the StopMsg, the repair,
+                    # the helper's closing message and the case's switch
+                    # (instants a tick each, lap_model.py — the original's
+                    # run: `extinguished` in 1245, shout0_medium from 1246,
+                    # the StopMsg 1292, the repair from 1293 for its 25, the
+                    # switches 1318 and 1319 with the plant's ICON)
                     (so, sa), (ro, ra) = spec['tail']
                     keys['PCToolShout'] = round(1 / FPS + _sum(lv, [(so, sa)]), 3)
-                    keys['PCToolRepair'] = round(2 / FPS + _sum(lv, [(ro, ra)]), 3)
-                keys['PCReturnSeconds'] = round(_sum(lv, [(spec['back'], 'give')]), 3) \
+                    keys['PCToolRepair'] = round(3 / FPS + _sum(lv, [(ro, ra)]), 3)
+                keys['PCReturnSeconds'] = round(_sum(lv, [(spec['back'], 'give')]) + spec.get('back_tail', 0) / FPS, 3) \
                     if spec.get('back') else 0.0
             else:
                 pre = _sum(lv, spec['pre']) if spec.get('pre') else 0.0
@@ -820,14 +964,43 @@ def specs(n):
                 # stand-first order had it at the hat, the guns, the horn and
                 # the gramophone; E12: 0.8 s at the skipping rope
                 late = after > 0 and not (fl & 2) and row['kind'] in ('OBJ2', 'FIRE5')
+                # the case's closing instants behind the fire (trick_branches.
+                # summarise's post_fire, counted with the stand's last action):
+                # after the fire's own list where the step has no later steps
+                # played after the shout, no redo (PCCaseTail) — taken out
+                # of the stand; behind a silent step's own later steps they
+                # end the stand as they are (flag 2: 106's towel and candy,
+                # 109's cactus, 114's medal box)
+                post = sm.get('post_fire', 0.0) if (not late and spec.get('redo') is None) else 0.0
+                if post and sm.get('post_in') == 'before':
+                    # (a silent step's too: 105's cheese in the flower, flags
+                    # 3 — the oracle's run: `sniff` from 1656 for its 29, the
+                    # fire in 1685, ICON toilet in 1687 after the step's two
+                    # ticks, the message's the icon's; with the stand they
+                    # put the fire in 1686)
+                    before -= post
+                elif post and sm.get('post_in') == 'after' and after >= post and not (fl & 2):
+                    after -= post
+                else:
+                    post = 0.0
                 stand_after = 0.0 if late else after
                 if late:
                     keys['PCAfterShout'] = round(after, 3)
                     keys['PCAfterShoutFirst'] = after_first(row)
                     pose['PCAfterShout'] = _pose(L, p_after)
+                if spec.get('lead'):
+                    pre += spec['lead'] / FPS
                 total = pre + before + own + stand_after
                 keys['PCFixSeconds'] = round(fix, 3)
                 keys['PCUseSecondsTricked'] = round(total, 3)
+                if post and spec.get('redo') is None:
+                    keys['PCCaseTail'] = int(round(post * FPS))
+                if spec.get('tail'):
+                    keys['PCCaseTail'] = keys.get('PCCaseTail', 0) + spec['tail']
+                if spec.get('redo_cut'):
+                    keys['PCRedoCut'] = spec['redo_cut']
+                if spec.get('empty') is not None:
+                    keys['PCCaseEmptyTricked'] = spec['empty']
                 # the stand: the case's steps before the fire, those queued
                 # behind it in its case that play before the shout, the step's
                 # own clip (its list's)
@@ -859,6 +1032,59 @@ def specs(n):
                     pt = fix_point(n, spec['fix'])
                     if pt:
                         keys['PCFixPoint'] = pt
+                    # the case's own GoTo walks him there; the REPAIR helper
+                    # behind it (fcn.0047ae70) was built with the case's
+                    # sequence — he off the object then (isActorAtObject,
+                    # 0x47aebb) — so its list has its GoTo too, which ends
+                    # with no move (PCFixGoto: three ticks), and its closing
+                    # message step (REACT_TAIL). The original's run of 107
+                    # with the pins and the wrench: the walk's last move in
+                    # 2431, use_low from 2436, the switch back and the
+                    # statue's ICON in 2449
+                    keys['PCFixGoto'] = True
+                    keys['PCReactTail'] = REACT_TAIL
+                if fix and sm.get('repair') and spec.get('fix') is None:
+                    # the repair inside the object he entered — no LEAVE and no
+                    # GoTo out of it before the helper's (102's sawed sofa: he
+                    # sits through the fall): the helper's GoTo is built off
+                    # the tricked object's hotspot (the seat is the twin's,
+                    # 335/410 against 335/420), and its walk job leaves the
+                    # object first — the tricked object's `leave`, which puts
+                    # him on its `neighbor_out`, its last tick the mover's
+                    # first. PCFixLeave [the leave's ticks, the point, the
+                    # leave's animation]. The original's run: the fall's ms3
+                    # in 1758, lir/sofa_broken leave called in 1760 and he on
+                    # 335/420, use_low from 1763
+                    occ = None
+                    for st in row['steps']:
+                        if st['kind'] in ('ENTER', 'GOTOENTER') and isinstance(st.get('obj'), str):
+                            occ = st['obj']
+                        elif st['kind'] in ('LEAVE', 'GOTO2'):
+                            occ = None
+                        elif st['kind'] == 'REPAIR':
+                            break
+                    lo = L.objects.get(sm['repair']) or {}
+                    out_ticks = L.job_ticks(sm['repair'], 'leave') if occ else None
+                    seat = L.object_point(occ) if occ else None
+                    spot = L.object_point(sm['repair'])
+                    outp = (lo.get('hot') or {}).get('neighbor_out')
+                    if out_ticks and seat and spot and seat[1:] != spot[1:] and outp:
+                        rec = L._record(sm['repair'], 'leave', 'neighbor')
+                        keys['PCFixLeave'] = [out_ticks, [outp[0], outp[1], sm['repair'].split('/')[0]],
+                                              (rec[0].get('actornextanim') or rec[0].get('actoranim')) if rec else None]
+                if fix and sm.get('repair') and spec.get('fix') is None:
+                    # the repair's object switched in by the case's own list
+                    # before the fire (114's polish: wor/cups for
+                    # wor/cups_black): the helper, built with the sequence,
+                    # finds no such object to stand on (isActorAtObject,
+                    # 0x47aebb) and puts its GoTo in — no move on the point,
+                    # three ticks (PCFixHelperGoto)
+                    kinds = [st['kind'] for st in row['steps']]
+                    fire_i = next((i for i, k in enumerate(kinds) if k in ('OBJ2', 'FIRE5')), None)
+                    if fire_i is not None and any(
+                            st['kind'] == 'SWITCH' and isinstance(st.get('args'), list) and len(st['args']) > 1
+                            and st['args'][1] == sm['repair'] for st in row['steps'][:fire_i]):
+                        keys['PCFixHelperGoto'] = True
                 if own + stand_after > 0 or total == 0:
                     # the fire before the step's own clip or more actions,
                     # or on arrival when the stand plays nothing before it
@@ -869,6 +1095,26 @@ def specs(n):
                     # the stand's next step after its list; FIRE_LEAD)
                     keys['PCUseSecondsTricked'] = round(total + FIRE_LEAD, 3)
                     keys['PCFireLead'] = True
+                # the tricked case's LEAVE is the tricked object's: it puts
+                # him on that object's `neighbor_out` hotspot, where the
+                # station's own differs (101's sofa: lir/sofa_fartbag 335/420,
+                # the floor line, against lir/sofa's 335/410 — the sofa's
+                # case after it walks up to the sofa again, four moves; the
+                # oracle's run: ms3 at 335/420 after the shout, the ICON at
+                # 1380, the ENTER at 1384) — PCLeavePoint [x, y, room]
+                lstep = next((st for st in row['steps'] if st['kind'] == 'LEAVE' and isinstance(st.get('obj'), str)), None)
+                if lstep is None:
+                    # (a LEAVE the extraction does not name, named in the
+                    # table's own parts: 107's fast wheel — 515/420, the
+                    # stool's seat 490/415)
+                    lstep = next(({'obj': o} for o, a in (spec.get('before') or []) if a == 'leave'), None)
+                if lstep is not None:
+                    lo = L.objects.get(lstep['obj'])
+                    twin = L.objects.get(lstep['obj'].rsplit('_', 1)[0]) if '_' in lstep['obj'].split('/')[-1] else None
+                    lp = (lo or {}).get('hot', {}).get('neighbor_out')
+                    tp = (twin or {}).get('hot', {}).get('neighbor_out')
+                    if lp is not None and tp is not None and tuple(lp) != tuple(tp):
+                        keys['PCLeavePoint'] = [lp[0], lp[1], lstep['obj'].split('/')[0]]
                 lead = icon_lead(n, base)
                 labels = [a for _, a in (spec.get('pre') or []) + p_before + p_after + p_own + p_fix]
                 if lead and base not in reuse and 'leave' not in labels:
@@ -876,8 +1122,23 @@ def specs(n):
                     # station's visit leaves it as the next case's walk job
                     # starts — its PCIconLead): the leave follows the
                     # reaction, after the next case's ICON (103's mailbox,
-                    # 106's towel in the tub)
-                    keys['PCLeaveTricked'] = lead
+                    # 106's towel in the tub) — the object the tricked case
+                    # itself entered where it entered one, its own `leave`
+                    # as the walk job plays it, the last tick the first
+                    # move's (103: anc/mailbox_trap's, 2 ticks where
+                    # anc/mailbox's are 4 — the oracle's run: ICON first_aid
+                    # at 1762, the LEAVE at 1763, the run's first move 1764)
+                    occ = None
+                    for st in row['steps']:
+                        if st['kind'] == 'ENTER' and isinstance(st.get('obj'), str):
+                            occ = st['obj']
+                        elif st['kind'] == 'LEAVE':
+                            occ = None
+                    ot = L.job_ticks(occ, 'leave') if occ else None
+                    if ot is not None:
+                        lead = round(max(ot - 1, 0) / FPS, 3)
+                    if lead:
+                        keys['PCLeaveTricked'] = lead
                 if spec.get('compound'):
                     # the compound variant's own site, cut the same way (its
                     # shout and flags those of the other arm's step)
@@ -913,6 +1174,10 @@ def specs(n):
         rn = RUSH_NEXT.get(n, {}).get(base)
         if rn is not None:
             keys['PCRushNext'] = rn
+        if base in REDO_GOTO.get(n, ()):
+            keys['PCRedoGoto'] = True
+        if base in REDO_AFTER_URGENT.get(n, ()):
+            keys['PCRedoAfterUrgent'] = True
         if base in REDO_SHOUT.get(n, ()):
             keys['PCRedoShout'] = True
         if base in REDO_ICON.get(n, {}):
@@ -924,11 +1189,19 @@ def specs(n):
         if ANTENNA_RUN.get(n) == base:
             keys['PCSurpriseSeconds'] = round(lv.action('neighbor', 'discover3'), 3)
             keys['PCReactLead'] = 3
-            keys['PCUseSecondsTricked'] = round(keys.get('PCUseSecondsTricked', 0.0) + 3 / FPS, 3)
+            # (of the three ticks before the handler's two the GOTO's done
+            # and the message back are the run's own tail — runtime/
+            # pcprofile.py S1_GOTO_TAIL 'goto' — and the stand takes the
+            # third: the oracle's 101, the arrival at 1726, the fire at 1731)
+            keys['PCUseSecondsTricked'] = round(keys.get('PCUseSecondsTricked', 0.0) + 1 / FPS, 3)
             pose['PCSurpriseSeconds'] = _pose(L, [('neighbor', 'discover3')])
         run = FIXRUN.get(n, {}).get(base)
         if run is not None:
-            keys['PCGrabSeconds'] = round(_sum(lv, [run]), 3)
+            # (the case's list around the switch: its first update and the
+            # message step behind it — Level_DIY's cases 6 and 10, the valve's
+            # own visit: seven ticks. The original's run: switch_off called in
+            # 1377, ICON fuse in 1384)
+            keys['PCGrabSeconds'] = round(_sum(lv, [run]) + 2 / FPS, 3)
             keys['PCToolUseSeconds'] = 0.0
             keys['PCReturnSeconds'] = 0.0
             pose['PCGrabSeconds'] = _pose(L, [run])
@@ -937,6 +1210,10 @@ def specs(n):
         if pose:
             keys['PCPoseAfter'] = pose
         out.setdefault(name, {}).update(keys)
+    for host, obj in HOST_LEAVE.get(n, {}).items():
+        ot = L.job_ticks(obj, 'leave')
+        if ot:
+            out.setdefault(host, {})['PCLeaveTricked'] = round(max(ot - 1, 0) / FPS, 3)
     return out
 
 

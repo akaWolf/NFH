@@ -7,8 +7,12 @@ The PC side (oracle.py's trace): the neighbour's station actions (DoAction enter
 others on his objects), his icon changes, behaviour posts and SHOUTs, Woody's actions, the injected inputs —
 by level tick (12 a second). The port side (state.jsonl + clicks.json): the Rottweiler routine's item /
 state / anim transitions, the think icon, the trick count, the clicks — by seconds. Printed interleaved on
-one clock so the first divergence stands out; --all keeps the walk-step transitions too."""
+one clock so the first divergence stands out; --all keeps the walk-step transitions too. The clock is the
+game's seconds: the port's logged time is the harness's, real seconds at 83 ms a tick under the profile
+(cmp_pairs.py PORT_REAL)."""
 import json, os, sys
+
+PORT_REAL = 83 * 12 / 1000.0     # real seconds a game's second (pcprofile.TICK_MS * TICKS_PER_SECOND)
 
 def load_oracle(p):
     rows = [json.loads(l) for l in open(os.path.expanduser(p))]
@@ -43,13 +47,13 @@ def load_port(d, walks=False):
         if k != last:
             if walks or last is None or k[3] not in ('Walk_Left', 'Walk_Right', 'Walk_Up', 'Walk_Down', 'Stand_Left', 'Stand_Right', 'Stand_Up', 'Stand_Down') \
                     or k[:3] != last[:3]:
-                ev.append((s['t'], 'port', 'think=%r %s %s %s' % (k[0], k[1], k[2], k[3])))
+                ev.append((s['t'] / PORT_REAL, 'port', 'think=%r %s %s %s' % (k[0], k[1], k[2], k[3])))
             last = k
         if s['game']['tricks'] != tricks:
-            tricks = s['game']['tricks']; ev.append((s['t'], 'port', 'TRICKS %d' % tricks))
+            tricks = s['game']['tricks']; ev.append((s['t'] / PORT_REAL, 'port', 'TRICKS %d' % tricks))
     try:
         for c in json.load(open(os.path.join(d, 'clicks.json'))):
-            ev.append((c['frame'] / 60.0, 'port', 'INPUT %s %s' % (c.get('item'), c.get('type'))))
+            ev.append((c['frame'] / 60.0 / PORT_REAL, 'port', 'INPUT %s %s' % (c.get('item'), c.get('type'))))
     except OSError:
         pass
     return ev

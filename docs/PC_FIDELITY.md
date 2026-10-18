@@ -5166,6 +5166,22 @@ microwave: he appears at 295 at tick 897, stands three ticks, is stopped at
 298 on tick 900), the port's on the tick he appears; 105's first shout
 comes 0.31 s early. And Season 2's classes have had no such pass.
 
+**Tick for tick (2026-10-18).** The same runs — thirty-eight with the
+variants made since — were then read frame by frame: the port's state every
+frame beside the trace, a frame f the original's tick f / 5 + 1
+(tools/pcoracle/tick). Every ICON, every fire and every door pass of
+Woody's falls on the original's tick in all of them; the "left" list above
+is closed — the lap's tick was the comparison's clock, the sofa's redo, the
+extinguisher's messages, the nearobj behind a door and 105's shout each
+read in game.exe and carried. What it took, rule by rule, and what stays
+(the door pass's last tick, the repair walked on the spot, Woody's idle
+clip, the seconds after the time limit) is runtime/README.md "The PC
+profile's Season 1, tick for tick". Two of the variants had to be run
+again: 105's plan less a trick reaches the bowling ball's leg before the
+piano has rolled the football in, and the original took the runner's
+combine on the absent ball — the action played, the swap found nothing —
+which no click can send; the leg now waits for the ball.
+
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is
 the water turned back on after the neighbour has closed it: his lap-1
 chain closes `bas/valve_on` (61.3, case 1), vents the heater (77.3), and at

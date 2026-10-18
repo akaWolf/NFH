@@ -146,6 +146,55 @@ The radare2 text listings live in `~/nfh-bench/pcref/r2/` (nfh1_game_text.txt, n
   use ends it — 102/105/106's rushes, 106's towel, 112's skate, 114's hat)
   and FIXRUN 113's valve stations after the flood and the hot heater (the
   switch alone); 111's machines leave their give to the prime leg.
+  2026-10-18, each from a tick-for-tick replay of the original
+  (runtime/README.md "The PC profile's Season 1, tick for tick"): the
+  table's `use()` takes `tail=` (the case's own instants and the class's
+  job-less cases behind the repair or the fire, PCCaseTail — 107's ENTER of
+  the stool he sits in, 109's cases 28 and 1), `lead=` (the ticks of the
+  station's stand before the tricked list that the site's range does not
+  hold: 108's lotion behind two IsVariant tests, 109's bottle behind the
+  pig-out case), `redo_cut=` (PCRedoCut: the redo after the repair is the
+  cases after the tricked one), `empty=` (PCCaseEmptyTricked: the job-less
+  cases before the tricked arm's own list) and, with `fixwalk`, writes
+  PCFixGoto and the helper's PCReactTail; PCLeavePoint also for a LEAVE the
+  table names in its own parts; a closing instant behind a fire goes to
+  PCCaseTail on a ReuseAfterFix station too (109's bed). A FIRE5's own clip
+  named by a register is the neighbour's action of that name, with no
+  record the animation's frames + 1 (trick_branches.summarise). The dry
+  run (no `--write`) is what to read: `--write` still drops other tools'
+  keys (105 Piano's PCRedoSeconds, 109 Pig, 113 ValveMain) — the keys go
+  into the overlay by hand.
+  Later the same pass: `tool()` takes `grab=` (the list's first update and
+  the message step between the take and the GoTo — out of the stand's cut
+  where the cut holds the take), `use_lead=` (the message steps between the
+  GoTo and the sound tool's action: 110's one) and `back_tail=` (the ticks
+  behind the give: the list's closing message and a job-less case the class
+  passes — 111's case 23); PCGrabSecondsTricked where the tricked arm's
+  list has instants of its own before the take (111's vacuum, a StopMsg).
+  FIXRUN's PCGrabSeconds is the valve's whole case (the switch and the two
+  instants around it). Keys read off the site by themselves: PCFixHelperGoto
+  (a SWITCH before the fire brings the REPAIR's object in — the helper's
+  GoTo on the point, three ticks: 114's black cups) and PCFixLeave (the
+  REPAIR inside the object he entered, no LEAVE before it — the helper's
+  GoTo leaves it first: 102's sawed sofa). trick_branches' `GOTO2` is the
+  occupied object's LEAVE before a fire: the table names it in `before`
+  (105's score, 113's ladder). Tables: REDO_GOTO (PCRedoGoto: 102's sofa,
+  109's pig), REDO_AFTER_URGENT (PCRedoAfterUrgent: the sofa after the
+  antenna's run, 105's piano), HOST_LEAVE (PCLeaveTricked on the station
+  another item's trick fires at: 113's drill on the ladder). 112's skates
+  get PCComeBackPoint and PCBreathPoint — level.xml's own positions of
+  fro/outside and anc/inside, which `lap_model.Level.obj_pos` reads — and
+  PCReactLead 5.
+  lap_model: a case that makes its list before its test and then pushes
+  the plain arm's action through the DoAction wrapper never pushes that
+  list (`NOLIST` from routine_order.py before a wrapper's ACTION): no tick
+  for its first update (113's heater, 55 for 56).
+  pc_woody: a container's `use` is the open, the take and the step's own
+  update that puts the content into his inventory (`PICK`, game.exe
+  0x47ee40's state 2); a combination that opens a container goes on with
+  that container's `use` — also where the remaster unlocks the container
+  by a rule of its own and no field names the item (`UNLOCKS`: 108's first
+  aid and the key).
   PCLeaveTricked (2026-10-11): a station with a PCIconLead (the leave the
   next case's walk job plays) whose tricked branch plays no LEAVE and has no
   redo — the leave after the tricked visit's reaction (103's mailbox, 106's
@@ -196,7 +245,7 @@ The radare2 text listings live in `~/nfh-bench/pcref/r2/` (nfh1_game_text.txt, n
 - `pc_catch_s2.py [--write]` — the Season 2 catch into the overlays: checks generic/trigger.xml's room triggers (the neighbour's and the Mother's `fight` on Woody, `position="room" type="always"`), each catcher station's PC object (the one the level script enters: its neighbor_hideout flag and `enter` action in objects.xml) and that every mask-4 call of GameLogic's flag setter outside the enter and leave steps is placed (and the one flag element of mask 4, 210's chair after the `wakeup`: fcn.1000fac4 at 0x1001902c); writes `PCHideout` per station and role — the span of the PC's flag 4 (the whole use, less the clips from a level step's clear on, back from a `set` clip, or kept `until` a later station's end), in place like the walk's keys (2026-09-24).
 - `bubble_changes.py E02 [from] [length]` — the Season 1 neighbour's bubble icon changes in Badinfos' run, frame by frame at 30 fps (a 70x22 crop above the animated face): the stations' icon spans to a frame (2026-09-30).
 - `lap_model.py` — the Season 1 lap by code and data: `LAPS=1 routine_order.py`'s ICON / GOTO / ENTER / LEAVE / ACTION tokens of each level class, walked at the neighbour's `<speed>` records between the objects' hotspots through the doors (standing points, `enter`/`leave` ticks), the actions at their `time` or frames; against the PC video's natural laps (docs/PC_LAPS.md). The door sum (the near `enter` plus the far `leave`) is the engine's: game.exe composes the pair as one step list (fcn.00478030) and the 110 video measures a back door at ~3 s. `-v` lists the legs; `LAP_TOKENS=<file>` caches the walker's output. `CASE_ROUNDS` (2026-09-30): a case the class runs again until a counter of its own passes its bound plays its ACTION once a round — 101's and 102's sofa, five sits (the counter at +0x14 up to 4; the pickers fcn.004707e0 and fcn.0046f4c0 choose sit, sit_remo, sit_beer by it). Since 2026-10-11 the actor's animation by name rides the lap (`LAP_ANIM=0` the old way): `ms` at the start, each action's next, a door's far `leave`'s, a mover's arrival in its facing's ms (`arrival_anim`), and a mover's first move takes its `start` px from ms1 (right) / ms3 (left) alone (`walk_ticks`' `anim`, game.exe 0x47ccce / 0x47cd88); a walk leg's text carries the animation it starts from (`WalkText.anim`).
-- `pc_woody.py [--show]` — Woody's trick actions into the overlays (PCWoodySeconds by the inventory type he holds, or `use`): the PC object's action named after the item at the ACTION step's ticks, the containers' `take`, the hideouts' `enter` and `leave`, the floor's `laydown`; since 2026-10-11 a compound trick's second item (114's cork: bas/gun's `cork`) and the remaster's DirectUse whistle (114's DeskDrawer: the PC combination of the item alone names the actor, `dog` <- dogwhistle, and Woody's action of it named after the item is the step — PCWoodySeconds by IT_Dogwhistle, PCWhistlePet the Alerter of the record's behavioractor).
+- `pc_woody.py [--show]` — Woody's trick actions into the overlays (PCWoodySeconds by the inventory type he holds, or `use`): the PC object's action named after the item at the ACTION step's ticks, the containers' `take`, the hideouts' `enter` and `leave`, the floor's `laydown`; since 2026-10-11 a compound trick's second item (114's cork: bas/gun's `cork`) and the remaster's DirectUse whistle (114's DeskDrawer: the PC combination of the item alone names the actor, `dog` <- dogwhistle, and Woody's action of it named after the item is the step — PCWoodySeconds by IT_Dogwhistle, PCWhistlePet the Alerter of the record's behavioractor). Since 2026-10-18: PCWoodyNext beside it, his animation once each action is done — the record's actornextanim (`smile` after a trick, the object's own ms0 / ms3 / ms1 after a take, `inv` in a hideout and ms2 out of it; `--next` prints them): a Season 1 mover's first move is `start` px longer from ms1 or ms3 alone, so where he stands after his action decides the walk's ticks (runtime `Pawn.pc1_anim`). A container is its `open` (an ACTION step of two ticks at time 0) and its `take`, `use`; with nothing left in it the `open` and his `surprise`, `empty`. The pairing goes beyond the trick table now (`pc_walks_s1.woody_targets`): a combination that is no trick of the neighbour's by the inventory the mobile item takes and its room (108's poison in the can), the object of the item's own name as the oracle's runner addresses it (`tools/pcoracle/pcmap_s1.ALIASES`), WOODY_OBJECTS for the four no rule pairs; contents are compared through `canon.norm` (`superglue`, `toiletpaper`, `soil`). The script writes its own two keys in place and nothing else.
 - `pc_durations.py [--show]` — the Season 1 station stays: each PC station of `lap_model.py`'s lap paired with the mobile routine item that visits it (PAIRS), into the overlays as PCUseSeconds per visit, written in place beside the trick step's keys pc_reactions.py merges into the same entries (and PCCaseGoto per visit: whether the visit opens its PC case with the case's own GOTO — the first visit of a case that walks; a split case's later visits and another item's share of it go on). Since 2026-09-30 also PCIconLead: the seconds of the leave the next case's walk plays at the station's end (lap_model.WalkLeave), after that case's icon. Since 2026-10-11 PCNextAnim: per visit (a station's last), the animation the walk after its stay starts from (the next walk leg's `WalkText.anim`); PCWhenTricked's arm carries its own (PCNextAnim, PCPoseAfter); WHEN_TRICKED's entries name their instant tick, the arm's actions, the fire's part and PCOnce (105's window after the bowling ball's kick: the gait's message back, throw_bowling and the window's shout, the next visit only). A pair may split one station by its actions over consecutive mobile visits (111's machines: the prime, use and unprime legs are give, wash, get_clothes and give, dry, take). Left to the mobile: 106's bath, 104's shaving chain. Since 2026-10-11 also PCNoIcon per visit: a split case's later visits, another item's share of it, set no ICON of their own (a shout's icon before them stays: 113's ladder drill, 114's medal box, 111's wash and dry legs).
 - `routine_order.py` `LAPS=1` — prints each level's lap as tokens (`LAP <level> <n>: ICON x | GOTO obj | ACTION act + obj …`), the helpers of the class (the sofa's sit picker) descended into, the compound GoTo/DoAction helpers labelled (fcn.00479f10 GoTo+enter, fcn.0044ac80 GoTo with leave, fcn.00473e20/ea0 enter/leave, fcn.00479c70 DoAction+wait).
 

@@ -107,7 +107,9 @@ def pc_level(n):
     return out
 
 
-ALIAS = {'toiletpaper': 'wcpaper', 'superglue': 'glue', 'hairrestorer': 'hairrestorer'}
+ALIAS = {'toiletpaper': 'wcpaper', 'superglue': 'glue', 'hairrestorer': 'hairrestorer',
+         # (108's bag of soil: the inventar `soil`, its images i_soil_only_*)
+         'soil_only': 'soil'}
 
 
 def norm(t):
