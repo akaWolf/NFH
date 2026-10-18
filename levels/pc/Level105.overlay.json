@@ -916,6 +916,26 @@
    "set": {
     "PCThenLook": "Toilet"
    }
+  },
+  {
+   "object": "Piano",
+   "component": "TrickItem",
+   "set": {
+    "PCRedoSeconds": 8.583,
+    "PCWhenTricked": {
+     "Football": {
+      "PCUseSeconds": 7.0,
+      "PCRedoSeconds": 6.833
+     }
+    },
+    "PCWhenFired": {
+     "Football": {
+      "PCUseSeconds": 6.417,
+      "PCRedoSeconds": 6.25
+     }
+    }
+   },
+   "source": "Level_Piano's piano cases (game.exe): case 4 reads the class byte +0x18 (0x46da58) — set in the bowling ball's kick branch (0x46e203), never cleared — and plays lir/score's play_piano_noangry with it (0x46db12), play_piano_normally without; case 5 looks kit/football up (0x46deec, fcn.00445040) and plays look_angry (21 ticks) only while it is there. So: the football live — the visit 105 ticks, the play again after the score's repair 103 (the oracle's run nocatch3: 63.08-71.67); the bowling ball laid in its place — no look, 21 ticks less; the ball kicked — noangry, the visit 77 ticks (226.58-233.0) and the play again after the toilet rush 75. PCRedoSeconds had been the noangry 6.25 for every play again"
   }
  ]
 }

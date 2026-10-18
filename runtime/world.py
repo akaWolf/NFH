@@ -159,6 +159,16 @@ def pc_branch_of(items, it):
     the class plays once after the other's trick (PCOnce: 105's window
     after the bowling ball's kick, the cases 10 and 11) is spent by the
     visit that played it (Item.pc_branch_done)"""
+    # the arm once that item's trick has FIRED on him (Item.pc_when_fired:
+    # 105's piano after the bowling ball's kick — Level_Piano sets its byte
+    # +0x18 in the kick's branch, 0x46e203, and the piano's case 4 reads it,
+    # 0x46da58: play_piano_noangry from then on), ahead of the arm of a trick
+    # merely laid (the ball in the football's place: no look, case 5's lookup)
+    for name, keys in (getattr(it, 'pc_when_fired', None) or {}).items():
+        o = next((x for x in items.values() if x.name == name), None) \
+            if items is not None else None
+        if o is not None and (o.got_tricked or o.already_tricked):
+            return name, keys
     for name, keys in (getattr(it, 'pc_when_tricked', None) or {}).items():
         if keys.get('PCOnce') and name in it.pc_branch_done:
             continue
@@ -6461,7 +6471,9 @@ class Routine:
             # (PCRedoSeconds); the visit's slot passes as the redo's would
             self._pc_visit_seconds(it)
             self._pc_redo_pose = (it.pc_pose_after or {}).get('PCRedoSeconds')
-            return float(it.pc_redo_secs)
+            # (the redo is the case's play again — its arm by the class's
+            # state, pc_branch: 105's piano with or without its angry look)
+            return float(pc_branch_key(self.level.items, it, 'PCRedoSeconds', it.pc_redo_secs))
         if self.role != 'Rottweiler':
             # another actor's stand at the PC data's `time` (PCUseSecondsRole)
             vals = (getattr(it, 'pc_use_secs_role', None) or {}).get(self.role)
@@ -6546,6 +6558,13 @@ class Routine:
         if not getattr(it, 'pc_use_secs', None):
             return 0.0
         v = it.pc_use_secs[pc_visit_ix(it, len(it.pc_use_secs))]
+        fired = getattr(it, 'pc_use_secs_fired', None)
+        if fired and (it.got_tricked or it.already_tricked):
+            # the visit's other arm once the item's trick has fired
+            # (PCUseSecondsFired: 113's fuse box found with the fuse in)
+            fv = fired[pc_visit_ix(it, len(fired))]
+            if fv is not None:
+                v = fv
         it.pc_use_visit += 1
         return float(v)
 

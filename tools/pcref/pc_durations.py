@@ -130,6 +130,15 @@ SEARCHES = {111: ['DirtyCarpet']}
 # case 13, 0x46a109) — the SearchItem's tricked (emptied) visit,
 # PCUseSecondsTricked
 EMPTIES = {109: ['PigKeys']}
+# a visit's other arm once the item's trick has fired: {level: {mobile item:
+# [per visit: None (the visit's own) or (object, action, extra ticks)]}} —
+# 113's second fuse-box visit: Level_DIY's case 17 asks
+# isObjectPresent(anc/fuse) (fcn.00479ff0 at 0x453795) and plays the
+# neighbour's `surprise` (0x4537cb) with the fuse Woody put back still in,
+# where it would put his own back (anc/no_fuse put_fuse, 0x45381b); the list's
+# own first update is the extra tick (the oracle's run v3: the surprise's
+# call 350.58, the next case's icon 352.75 — 26 ticks)
+FIRED = {113: {'FuseBox': [None, ('neighbor', 'surprise', 1)]}}
 
 
 def bubbles(n):
@@ -466,6 +475,17 @@ def main(argv):
             else:
                 ov['patches'].append({'object': item, 'component': item_kind(n, item),
                                       'set': {'PCUseSecondsTricked': v}, 'source': src})
+        for item, arms in FIRED.get(n, {}).items():
+            vals = []
+            for arm in arms:
+                if arm is None:
+                    vals.append(None); continue
+                t = lap_model.Level(n).job_ticks(arm[0], arm[1]) + arm[2]
+                vals.append(round(t / lap_model.TICK, 3))
+            e = next((e for e in ov['patches'] if e.get('object') == item
+                      and 'PCUseSeconds' in (e.get('set') or {})), None)
+            if e is not None:
+                e['set']['PCUseSecondsFired'] = vals
         for item, obj in LEAVES.get(n, ()):
             t = lap_model.Level(n).job_ticks(obj, 'leave')
             if t is None:

@@ -4956,7 +4956,7 @@ end of the level, the drift the first and the last pair's offset:
 | 102 | 10/10 | 14 / 4 | -> -1.28 | none |
 | 103 | 19/19, WON 186 | 15 / 0 | -> -1.16 | none |
 | 104 | 19/19, WON 236 (rerun) | 18 / 0 | -> -1.00 | none (the first run's egg was cut 1.2 s in, before the auto ticks) |
-| 105 | 14/16 | 18 / 2 | -> +0.16 | football -2.7 / +2.2 (the piano after the rush, PCRedoAfterUrgent — read above) |
+| 105 | 14/16 | 23 / 2 | -> -2.16 | none since 2026-10-18 (football -2.4 / +2.2 before: the piano's three arms, below) |
 | 106 | 39/39 (rerun) | 27 / 0 | -> -0.85 | none — the old candy +5.2 was the trace's own (its full bottle never taken, its egg cut); every bubble of its four laps pairs within 0.9 s now (cmp_pairs' level aliases: milk_bottle = pudding, bath = badewanne, photo_album = book, towel = handtuch) |
 | 107 | 18/19 (rerun) | 33 / 1 | -> +1.87 | none (the dove's scissors leg still times out: the runner combines on the `aux` actor) |
 | 108 | 31/31, WON 270 | 8 / 5 | -> -1.24 | none — the honey's bees on both sides now (the old +12 was the cut action) |
@@ -4964,17 +4964,57 @@ end of the level, the drift the first and the last pair's offset:
 | 110 | 21/21, WON 200 | 16 / 0 | -> +0.09 | none |
 | 111 | 16/16 | 18 / 2 | -> -0.64 | none |
 | 112 | 12/14 | 14 / 7 | -> -0.70 | none (the skates' floor drop declined, the Zone01 marbles without a PC object) |
-| 113 | 20/22 (the v3 plan, 400 s) | 25 / 0 | -> -9.05 | shout -4.5 at 309 (the fuse's shock scene: the PC's ladder icon 284.0 to its shout 309.4 is 25.4 s, the port's 20.9). The plan is re-laid: `use! ValveMain` from Woody's basement trip right after `whenzone Zone03 (68)` — the water back on after his lap-1 close (61.3) — and the early double click dropped; the PC floods the basin (98.8), pays (104.3), fixes the valve (114.8), then the chair (180.6 / 185.5), the manipulated grinder (207.2 / 214.3), the hot heater (240.6 / 244.1), the heat valve (255.7), the cut ladder (314.4 / 323.2) — six of the plan's eight on the original within 400 s, the trap and the marbles being the runner's (`unplaced bas/outlet`, the floor drop); the port runs it at 100 |
+| 113 | 20/22 (the v3 plan, 400 s) | 25 / 0 | -> -1.91 | none since 2026-10-18 (-9.05 with a shout step of -4.5 at 309 before: the cut ladder's own `enter`, the fuse box found with the fuse in, the heat valve's hotspot — below). The plan is re-laid: `use! ValveMain` from Woody's basement trip right after `whenzone Zone03 (68)` — the water back on after his lap-1 close (61.3) — and the early double click dropped; the PC floods the basin (98.8), pays (104.3), fixes the valve (114.8), then the chair (180.6 / 185.5), the manipulated grinder (207.2 / 214.3), the hot heater (240.6 / 244.1), the heat valve (255.7), the cut ladder (314.4 / 323.2) — six of the plan's eight on the original within 400 s, the trap and the marbles being the runner's (`unplaced bas/outlet`, the floor drop); the port runs it at 100 |
 | 114 | 21/21 (rerun) | 23 / 0 | -> -1.07 | none (the first run's park gate lost 120 s at 57 on the gate's walking clause, off under NOCATCH since) |
 
-Twelve of the fourteen pair with no step of 2 s over their runs (104, 106,
-107, 109 and 114 after their reruns and the port's two 109 rules); the two
-named are 105 (read) and 113 (its plan re-laid round the flood, all its coins on the original — one step
-of 4.5 s left at the fuse's shock). The pets'
+All fourteen pair with no step of 2 s over their runs (104, 106, 107, 109
+and 114 after their reruns and the port's two 109 rules; 105 and 113 since
+2026-10-18, their cases read below — 113's plan re-laid round the flood,
+all its coins on the original). The pets'
 would-be catches after the stub: 108's parrot at 26.4 s, 109's chili at
 191.5 and 194.1, none elsewhere; the rooms test's 0-8 a level as before.
 109's game stops ticking at the teeth + tabasco combine right after his
 bed_sleep (227 s, three runs) — the plan's last coin is not in the trace.
+
+**113's ladder and 105's piano (2026-10-18).** The two levels the rerun
+left with a step, each read in its class and its trace.
+113: (i) the cut ladder. The case enters the station's variant in the scene
+— the object its variant test picked, a slot the extraction had named by
+the normal twin — and `wor/ladder_cut`'s own `enter` is the fall, 67 frames
+where the ladder's is 17 (objects.xml / anims.xml; the oracle's v3 run:
+wor/ladder_cut enter 303.25, the case's next call 67 ticks on, then the
+fire, shout0, the repair and the climb again). The port stood 1.67 s
+before the fire where the original stands 5.83 (trick_branches.summarise:
+an ENTER before the fire is the tricked variant's where it has one —
+the only site of the season where the two differ; 101's and 102's sofas
+have equal clips): PCUseSecondsTricked 5.833, his pose after it ms0.
+(ii) The second fuse-box visit after the shock: case 17 asks
+isObjectPresent(anc/fuse) (0x453795) and, the fuse Woody put back still
+in, plays the neighbour's `surprise` (0x4537cb, 26 ticks with the list's
+start) where it would put his own back (put_fuse, 7 ticks) — PCUseSecondsFired
+[none, 2.167] on the FuseBox (Item.pc_use_secs_fired: a visit's stay once
+the item's trick has fired; pc_durations.FIRED). (iii) The walk to the
+basin after the heat valve's run leaves from the valve's hotspot, 30 px
+above the floor line (475 / 390, ten ticks down first): the ValveHot had
+no PC point (pc_walks_s1.REACTION_TARGETS). The replay of the original's
+v3 run pairs 25 bubbles -0.03 -> -1.91 s over 391 s, the largest step the
+ladder's shout, -0.35 (before: -9.05 and -4.5).
+105: the piano's play has three arms, not one. Case 4 reads the class byte
++0x18 (0x46da58) — set in the bowling ball's kick branch (0x46e203) and
+never cleared — and plays `play_piano_noangry` with it, `play_piano_normally`
+without; case 5 looks kit/football up (0x46deec, fcn.00445040 on what it
+finds) and plays `look_angry` (21 ticks) only while the football is there.
+So the visit is 105 ticks with the football live (and the play again after
+the score's repair 103: the trace's 63.08-71.67), 21 less with the bowling
+ball laid in its place, and 77 once the ball has been kicked (226.58-233.0;
+the play again after the toilet rush 75). The port had one PCRedoSeconds,
+the noangry 6.25, for every play again — 2.3 s short after the score's
+repair — and the full 8.75 for the visits after the kick, 2.2 s long:
+PCRedoSeconds 8.583 with the arms PCWhenTricked {Football} (the ball laid)
+and PCWhenFired {Football} (the ball kicked; Item.pc_when_fired, checked
+first in world.pc_branch_of, and the redo's seconds read through the arm).
+The replay pairs 23 bubbles -0.03 -> -2.16 s over 287 s with no step over
+0.55 s (the football's steps -2.4 / +2.2 before).
 
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is
 the water turned back on after the neighbour has closed it: his lap-1

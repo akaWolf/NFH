@@ -190,7 +190,13 @@ REACTION_TARGETS = {111: {'Vacuum': 'lir/vacuum', 'DirtyCarpet': 'lir/dirtycarpe
                     # (0x46ed0b, fcn.00479da0) — down to the floor line,
                     # along it, up to the hotspot (E05: 33 ticks from the
                     # picture's 435/390 to 500/380)
-                    105: {'Phone': 'anc/phoneringing'}}
+                    105: {'Phone': 'anc/phoneringing'},
+                    # 113's hot heater: case 9's run to the heat valve
+                    # (GOTO bas/heatvalve_on, 0x452533) for its switch_off —
+                    # the walk to the basin after it leaves from the valve's
+                    # hotspot, 30 px above the floor line (the oracle's run
+                    # v3: 475/390 at 255.67, down to 420 in 10 ticks)
+                    113: {'ValveHot': 'bas/heatvalve_off'}}
 # the object a fixing tool's case walks it to before its use there (the
 # mobile's RoutineActionUseFixingItem walk): {level: {tool item: PC object}}
 # — 110's extinguisher: case 9's take, then its GOTO to bal/barbecue_burn
@@ -467,8 +473,11 @@ def write(n, rooms, doors, points, own, vias):
                               'source': src if dk not in own else
                               src[:-1] + "; the door's own `enter`/`leave` records where they differ "
                               "from its type's, pcprofile.DOOR_TICKS)"})
+    pets = pet_targets(n)
     for item, v in sorted(points.items()):
-        kind = pc_durations.item_kind(n, item) or item_kind_hide(n, item) or 'TrickItem'
+        # (a pet's point goes on its Alerter: the alarm's GoTo)
+        kind = pc_durations.item_kind(n, item) or item_kind_hide(n, item) \
+            or ('Alerter' if item in pets else 'TrickItem')
         v = dict(v)
         tool = v.pop('tool', None)
         st = {'PCWalkPoint': v} if v else {}
@@ -477,7 +486,9 @@ def write(n, rooms, doors, points, own, vias):
         if item in vias:
             st['PCWalkVia'] = vias[item]
         ov['patches'].append({'object': item, 'component': kind, 'set': st,
-                              'source': src})
+                              'source': src if kind != 'Alerter' else
+                              src + ": the alarm's GoTo to the pet (fcn.0047a690: fcn.0044ac80 at "
+                              "0x47a82f), its level.xml place and `neighbor` hotspot"})
     ns = neighbour_start(n)
     if ns is not None:
         ov['patches'].append({'object': 'Rottweiler', 'component': 'Rottweiler', 'set': {'PCStart': ns},

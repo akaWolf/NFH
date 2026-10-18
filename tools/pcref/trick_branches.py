@@ -933,7 +933,19 @@ def summarise(row, lv):
                 # on again after the pins' repair — no LEAVE since)
                 v, label = 1 / FPS, '%s.enter (occupied)' % s['obj']
             else:
-                v, label = seconds(lv, s['obj'], act, prefer)
+                obj = s['obj']
+                if act == 'enter' and not seen_fire and isinstance(obj, str) and obj != row['name'] \
+                        and obj.split('/')[-1].split('_')[0] == row['name'].split('/')[-1].split('_')[0] \
+                        and lv.action(row['name'], 'enter') is not None:
+                    # the case enters the station's variant in the scene (the
+                    # object its variant test picked, held in a slot the
+                    # extraction names by the normal twin): with the trick
+                    # placed that is the tricked object and its own `enter` —
+                    # 113's cut ladder, 67 frames where the ladder's are 17
+                    # (the oracle's run v3: wor/ladder_cut enter at 303.25,
+                    # the case's next call 67 ticks on)
+                    obj = row['name']
+                v, label = seconds(lv, obj, act, prefer)
                 if v is None:
                     unknown.append(label); v = 0.0
             occupied = s['obj'] if act == 'enter' else None
