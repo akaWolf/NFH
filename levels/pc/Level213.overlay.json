@@ -14,23 +14,20 @@
    "set": {
     "PCLaugh": 3,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout",
      2
     ],
     "PCUseSecondsTricked": 9.5,
     "PCShout": 3,
     "PCFixSeconds": 0,
-    "PCShoutTail": 0.08,
-    "PCCreditAt": 6.08,
+    "PCShoutTail": 0.083333,
+    "PCCreditAt": 6.166667,
     "PCJingleAt": [
-     6.08
+     6.166667
     ],
     "PCUseSeconds": 3.75,
-    "PCIcon": "limberwall",
-    "PCDepartTicks": {
-     "Rottweiler": 1
-    }
+    "PCIcon": "limberwall"
    }
   },
   {
@@ -41,29 +38,26 @@
     "AngerAmount": 15,
     "PCExtraCoin": 20,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout",
      2
     ],
-    "PCUseSecondsTricked": 8.58,
     "PCShout": 1,
     "PCFixSeconds": 0,
-    "PCShoutTail": 0.08,
-    "PCCreditAt": 5.17,
+    "PCShoutTail": 0.083333,
+    "PCCreditAt": 5.25,
     "PCJingleAt": [
-     5.17
-    ],
-    "PCUseSecondsCompound": 8.42,
-    "PCCreditAtCompound": 4.92,
-    "PCJingleAtCompound": [
-     4.92,
      5.25
     ],
-    "PCExtraPaysAt": 5.25,
+    "PCUseSecondsCompound": 8.416667,
+    "PCCreditAtCompound": 5.0,
+    "PCJingleAtCompound": [
+     5.0,
+     5.333333
+    ],
+    "PCExtraPaysAt": 5.333333,
     "PCUseSeconds": 8.5,
-    "PCDepartTicks": {
-     "Rottweiler": 1
-    }
+    "PCUseSecondsTricked": 8.58
    }
   },
   {
@@ -73,29 +67,26 @@
     "PCLaugh": 2,
     "AngerAmount": 15,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout",
      2
     ],
-    "PCUseSecondsTricked": 4.83,
+    "PCUseSecondsTricked": 4.833333,
     "PCShout": 1,
     "PCFixSeconds": 0,
-    "PCShoutTail": 0.08,
-    "PCCreditAt": 1.83,
+    "PCShoutTail": 0.083333,
+    "PCCreditAt": 1.916667,
     "PCJingleAt": [
-     1.83
+     1.916667
     ],
     "PCUseSecondsCompound": 6.25,
-    "PCCreditAtCompound": 1.83,
+    "PCCreditAtCompound": 1.916667,
     "PCJingleAtCompound": [
-     1.83,
-     2.67
+     1.916667,
+     2.75
     ],
-    "PCExtraPaysAt": 2.67,
-    "PCUseSeconds": 1.75,
-    "PCDepartTicks": {
-     "Rottweiler": 2
-    }
+    "PCExtraPaysAt": 2.75,
+    "PCUseSeconds": 1.75
    }
   },
   {
@@ -118,33 +109,29 @@
      }
     },
     "PCScene": [
-     0.17,
+     0.166667,
      "shout",
      2
     ],
-    "PCUseSecondsTricked": 11.92,
+    "PCUseSecondsTricked": 11.833333,
     "PCShout": 1,
     "PCFixSeconds": 0,
-    "PCShoutTail": 0.08,
+    "PCShoutTail": 0.083333,
     "PCHitSeconds": {
-     "Olga": 3.58
+     "Olga": 3.583333
     },
     "PCHitAfter": {
-     "Olga": 5.67
+     "Olga": 5.666667
     },
-    "PCCreditAt": 4.08,
+    "PCCreditAt": 4.083333,
     "PCJingleAt": [
-     4.08
+     4.083333
     ],
-    "PCUseSeconds": 12.83,
+    "PCUseSeconds": 12.833333,
     "PCHurtIcon": {
      "wait": "olgafight",
      "shout": "olgafight",
      "fix": null
-    },
-    "PCDepartTicks": {
-     "Rottweiler": 2,
-     "Olga": 2
     }
    }
   },
@@ -162,22 +149,19 @@
     "PCMinigameLift": -79,
     "PCMinigameFailedTicks": 10,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout",
      2
     ],
-    "PCUseSecondsTricked": 6.92,
+    "PCUseSecondsTricked": 6.916667,
     "PCShout": 1,
     "PCFixSeconds": 0,
-    "PCShoutTail": 0.08,
-    "PCCreditAt": 1.08,
+    "PCShoutTail": 0.083333,
+    "PCCreditAt": 1.166667,
     "PCJingleAt": [
-     1.08
+     1.166667
     ],
-    "PCUseSeconds": 7.08,
-    "PCDepartTicks": {
-     "Rottweiler": 1
-    }
+    "PCUseSeconds": 7.083333
    }
   },
   {
@@ -185,17 +169,17 @@
    "component": "TrickItem",
    "set": {
     "PCLaugh": 3,
-    "PCBehaviourAt": 0.08,
+    "PCBehaviourAt": 0.083333,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout",
      2
     ],
-    "PCUseSecondsTricked": 2.67,
+    "PCUseSecondsTricked": 2.583333,
     "PCShout": -1,
     "PCFixSeconds": 0,
     "PCHitSeconds": {
-     "Olga": 3.58
+     "Olga": 3.583333
     },
     "PCCreditAt": 2.5,
     "PCJingleAt": [
@@ -203,7 +187,7 @@
     ],
     "PCUseSeconds": [
      1.0,
-     0.08
+     0.083333
     ],
     "PCHurtIcon": {
      "wait": "olgafight",
@@ -218,21 +202,19 @@
    "set": {
     "PCLaugh": 3,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout",
      2
     ],
     "PCUseSecondsTricked": 15.0,
     "PCShout": 1,
-    "PCFixSeconds": 1.67,
-    "PCCreditAt": 6.08,
+    "PCCreditAt": 6.166667,
     "PCJingleAt": [
-     6.08
+     6.166667
     ],
-    "PCUseSeconds": 9.67,
-    "PCDepartTicks": {
-     "Rottweiler": 0
-    }
+    "PCFixIconAt": 0.083333,
+    "PCUseSeconds": 9.583333,
+    "PCFixSeconds": 1.67
    }
   },
   {
@@ -1035,9 +1017,6 @@
     },
     "PCIconRole": {
      "Mother": "water"
-    },
-    "PCDepartTicks": {
-     "Mother": 1
     }
    }
   },
@@ -1416,9 +1395,6 @@
     },
     "PCUseSecondsRole": {
      "Mother": 17.0
-    },
-    "PCDepartTicks": {
-     "Mother": 1
     }
    }
   },
@@ -1494,10 +1470,7 @@
       "BullRide": 7.0
      }
     },
-    "PCBehaviourAtEnd": 0.08,
-    "PCDepartTicks": {
-     "Olga": 3
-    }
+    "PCBehaviourAtEnd": 0.083333
    }
   },
   {
@@ -1604,9 +1577,6 @@
       "at": "start",
       "then": 0.0
      }
-    },
-    "PCDepartTicks": {
-     "Olga": 1
     }
    }
   },
@@ -2271,8 +2241,7 @@
     "PCStart": {
      "zone": "Zone04",
      "x": 141,
-     "px": -22,
-     "depart": 0
+     "px": -22
     }
    }
   },
@@ -2283,8 +2252,7 @@
     "PCStart": {
      "zone": "Zone05",
      "x": 1286,
-     "px": 6,
-     "depart": 4
+     "px": 6
     }
    }
   },

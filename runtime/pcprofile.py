@@ -663,6 +663,16 @@ WALK_PX_PER_TICK = {
     'Woody': (17, 6, 6),           # woody mg1 17 / mg0 6, stair1 17 / stair0 6
     'Woody_sneak': (5, 2, 2),      # sn1 5 / sn0 2 (no stair record: the room's)
 }
+# Season 2: the `start` px of the gait records facing right / left (generic objects.xml
+# mg1 / mg3, the Mother's and Olga's the same; woody mg1 / mg3 8, sn1 / sn3 2) — a
+# movement's first horizontal step from the stand facing its way is that much longer
+S2_START_PX = {
+    'Rottweiler': (8, 10),
+    'Mother': (8, 10),
+    'Olga': (8, 10),
+    'Woody': (8, 8),
+    'Woody_sneak': (2, 2),
+}
 # The neighbour's gaits, Season 1: the actor's +0x38 indexes the facing tables 0x51b5f0 /
 # 0x51b648 (0 mg, 1 sn, 2 mr, 3 mrwc, 4 mgbowling1 in both, 5 skate1 in both, 6 piewalk) and
 # fcn.0047c7f0 moves him by that record. The level class sets it before a GoTo and back to 0
@@ -805,7 +815,17 @@ def s2_pass_ticks(role, gait, p, sneaking=False):
         nb = p.get('nb', 0)
         t += run(nb, v) + run(p['in'] - nb, v) + jt[0]
     if 'out' in p:
-        t += run(p.get('ox', 0), h) + run(p['out'], v) + jt[2]
+        ox = p.get('ox', 0)
+        tx = run(ox, h)
+        if ox and p.get('oxs'):
+            # the run along x leaves the stand the straight movement that
+            # way ended in (ms1 / ms3): its first step is the gait record's
+            # `start` px longer (GameLogic 0x10009332; generic objects.xml:
+            # mg1 8 + 8, mg3 8 + 10) — 209's bazaar door on the original:
+            # the pass to 385, then 370 in one tick, the 15 px of `ox`
+            st = S2_START_PX.get('Woody_sneak' if (role == 'Woody' and sneaking) else role, (0, 0))[0 if ox > 0 else 1]
+            tx = 1 + run(max(abs(ox) - h - st, 0), h)
+        t += tx + run(p['out'], v) + jt[2]
     if 'enter' in p:
         return t + p['enter'] + p['leave'] + jt[1]
     if 'dx' in p or 'dy' in p:

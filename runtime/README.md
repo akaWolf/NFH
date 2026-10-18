@@ -308,17 +308,16 @@ there is the release machinery — `PawnToAbortMutexOnFinish`,
 hardcoding in `ActionManager`, which is what lets Olga and Mother out of their
 waiting poses.
 
-- **PCDepartTicks / PCStart `depart` (Season 2, 2026-10-02).** The ticks an
-  actor stands after a station's last animation before its next walk's
-  first move, and from the level's first tick to its first move: the
-  level script's next step runs the tick the action ends or the one after
-  (a hand-over), the GoTo's mover (fcn.10009177 / fcn.10009215) makes its
-  first move two ticks after the call. Measured on the original by the
-  oracle (tools/pcoracle/pc_depart_ticks.py from the idle traces): 202's
-  neighbour the mat 4, the rail 2, the sea 1, Olga's mat and sub 3, the
-  start 4 / 3; stood out as a prehold before the run down to the floor
-  (Pawn._pc_departure_step, _PCStartPoint). Before it the port's neighbour
-  ran a second a lap early on 202 (0.27 s a walk).
+- **PCDepartTicks / PCStart `depart` (Season 2) are withdrawn (2026-10-18).**
+  The ticks an actor stood after a station's last animation before its
+  walk — measured on the idle traces (202's mat 4, rail 2, sea 1, Olga's 3,
+  the start 4 / 3) and stood out before the run down to the floor — were
+  the stays' own last ticks counted a second time. The originals' runs
+  frame for frame have no stand between a station and its walk: a step
+  sets its icon and calls its GoTo in one tick, the mover's first move is
+  the next (the neighbour's and the Mother's first ICON in tick 2, their
+  first move in tick 3 on all thirteen levels; Olga's GoTo in tick 1 on
+  five: PCStart `tick`). See "The PC profile's Season 2, tick for tick".
 
 ## Verified in this pass (each read from the source)
 
@@ -3139,6 +3138,114 @@ What stays, each with its number:
   the action plays, the swap finds nothing, the trick is spent) — has no
   counterpart: the port's item is not there to click;
 - Season 2's classes have had no pass of this kind.
+
+## The PC profile's Season 2, tick for tick (2026-10-18, in progress)
+
+The Season 1 method on the Season 2 originals: the thirteen levels' arm
+runs (`~/nfh-bench/wine/logs/oracle_<folder>_armm1.jsonl`, 201 has none —
+its tutorial waits for its own boxes) against the port's frame-level
+replays, a port frame f the original's tick f / 5 + 1
+(`tools/pcoracle/tick/visits.py`: every icon change of the neighbour, his
+arrivals and the trick records' credits on one clock; `legs.py` the same by
+station; `flows.py` each tricked flow in the overlay's terms). What it
+compares is the script's clock — the icons, the credits, the SHOUT, the
+arrivals and the first moves. The places along a walk are not compared:
+the mobile scene's geometry is not the PC's, a walk's pieces carry the
+PC's ticks over the mobile's path.
+
+**The queue, as the runs show it** (GameLogic.dll: the runner
+fcn.100492a8, the sequence's update 0x1000ad52, the DoActions job
+0x100020c0, the pushes fcn.10049216 / fcn.10049246) — each rule read off
+ticks of several levels and put where the port's data comes from
+(`tools/pcref/lap_model_s2.py` `_flow`, `_walk_shares`):
+
+- A step runs, sets its ICON and pushes its GoTo in one tick; the mover's
+  first move is the next tick. The walk's last move, then the GoTo's done
+  tick, in which the step runs again and pushes its sequence without a
+  first run: the first element is the tick after the arrival's. A sequence
+  pushed with a first run (fcn.10049246 with its flag: 205's rockets)
+  starts in the arrival's own tick.
+- The sequence pushes one element a tick, with a first run. An instant
+  element takes its tick. A DoAction's job sets its animations in the tick
+  it is pushed, is done the Loader's time + 2 ticks later — the tick its
+  next animations are set in — and in that tick the sequence pushes the
+  next element; with none left the script's next step runs in it. A SHOUT
+  pushes its clip's job without a first run: the Loader's time + 3 (shout2
+  28, shout2_hard 87).
+- The wrapper (fcn.1000f5c9) puts the scene's start before the list built
+  so far: the list's first element, a tick — Woody's pause flag in the tick
+  after the arrival's, the first action's animation the tick after that.
+- A trick record pays the tick after its action's start plus its `time`
+  (the credit reads the count before the tick's increment): 203's stage,
+  the crash from tick 79 with time 8, the credit in 88.
+- A bar counts from the tick after it is made and its continuation runs the
+  tick after the last (202's mat 71 -> 192 for 120, 208's platform 66 ->
+  127 for 60); a wait element the same (205's mat: 72 from 27, the table's
+  step in 100).
+- A job put on another actor's queue runs in the same tick (his queue is
+  run after the neighbour's); the behaviour it posts as it ends is read by
+  the neighbour's latch step the tick after (204's gong: the Elvis's `use`
+  from 4067, the post in 4128, the leave step in 4129).
+- A movement's first horizontal step from the stand facing its way is the
+  gait record's `start` px longer (0x10009332; mg1 8 + 8, mg3 8 + 10): the
+  run along x after a straight door pass takes a tick less (209's bazaar
+  door: 385 -> 370 in one tick; `pcprofile.S2_START_PX`, `oxs`).
+
+**What follows in the port.** The stay lasts to the walk's first move: of
+a walking step's two own ticks one is its sequence's start, the other —
+between its ICON and the first move — ends the stay before the walk, and a
+passing step with no part of its own the same (209's shoe mat: the put 34
+ticks to the curtain's null icon, the take 36 to the coals' first move;
+205's sand lion 90 with the kid's rebuild step). The next station's icon
+is up a tick before the first move (`Routine._use`: the stay's last tick;
+a stay timed per clip stands that tick out, `_pc_step_tick`; a tricked
+flow's end the same, `step_s2`), a route's leave or an icon-setting passing
+step before it (PCIconLead). A stand's timers count whole frames after the
+frame that armed them (`_pc_arm_frame`): every offset is whole ticks. The
+level starts in frame 10 with an empty bubble until tick 2
+(`_pc_start_s2`). A floor stretch between two points of one PC x costs no
+frame (`Pawn._pc_no_move`), a station's climb lasts its ticks in frames.
+A tricked flow's repair step sets its icon when it runs, after the SHOUT's
+step's own last elements (PCFixIconAt); a step two stations share gives the
+second its own share after the first's stand (PCPair `tricked`, `credit`:
+203's toilet); a flow opened by another station's part leaves that part's
+tick to it (209's shoe take after the curtain's leave).
+
+**Where it stands** (the neighbour's icons / the trick credits off their
+tick, of those paired — `visits.py <n> armm1 --sum`):
+
+| level | icons paired | off their tick | spans off | unpaired (PC / port) | credits | off |
+|---|---|---|---|---|---|---|
+| 202 | 35 | 31 | 8 | 4 / 0 | 2 | 2 |
+| 203 | 16 | 0 | 0 | 0 / 0 | 4 | 0 |
+| 204 | 28 | 0 | 0 | 0 / 0 | 5 | 0 |
+| 205 | 25 | 24 | 16 | 0 / 0 | 3 | 3 |
+| 206 | 30 | 30 | 24 | 0 / 1 | 4 | 4 |
+| 207 | 35 | 34 | 18 | 0 / 0 | 6 | 6 |
+| 208 | 29 | 16 | 3 | 3 / 4 | 4 | 2 |
+| 209 | 34 | 0 | 0 | 0 / 0 | 6 | 0 |
+| 210 | 37 | 34 | 23 | 0 / 5 | 7 | 7 |
+| 211 | 27 | 21 | 12 | 1 / 0 | 6 | 6 |
+| 212 | 50 | 48 | 38 | 0 / 0 | 7 | 7 |
+| 213 | 30 | 26 | 19 | 1 / 3 | 8 | 8 |
+| 214 | 39 | 35 | 18 | 6 / 4 | 4 | 4 |
+
+A span is an icon to the next; one span off shifts every icon after it, so
+"off their tick" counts the shifted ones too. 203, 204 and 209 are on the
+original's ticks through the whole run — every icon, arrival, first move
+and credit; 208 but for its tricked platform's flow and the laps after the
+Mother's call.
+
+Open, with numbers: the levels above that are not at 0; the Mother's
+bubble a tick late where her stay has no PCIconLead (her icon comes with
+her walk: 212's 184 against 185); the scene of a tricked flow whose first
+part is another station's starts with the tricked item's own stand — 209's
+hot shoe, Woody paused from the take step's tick 2 on the original and 11
+ticks later here (the curtain's leave is the Taj Mahal's clip), 203's
+rice-only flush the same through the paper's stand; 202's and 206's
+replays have legs the port cannot make (`gopc!` into a PC room with no
+zone: beachleft, bottomright) and 205's a `usewith!` without its item —
+their laps after those legs are not comparable yet.
 
 ## Not implemented
 

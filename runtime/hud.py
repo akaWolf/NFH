@@ -1356,6 +1356,16 @@ class Hud:
             # (pcprofile.S1_START_TICKS) — a tick before the case's walk
             # starts the routine (Routine.pc_start_icon)
             return True, getattr(routine, 'pc_start_icon', None)
+        if pcprofile.is_pc() and not routine.started and w is not None and w.nfh2 \
+                and getattr(routine, '_pc_start_s2', False) \
+                and routine.delay_start > pcprofile.TIMER_EPS \
+                and getattr(routine, 'pc_bubble', None) is None:
+            # Season 2's: empty until the script's first step sets its icon
+            # (fcn.100422a5), in the original's second tick — a tick before
+            # the step's GoTo first moves (Routine.pc_start_icon); the icon
+            # itself is the step's, as from the walk's start (below)
+            if getattr(routine, 'pc_start_icon', None) is None:
+                return True, None
         it = routine.urgent_item or routine.item
         name = None
         pc = getattr(routine, 'pc_bubble', None)

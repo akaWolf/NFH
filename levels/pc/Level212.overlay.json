@@ -14,32 +14,29 @@
    "set": {
     "PCLaugh": 3,
     "PCScene": [
-     0.17,
+     0.083333,
      "shout"
     ],
     "PCSceneLinked": [
-     0.17,
+     0.083333,
      "shout"
     ],
-    "PCUseSecondsTricked": 10.33,
-    "PCUseSecondsLinked": 9.67,
+    "PCUseSecondsLinked": 9.583333,
     "PCShout": 0,
-    "PCFixSeconds": 2.33,
-    "PCCreditAt": 7.92,
+    "PCFixSeconds": 2.333333,
     "PCJingleAt": [
-     4.17
+     4.166667
     ],
     "PCJingleAtLinked": [
-     4.83
+     4.833333
     ],
-    "PCCreditAtLinked": 4.83,
+    "PCCreditAtLinked": 4.833333,
     "PCShoutLinked": 1,
-    "PCFixSecondsLinked": 2.33,
+    "PCFixSecondsLinked": 2.333333,
     "PCLinkedPaysAt": 5.25,
-    "PCUseSeconds": 6.83,
-    "PCDepartTicks": {
-     "Rottweiler": 0
-    }
+    "PCUseSeconds": 6.916667,
+    "PCCreditAt": 7.92,
+    "PCUseSecondsTricked": 10.33
    }
   },
   {
@@ -48,32 +45,29 @@
    "set": {
     "PCLaugh": 4,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout"
     ],
     "PCSceneLinked": [
-     0.17,
+     0.166667,
      "shout"
     ],
     "PCUseSecondsTricked": 6.5,
-    "PCUseSecondsLinked": 6.17,
+    "PCUseSecondsLinked": 6.166667,
     "PCShout": 0,
-    "PCFixSeconds": 1.83,
-    "PCCreditAt": 4.08,
+    "PCFixSeconds": 1.833333,
+    "PCCreditAt": 4.166667,
     "PCJingleAt": [
-     4.08
+     4.166667
     ],
     "PCJingleAtLinked": [
-     4.08
+     4.166667
     ],
-    "PCCreditAtLinked": 4.08,
+    "PCCreditAtLinked": 4.166667,
     "PCShoutLinked": 2,
-    "PCFixSecondsLinked": 1.83,
-    "PCLinkedPaysAt": 4.08,
-    "PCUseSeconds": 5.17,
-    "PCDepartTicks": {
-     "Rottweiler": 0
-    }
+    "PCFixSecondsLinked": 1.833333,
+    "PCLinkedPaysAt": 4.166667,
+    "PCUseSeconds": 5.166667
    }
   },
   {
@@ -82,21 +76,18 @@
    "set": {
     "PCLaugh": 3,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout"
     ],
     "PCUseSecondsTricked": 6.25,
     "PCShout": 0,
     "PCFixSeconds": 0,
-    "PCShoutTail": 0.17,
-    "PCCreditAt": 3.75,
+    "PCShoutTail": 0.166667,
+    "PCCreditAt": 3.833333,
     "PCJingleAt": [
-     3.75
+     3.833333
     ],
-    "PCUseSeconds": 7.5,
-    "PCDepartTicks": {
-     "Rottweiler": 1
-    }
+    "PCUseSeconds": 7.416667
    }
   },
   {
@@ -105,20 +96,17 @@
    "set": {
     "PCLaugh": 3,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout"
     ],
-    "PCUseSecondsTricked": 7.08,
+    "PCUseSecondsTricked": 7.083333,
     "PCShout": 1,
-    "PCFixSeconds": 1.83,
-    "PCCreditAt": 3.83,
+    "PCFixSeconds": 1.833333,
+    "PCCreditAt": 3.916667,
     "PCJingleAt": [
-     3.83
+     3.916667
     ],
-    "PCUseSeconds": 5.25,
-    "PCDepartTicks": {
-     "Rottweiler": 1
-    }
+    "PCUseSeconds": 5.25
    }
   },
   {
@@ -127,37 +115,34 @@
    "set": {
     "PCLaugh": 3,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout",
      2
     ],
     "PCSceneLinked": [
-     0.17,
+     0.166667,
      "shout",
      2
     ],
-    "PCUseSecondsTricked": 8.92,
-    "PCUseSecondsLinked": 10.92,
+    "PCUseSecondsTricked": 8.916667,
+    "PCUseSecondsLinked": 10.916667,
     "PCShout": 0,
     "PCFixSeconds": 0,
     "PCShoutTail": 0.25,
-    "PCCreditAt": 0.83,
+    "PCCreditAt": 0.916667,
     "PCJingleAt": [
-     0.83
+     0.916667
     ],
     "PCJingleAtLinked": [
-     0.83,
-     3.92
+     0.916667,
+     4.0
     ],
-    "PCCreditAtLinked": 0.83,
+    "PCCreditAtLinked": 0.916667,
     "PCShoutLinked": 2,
     "PCFixSecondsLinked": 0,
-    "PCShoutTailLinked": 0.33,
-    "PCLinkedPaysAt": 3.92,
-    "PCUseSeconds": 9.0,
-    "PCDepartTicks": {
-     "Rottweiler": 0
-    }
+    "PCShoutTailLinked": 0.333333,
+    "PCLinkedPaysAt": 4.0,
+    "PCUseSeconds": 9.083333
    }
   },
   {
@@ -166,13 +151,13 @@
    "set": {
     "PCLaugh": 3,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout",
      2
     ],
     "PCShout": 2,
     "PCFixSeconds": 0,
-    "PCShoutTail": 0.33
+    "PCShoutTail": 0.333333
    }
   },
   {
@@ -181,7 +166,7 @@
    "set": {
     "PCLaugh": 3,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout"
     ]
    }
@@ -192,25 +177,22 @@
    "set": {
     "PCLaugh": 3,
     "PCScene": [
-     6.08,
+     6.166667,
      "shout"
     ],
-    "PCUseSecondsTricked": 10.92,
+    "PCUseSecondsTricked": 11.083333,
     "PCShout": 1,
     "PCFixSeconds": 6.5,
-    "PCCreditAt": 10.08,
+    "PCCreditAt": 10.333333,
     "PCJingleAt": [
-     10.08
+     10.333333
     ],
     "PCFixDepart": [
      568,
      -64
     ],
-    "PCUseSeconds": 13.0,
-    "PCIcon": "",
-    "PCDepartTicks": {
-     "Rottweiler": 2
-    }
+    "PCUseSeconds": 13.166667,
+    "PCIcon": ""
    }
   },
   {
@@ -970,10 +952,7 @@
       }
      }
     },
-    "PCUseSeconds": 3.83,
-    "PCDepartTicks": {
-     "Rottweiler": 0
-    }
+    "PCUseSeconds": 3.75
    }
   },
   {
@@ -1140,7 +1119,7 @@
       "dpxt": 44
      }
     },
-    "PCUseSeconds": 2.83
+    "PCUseSeconds": 2.75
    }
   },
   {
@@ -1320,9 +1299,6 @@
     },
     "PCUseSecondsRole": {
      "Mother": 12.0
-    },
-    "PCDepartTicks": {
-     "Mother": 2
     }
    }
   },
@@ -1346,9 +1322,6 @@
     },
     "PCUseSecondsRole": {
      "Mother": 8.67
-    },
-    "PCDepartTicks": {
-     "Mother": 2
     }
    }
   },
@@ -1957,8 +1930,7 @@
     "PCStart": {
      "zone": "Zone04",
      "x": 177,
-     "px": -34,
-     "depart": 4
+     "px": -34
     }
    }
   },
@@ -1969,8 +1941,7 @@
     "PCStart": {
      "zone": "Zone05",
      "x": 1015,
-     "px": -24,
-     "depart": 1
+     "px": -24
     }
    }
   },

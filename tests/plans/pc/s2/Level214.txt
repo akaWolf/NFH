@@ -1,4 +1,5 @@
-# Level214 under the PC profile (v4, 2026-09-24: the tricked visits by code — the hatch's
+# Level214 under the PC profile (v5, 2026-10-18: the bucket before the glass — his pistol ends
+# and he climbs to Zone04 three ticks sooner by the original's run; v4, 2026-09-24: the tricked visits by code — the hatch's
 # tricked step is the PC's fall, leave and close, 10.8 s and SHOUT 0). His lap is ~92 s — the
 # shower (Zone01), the bouquet (Zone04), the captain's door and the pistol (Zone03), the
 # hatch (Zone02) — and the Mother's is locked to his pistol: its `standup` puts her to sleep
@@ -39,8 +40,8 @@ park! Zone01                           # (470) as he climbs to Zone04 (his hop's
 activated Washbucket                   # her OlgaShipShowerSwiffer pose activates the bucket (WashbucketBehavior.cs:22-29), her Idle pose the cloth (cs:33-36)
 activated Cloth
 take Cloth IT2_Swiffer                 # the glass wants the swiffer (513)
-usewith Glass IT2_Swiffer              # Olga's glass (551): the bird flees when it is tricked (BirdMovementBehavior.cs:96-107)...
-usewith Washbucket IT2_Fish            # Zone01 (561): ActivateItemTrick -> Shower (his BucketCrash) at his next shower
+usewith Washbucket IT2_Fish            # Zone01, at once (v5): ActivateItemTrick -> Shower (his BucketCrash) at his next shower — before the glass, whose way back down he would meet on Zone04's stairs
+usewith Glass IT2_Swiffer              # Olga's glass, Zone04: the bird flees when it is tricked (BirdMovementBehavior.cs:96-107)... — out before he comes up from his pistol
 take Handbag IT2_Pills                 # Zone03 while she sleeps (627)
 take Mat IT2_Code                      # Zone03, the same visit
 activated BirdDead                     # ...and dies two seconds after its tricked flight (cs:149-156)

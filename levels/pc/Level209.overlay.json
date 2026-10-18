@@ -14,21 +14,17 @@
    "set": {
     "PCLaugh": 0,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout"
     ],
-    "PCUseSecondsTricked": 4.33,
+    "PCUseSecondsTricked": 4.333333,
     "PCShout": 0,
-    "PCFixSeconds": 0.0,
-    "PCCreditAt": 0.83,
+    "PCFixSeconds": 1.833333,
+    "PCCreditAt": 0.916667,
     "PCJingleAt": [
-     0.83
+     0.916667
     ],
-    "PCUseSeconds": 1.33,
-    "PCDepartTicks": {
-     "Rottweiler": 0
-    },
-    "PCShoutTail": 2.08
+    "PCUseSeconds": 1.333333
    }
   },
   {
@@ -37,41 +33,38 @@
    "set": {
     "PCLaugh": 0,
     "PCScene": [
-     0.08,
+     0.083333,
      "shout"
     ],
     "PCSceneLinked": [
-     0.08,
+     0.083333,
      "shout"
     ],
-    "PCUseSecondsTricked": 3.17,
+    "PCUseSecondsTricked": 3.166667,
     "PCUseSecondsLinked": 9.25,
     "PCShout": 0,
     "PCFixSeconds": 0,
-    "PCShoutTail": 0.08,
-    "PCCreditAt": 1.5,
+    "PCShoutTail": 0.083333,
+    "PCCreditAt": 1.583333,
     "PCJingleAt": [
-     1.5
+     1.583333
     ],
     "PCJingleAtLinked": [
-     1.5
+     1.583333
     ],
-    "PCCreditAtLinked": 1.5,
+    "PCCreditAtLinked": 1.583333,
     "PCShoutLinked": 1,
     "PCFixSecondsLinked": 0,
-    "PCShoutTailLinked": 0.08,
-    "PCLinkedPaysAt": 3.0,
+    "PCShoutTailLinked": 0.083333,
+    "PCLinkedPaysAt": 3.083333,
     "PCUseSeconds": [
-     2.92,
-     1.92
+     2.833333,
+     2.0
     ],
     "PCIcon": [
      "tadj_mahal",
      null
-    ],
-    "PCDepartTicks": {
-     "Rottweiler": 0
-    }
+    ]
    }
   },
   {
@@ -88,33 +81,30 @@
     "PCMinigameLift": 0,
     "PCMinigameFailedTicks": 10,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout"
     ],
     "PCSceneLinked": [
-     0.17,
+     0.166667,
      "shout"
     ],
-    "PCUseSecondsTricked": 6.58,
+    "PCUseSecondsTricked": 6.583333,
     "PCUseSecondsLinked": 8.25,
     "PCShout": 1,
     "PCFixSeconds": 0,
-    "PCShoutTail": 0.17,
-    "PCCreditAt": 2.5,
+    "PCShoutTail": 0.166667,
+    "PCCreditAt": 2.583333,
     "PCJingleAt": [
-     2.5
+     2.583333
     ],
     "PCJingleAtLinked": [
-     2.5
+     2.583333
     ],
-    "PCCreditAtLinked": 2.5,
+    "PCCreditAtLinked": 2.583333,
     "PCShoutLinked": 2,
-    "PCFixSecondsLinked": 1.92,
-    "PCLinkedPaysAt": 4.25,
-    "PCUseSeconds": 4.5,
-    "PCDepartTicks": {
-     "Rottweiler": 0
-    }
+    "PCFixSecondsLinked": 1.916667,
+    "PCLinkedPaysAt": 4.333333,
+    "PCUseSeconds": 4.5
    }
   },
   {
@@ -123,21 +113,18 @@
    "set": {
     "PCLaugh": 0,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout",
      2
     ],
-    "PCUseSecondsTricked": 4.67,
+    "PCUseSecondsTricked": 4.666667,
     "PCShout": 0,
-    "PCFixSeconds": 1.83,
-    "PCCreditAt": 2.83,
+    "PCFixSeconds": 1.833333,
+    "PCCreditAt": 2.916667,
     "PCJingleAt": [
-     2.83
+     2.916667
     ],
-    "PCUseSeconds": 10.17,
-    "PCDepartTicks": {
-     "Rottweiler": 0
-    }
+    "PCUseSeconds": 10.166667
    }
   },
   {
@@ -146,20 +133,17 @@
    "set": {
     "PCLaugh": 0,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout"
     ],
     "PCUseSecondsTricked": 10.25,
     "PCShout": 1,
-    "PCFixSeconds": 1.83,
-    "PCCreditAt": 5.17,
+    "PCFixSeconds": 1.833333,
+    "PCCreditAt": 5.25,
     "PCJingleAt": [
-     5.17
+     5.25
     ],
-    "PCUseSeconds": 15.75,
-    "PCDepartTicks": {
-     "Rottweiler": 0
-    }
+    "PCUseSeconds": 15.75
    }
   },
   {
@@ -196,9 +180,6 @@
       "MotherRoomIdle": "",
       "Hide_Out": "fakirshop"
      }
-    },
-    "PCDepartTicks": {
-     "Mother": 1
     }
    }
   },
@@ -211,15 +192,12 @@
      "Rottweiler": {}
     },
     "PCClipSeconds": {
-     "TadjMahalStay": 10.08,
+     "TadjMahalStay": 10.083333,
      "TadjMahalLeave": 1.0
     },
     "PCIcon": "",
     "PCIconClips": {
      "TadjMahalLeave": "slippers"
-    },
-    "PCDepartTicks": {
-     "Rottweiler": 0
     }
    }
   },
@@ -691,6 +669,7 @@
        ]
       },
       "tx": 190,
+      "dpx": -8,
       "txt": 293,
       "dpxt": -33
      },
@@ -1485,9 +1464,6 @@
     },
     "PCIconRole": {
      "Mother": "fakirshop"
-    },
-    "PCDepartTicks": {
-     "Mother": 2
     }
    }
   },
@@ -1513,8 +1489,7 @@
     "PCStart": {
      "zone": "Zone02",
      "x": 1100,
-     "px": 0,
-     "depart": 4
+     "px": 0
     }
    }
   },
@@ -1525,8 +1500,7 @@
     "PCStart": {
      "zone": "Zone05",
      "x": 800,
-     "px": 0,
-     "depart": 0
+     "px": 0
     }
    }
   },

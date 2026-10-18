@@ -17,42 +17,42 @@
     "PCLaugh": 3,
     "PCRunTo": true,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout",
      0
     ],
     "PCSceneLinked": [
-     0.17,
+     0.166667,
      "shout",
      0
     ],
-    "PCUseSecondsTricked": 7.42,
-    "PCUseSecondsLinked": 6.75,
+    "PCUseSecondsTricked": 7.333333,
+    "PCUseSecondsLinked": 6.666667,
     "PCShout": 1,
     "PCFixSeconds": 2.0,
     "PCHitSeconds": {
-     "Mother": 3.33
+     "Mother": 3.333333
     },
-    "PCCreditAt": 4.33,
+    "PCCreditAt": 4.333333,
     "PCJingleAt": [
-     4.33
+     4.333333
     ],
     "PCJingleAtLinked": [
-     3.58
+     3.583333
     ],
-    "PCCreditAtLinked": 3.58,
+    "PCCreditAtLinked": 3.583333,
     "PCShoutLinked": 1,
     "PCFixSecondsLinked": 2.0,
     "PCLinkedPaysAt": 4.0,
-    "PCExtraPaysAtLinked": 4.42,
+    "PCExtraPaysAtLinked": 4.416667,
     "PCTrickArm": [
      1,
      2
     ],
     "PCUseSeconds": [
-     2.42,
+     2.416667,
      6.0,
-     1.17
+     1.166667
     ],
     "PCIcon": [
      null,
@@ -81,9 +81,6 @@
     "PCJingle": true,
     "PCIconRole": {
      "Mother": ""
-    },
-    "PCDepartTicks": {
-     "Rottweiler": 0
     }
    }
   },
@@ -93,19 +90,19 @@
    "set": {
     "PCLaugh": 3,
     "PCScene": [
-     0.17,
+     0.083333,
      "shout",
      2
     ],
-    "PCUseSecondsTricked": 13.58,
+    "PCUseSecondsTricked": 13.5,
     "PCShout": 1,
     "PCFixSeconds": 0,
-    "PCShoutTail": 0.08,
-    "PCCreditAt": 8.67,
+    "PCShoutTail": 0.083333,
+    "PCCreditAt": 8.666667,
     "PCJingleAt": [
-     8.67
+     8.666667
     ],
-    "PCUseSeconds": 6.92
+    "PCUseSeconds": 6.916667
    }
   },
   {
@@ -114,24 +111,24 @@
    "set": {
     "PCLaugh": 3,
     "PCScene": [
-     0.17,
+     0.166667,
      "shout"
     ],
     "PCUseSecondsTricked": 6.0,
     "PCShout": 1,
     "PCFixSeconds": 0,
-    "PCShoutTail": 0.08,
-    "PCCreditAt": 3.5,
+    "PCShoutTail": 0.083333,
+    "PCCreditAt": 3.583333,
     "PCJingleAt": [
-     3.5
+     3.583333
     ],
     "PCTrickFire": [
      1,
      2
     ],
     "PCUseSeconds": [
-     1.58,
-     0.58
+     1.583333,
+     0.583333
     ],
     "PCIcon": [
      null,
@@ -145,19 +142,19 @@
    "set": {
     "PCLaugh": 3,
     "PCScene": [
-     1.67,
+     1.583333,
      "shout",
      2
     ],
-    "PCUseSecondsTricked": 15.5,
+    "PCUseSecondsTricked": 15.416667,
     "PCShout": 1,
     "PCFixSeconds": 0,
-    "PCShoutTail": 0.08,
-    "PCCreditAt": 10.08,
+    "PCShoutTail": 0.083333,
+    "PCCreditAt": 10.083333,
     "PCJingleAt": [
-     10.08
+     10.083333
     ],
-    "PCUseSeconds": 16.17
+    "PCUseSeconds": 16.166667
    }
   },
   {
@@ -710,9 +707,6 @@
       "px": -8,
       "routes": {}
      }
-    },
-    "PCDepartTicks": {
-     "Rottweiler": 0
     }
    }
   },
@@ -883,7 +877,7 @@
       }
      }
     },
-    "PCUseSeconds": 1.25
+    "PCUseSeconds": 1.166667
    }
   },
   {
@@ -1040,7 +1034,7 @@
       }
      }
     },
-    "PCUseSeconds": 1.0,
+    "PCUseSeconds": 1.083333,
     "PCIcon": "workout"
    }
   },
@@ -1159,11 +1153,8 @@
     },
     "PCUseSeconds": [
      1.5,
-     1.58
-    ],
-    "PCDepartTicks": {
-     "Rottweiler": 2
-    }
+     1.583333
+    ]
    }
   },
   {
@@ -1646,7 +1637,7 @@
      "zone": "Zone04",
      "x": 220,
      "px": -10,
-     "depart": 3
+     "tick": 1
     }
    }
   },
@@ -1657,8 +1648,7 @@
     "PCStart": {
      "zone": "Zone04",
      "x": 550,
-     "px": -50,
-     "depart": 4
+     "px": -50
     }
    }
   }
