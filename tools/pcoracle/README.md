@@ -374,6 +374,14 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   the plan's: read them against the port's replay of the same inputs. 208's
   probe `rats` (two takes in a row): the second click on the altar's game
   does nothing while the first rat is held.
+- NFH1's oracle takes `WDBG_PROBE='<addr>=<expr>,<expr>;<addr>=...'`: at each
+  address the expressions (the registers by name, `u32()`, `as_string()`)
+  go into a `probe` event — which handler a dispatch reaches
+  (`0x405f8d=eax,u32(eax+0xb0)`: the scroll message's, GFXEngine + 0x28dc0),
+  what a test reads. `~/nfh-bench/wine/s1tcprobe.sh <n> <folder> <secs>`
+  runs a level's plan with NFH1's Trick Camera off and on (tags tcoff,
+  tcon), `s1tcprobe2.sh <n> <folder> <secs> <tag>` with it on under
+  WDBG_PROBE; both set `ingame.autoscroll` back to false.
 - `replay.sh` runs the port through `$NFH_RUN_TRICKS` where the bench sets
   one (`python3 tests/run_tricks.py` else) — the bench's wrapper keeps the
   replays off the GPU, which the box shares.

@@ -24,8 +24,8 @@
     "PCReactLead": 2,
     "PCReactTail": 1,
     "PCPoseAfter": {
-     "PCSurpriseSeconds": "doubletake3",
-     "PCFixSeconds": "ms0"
+     "PCFixSeconds": "ms0",
+     "PCSurpriseSeconds": "doubletake3"
     }
    }
   },
@@ -45,8 +45,8 @@
     "PCReactLead": 2,
     "PCReactTail": 1,
     "PCPoseAfter": {
-     "PCSurpriseSeconds": "doubletake3",
-     "PCFixSeconds": "ms0"
+     "PCFixSeconds": "ms0",
+     "PCSurpriseSeconds": "doubletake3"
     }
    }
   },
@@ -95,7 +95,7 @@
     "PCPoseAfter": {
      "PCFixSeconds": "ms0"
     },
-    "PCRedoShout": true
+    "PCRedoIcon": "bubble_applepie"
    },
    "source": "the PC station's DoActions at 12 ticks a second (level_pie's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): Microwave <- microwave#0 16.8 s"
   },

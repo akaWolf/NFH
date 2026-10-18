@@ -312,6 +312,13 @@ NEXT_CASES = {105: {'Football': (3 + 1 + 2, [('neighbor', 'take_low')])}}
 # next); the mobile's RemoveActionByItem parks the can for a round and goes
 # on to the deck chair (E08: the coffee's icon over his walk from the plant)
 NEXT_TRICKED = {108: {'Plant': 'CoffeeMaker'}}
+# ... and the case after a station visited as a rush (PCRushNext): 108's
+# toothbrush on the soil coffee's jump (case 5's tricked branch -> case 6:
+# ICON toothbrush 0x45d722, the GOTO; case 2, both arms -> 3) goes on with
+# the coffee — armshade: toothbrush 230.42, its shout, brush_teeth, the
+# coffee's icon 258.50, make_coffee 275.17 — where the mobile's rush hands
+# the routine back to the action it interrupted
+RUSH_NEXT = {108: {'ToothBrush': 'CoffeeMaker'}}
 # the ReuseAfterFix stations whose redo runs no ICON case — the repair's
 # list goes on with the station's own actions, or the cases after it have
 # none — so the fire's `shout` icon stays over the redo (PCRedoShout) until
@@ -328,8 +335,19 @@ NEXT_TRICKED = {108: {'Plant': 'CoffeeMaker'}}
 # to case 15, no ICON, 0x45334e-0x45335e); 102's sofa (case 14 to case 6's
 # ICON, 0x46f96a) and 109's bed (case 6 to case 7's ICON) and pig (case 17
 # again, its ICON) show the station's icon over the redo
-REDO_SHOUT = {104: ('Microwave',), 105: ('Piano',), 108: ('Shezlong', 'ToothBrush'),
+REDO_SHOUT = {105: ('Piano',), 108: ('Shezlong', 'ToothBrush'),
               110: ('SteakChair',), 113: ('Ladder',)}
+# ... and the one station whose tricked branch queues an ICON of its own behind
+# the repair: 104's dirty microwave. Between the repair helper's call
+# (0x461ca5) and the three kit/microwave actions the case builds an icon job
+# of `applepie` (fcn.004618b0 over the String at 0x51a188, its constructor
+# fcn.004795b0 — which has two callers in the whole game, this one and the
+# fire's `shout`, 0x47bee4) and appends it (0x461cf2 fcn.0047c640,
+# 0x461d0e fcn.004766e0): the pie's bubble from the repair's end to case 5's
+# ICON. The original's run of a plan that goes on past the oven's trick
+# (armglue: shout 216.58, applepie 226.67 as the repair ends, whippedcream
+# 243.42) — the plan's own run wins the level ten seconds earlier
+REDO_ICON = {104: {'Microwave': 'bubble_applepie'}}
 RUNTO = {101: ('Television',), 102: ('Television',), 110: ('FireExtinguisher',),
          113: ('ValveMain', 'ValveHot')}
 # Season 2 (GameLogic.dll): a level script sets the actor's gait (+0x3c) to 2
@@ -377,7 +395,7 @@ KEYS = ('PCShoutIndex', 'PCShoutSkip', 'PCFixSeconds', 'PCUseSecondsTricked', 'P
         'PCShoutAfter', 'PCPrimeSecondsTricked', 'PCStopSkip', 'PCFireLead', 'PCReactLead', 'PCReactTail',
         'PCRedoSeconds', 'PCFallSeconds', 'PCSlideTo', 'PCEndAfter', 'PCToolShout', 'PCToolRepair',
         'PCPoseAfter', 'PCUseSecondsCompound', 'PCFireAtCompound', 'PCNearDx', 'PCLeaveTricked',
-        'PCNextCaseSeconds', 'PCThenLook', 'PCNextTricked', 'PCRedoShout', 'PCWakePet', 'PCAfterShout',
+        'PCNextCaseSeconds', 'PCThenLook', 'PCNextTricked', 'PCRushNext', 'PCRedoShout', 'PCRedoIcon', 'PCWakePet', 'PCAfterShout',
         'PCAfterShoutFirst', 'PCAfterShoutCompound', 'PCOwnBeforeShout')
 # a step without its StopMsg (flag 1, PCStopSkip) leaves the level's check
 # flag +0x8a to the class's own StopMsg further on (push fcn.0047bc90 before
@@ -887,8 +905,13 @@ def specs(n):
         nt = NEXT_TRICKED.get(n, {}).get(base)
         if nt is not None:
             keys['PCNextTricked'] = nt
+        rn = RUSH_NEXT.get(n, {}).get(base)
+        if rn is not None:
+            keys['PCRushNext'] = rn
         if base in REDO_SHOUT.get(n, ()):
             keys['PCRedoShout'] = True
+        if base in REDO_ICON.get(n, {}):
+            keys['PCRedoIcon'] = REDO_ICON[n][base]
         nc = NEXT_CASES.get(n, {}).get(base)
         if nc is not None:
             keys['PCNextCaseSeconds'] = round(nc[0] / FPS + _sum(lv, nc[1]), 3)

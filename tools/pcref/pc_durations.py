@@ -104,8 +104,20 @@ VISIT_FROM = {107: {'Drawing': 1}}
 # football again): case 11's list after its GoTo to kit/window — the gait's
 # message back, throw_bowling (0x46e591-0x46e63c) — then case 7's DoAction,
 # the window's shout (0x46e6ef-0x46e730), the normal visit's whole stay
+# 108's deck chair once Woody has closed the sunshade: case 12 asks IsVariant
+# for bal/sunshade_closed first (0x45db21) and, the lotion not the sweet one
+# (0x45db58), plays `sunbath_cream` (45 ticks, 0x45ddab) where the open
+# shade's arm plays `sunbath` (27) — on every visit from then on, the redo
+# after the pins among them (the original's run of the plan without the
+# honey, armshade: sunbath 65.83; the shade closed 136.5; sunbath_cream
+# 165.83 after the pins' shout, the can's icon 3.83 s on; again 302.67, 352.67
+# — there from his arrival's ms0 at tick 3630 to the next case's ICON at 3678,
+# 48 ticks where the open shade's visit takes 30: two ticks pass in the pins'
+# case and the empty one before case 12's list, the entry's sixth element)
 WHEN_TRICKED = {107: {'Drawing': ('Dove', "the list's first update", [('bal/picture', 'paint_nonsense')],
                                   ('bal/picture_smeared', 'paint_nonsense'), False)},
+                108: {'Shezlong': ('SunShade', "the passes of cases 10 and 11 and the list's first update",
+                                   [('bal/foldingchair', 'sunbath_cream')], None, False, 3)},
                 105: {'Window': ('Football', "the gait's message back",
                                  [('kit/window', 'throw_bowling'), ('kit/window', 'shout')], None, True)}}
 
@@ -571,10 +583,11 @@ def main(argv):
                 e['set'].pop('PCVisitFrom', None)
             wt = WHEN_TRICKED.get(n, {}).get(item)
             if wt:
-                other, instant, uses, fix, once = wt
+                other, instant, uses, fix, once = wt[:5]
+                lead = wt[5] if len(wt) > 5 else 1
                 L = lap_model.Level(n)
                 tus = [L.job_ticks(uo, ua) for uo, ua in uses]
-                br = {'PCUseSeconds': round((1 + sum(tus)) / lap_model.TICK, 2)}
+                br = {'PCUseSeconds': round((lead + sum(tus)) / lap_model.TICK, 2)}
                 text = ' and '.join("%s's %s (%d ticks)" % (uo, ua, t) for (uo, ua), t in zip(uses, tus))
                 nf = None
                 if fix is not None:

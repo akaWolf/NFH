@@ -703,6 +703,25 @@ class Hook(gdb.Breakpoint):
             emit({'tick': state['tick'], 'ev': 'error', 'name': self.name, 'err': repr(e)})
         return False
 
+class Probe(gdb.Breakpoint):
+    """WDBG_PROBE='<addr>=<expr>,<expr>;<addr>=...': at the address each expression (the registers by
+    name, u32(), as_string()) goes into a `probe` event — which handler a dispatch reaches, what a
+    test reads"""
+    def __init__(self, addr, exprs): super().__init__('*%#x' % addr, internal=True); self.addr, self.exprs = addr, exprs
+    def stop(self):
+        env = {r: reg(r) for r in ('eax', 'ebx', 'ecx', 'edx', 'esi', 'edi', 'ebp', 'esp')}
+        env.update(u32=u32, as_string=as_string)
+        vals = []
+        for e in self.exprs:
+            try: v = eval(e, env)
+            except Exception as ex: v = repr(ex)
+            vals.append('%#x' % v if isinstance(v, int) else v)
+        emit({'tick': state['tick'], 'ev': 'probe', 'at': '%#x' % self.addr, 'vals': vals})
+        return False
+for spec in filter(None, (os.environ.get('WDBG_PROBE') or '').split(';')):
+    a, _, ex = spec.partition('=')
+    Probe(int(a, 16), [e for e in ex.split(',') if e])
+
 LevelName(); Tick(); Loop(); Mover()
 Hook(0x477f60, 'action'); Hook(0x437f70, 'icon', 2); Hook(0x451de0, 'switch', 2); SwitchJob()
 try:

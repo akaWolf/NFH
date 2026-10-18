@@ -965,6 +965,7 @@ class Pawn:
         self.hidden = False
         self.input_locked = False        # Woody.InputLocked (the entrance)
         self.pc_frozen = False           # paused by a scene under the PC's Trick Camera (World._pc_freeze)
+        self.pc_wait = None              # the paused walker's `wait` loop and the frame it stands in for (World._pc_wait)
         self.steps = []
         self.on_arrive = None
         self._step = None
@@ -4636,6 +4637,14 @@ class Routine:
         it = self.item
         if not pcprofile.is_pc() or self.urgent_item is not None or it is None:
             return None
+        if self.role == 'Rottweiler' and not pcprofile.SEASON2 and self.remove_watering_can \
+                and len(self.actions) > 2 and self.index % len(self.actions) == 1:
+            # the parked can's round is the deck chair's cases (108's case 7
+            # sets ICON foldingchair before its GOTO to the can, 0x45d7cb;
+            # _pc_next_tricked): the next station's bubble from the coffee's end
+            nxt = self.level.items.get(self.actions[2].get('item'))
+            if nxt is not None:
+                return nxt.bubble_icon_active or nxt.bubble_icon
         if self.role != 'Rottweiler':
             # another role's (PCIconRole, PCIconClipsRole)
             clips = it.pc_icon_clips_role.get(self.role)
@@ -4938,6 +4947,13 @@ class Routine:
         self.pc_fix_icon = None          # the next step sets its own
         if not self._pc_keeps_shout(self.item):
             self.pc_shout_icon = None    # the next case sets its own icon
+        if pcprofile.is_pc() and self.item is not None and self._pc_redo is self.item \
+                and self.item.pc_redo_icon:
+            # the case's own queued ICON behind the repair, up over the redo
+            # until the next case's (PCRedoIcon: 104's microwave, `applepie`
+            # from the repair's end — the original's 226.67 after the shout
+            # at 216.58 — to the cream's icon)
+            self.pc_shout_icon = self.item.pc_redo_icon
         self._active = None              # the entry at the index from here on
         it = self.item
         a = self.action
@@ -5419,6 +5435,8 @@ class Routine:
             self._trick_kid_actions(it)
             if it.tricked and not it.pc_masked:
                 it.got_tricked = True
+                if w is not None:
+                    w.pc_trick_pan_start(self.pawn)      # (the tricked arm's head: the scripts' STOPMSG)
                 # UpdatePawnToAffectAnimation (Item.cs:868-882): the affected
                 # Olga plays her tricked use alongside; the Mother arms hers
                 if it.pawn_to_affect is not None and w is not None:
@@ -6095,13 +6113,16 @@ class Routine:
         jumps to the coffee's case 3 (case 16's tricked branch:
         fcn.0045c600(ebx, 16, 15) at 0x45e2c4-0x45e33b, ebx = 3 at
         0x45cb2a), past the can's return in case 17, where the mobile goes
-        on to the deck chair; the can RemoveActionByItem parked as action 1
-        for one more round (ActionManager.cs:781-789) leaves with it"""
+        on to the deck chair. The can he still holds goes back after that
+        coffee: its case 5 asks for the can in the scene and, not finding
+        it, goes on with case 7 — ICON foldingchair, the GOTO to bal/ewer
+        (0x45d7cb-0x45d7fc) — and case 8's take_low (fcn.0045c950 from
+        0x45d830) before the chair's case 9; the original's run past the
+        plant (armshade) has the take_low at 300.5 between two chair icons,
+        281.75 and 301.42, and none on the lap after. That is the round the
+        mobile parks the can for as action 1, between the coffee and the
+        chair (RemoveActionByItem, ActionManager.cs:781-789): it stays"""
         items = self.level.items
-        if self.remove_watering_can and len(self.actions) > 2:
-            del self.actions[1]
-            self.remove_watering_can = False
-            self.remove_now = False
         for i, a in enumerate(self.actions):
             it = items.get(a['item']) if a['item'] else None
             if it is not None and it.name == name:
@@ -7306,6 +7327,8 @@ class Routine:
             self._alarm_use = False
             if it.tricked and self.role == 'Rottweiler':
                 it.got_tricked = True                    # Item.cs:836-838
+                if self.pawn.world is not None:
+                    self.pawn.world.pc_trick_pan_start(self.pawn)
             seq = [x for x in it.sequence_for(self.role,
                                               it.is_tricked(self.level.items),
                                               self.level.items)
@@ -7386,6 +7409,8 @@ class Routine:
             # tricked-or-normal use sequence (Item.cs:836-838, 894-908)
             if it.tricked:
                 it.got_tricked = True
+                if self.pawn.world is not None:
+                    self.pawn.world.pc_trick_pan_start(self.pawn)
             seq = [a for a in it.sequence_for(self.role, it.tricked,
                                               self.level.items)
                    if self.pawn.anim.has(a)]
@@ -7486,10 +7511,46 @@ class Routine:
             # surprise, pays the ToiletPaper on the same visit
             target = self._tricked_item(it)
         if target is not None:
-            self.pawn.world.play_angry(self.pawn, target,
-                                       on_done=self._urgent_finished)
+            done = self._urgent_finished
+            if pcprofile.is_pc() and not self.pawn.nfh2 and self.role == 'Rottweiler' \
+                    and target is it and it.pc_redo_secs:
+                # a rush's use is the class's case as a routine visit's is: the
+                # steps the case queued behind the fire play after the shout
+                # (108's toothbrush on the soil coffee's jump — case 2's
+                # brush_teeth and take3 behind its FIRE5; PCRedoSeconds, the
+                # stand a routine visit's redo has). The original's run of a
+                # plan that goes on past it (armshade): shout2_extra to
+                # 254.58, brush_teeth 254.75-258.08, take3, the walk from
+                # 258.42 — the port had left at the shout's end
+                done = lambda i=it: self._pc_rush_redo(i)
+            self.pawn.world.play_angry(self.pawn, target, on_done=done)
         else:
             self._urgent_finished()
+
+    def _pc_rush_redo(self, it):
+        """the case's own actions after the fire of a rush's use (the
+        station's normal use at the PC's seconds, as the routine visit's
+        redo plays it: _pc_use_seconds' PCRedoSeconds), then the urgent's
+        end"""
+        secs = float(pc_branch_key(self.level.items, it, 'PCRedoSeconds', it.pc_redo_secs))
+        pose = (it.pc_pose_after or {}).get('PCRedoSeconds')
+        seq = [x for x in it.sequence_for(self.role, False, self.level.items)
+               if self.pawn.anim.has(x)]
+
+        def fin():
+            self.pawn.anim.time_scale = 1.0
+            self.pawn.pc1_pose(pose)
+            self._urgent_finished()
+        self.state = self.USING
+        mobile = self.pawn.anim.sequence_seconds(seq) if seq else 0.0
+        if mobile > 0.0 and secs > 0.0:
+            self.pawn.anim.time_scale = mobile / secs
+            self.pawn.anim.play_sequence(seq, on_end=fin)
+        elif secs > 0.0:
+            self.pawn._stand()
+            self.pawn.world.call_later(secs, fin, owner=self.pawn)
+        else:
+            fin()
 
     def _pc_case_visit_end(self, it):
         """the end of a PC case's visit (Item.pc_case_handler): the visit's
@@ -7783,7 +7844,21 @@ class Routine:
         linked = self.level.items.get(it.linked_item_trick) \
             if it is not None and it.linked_item_trick else None
         replay = False
-        if it is not None and it.skip_action:
+        rush_next = finished.pc_rush_next if (finished is not None and kind == 'use'
+                                              and pcprofile.is_pc() and not nfh2) else None
+        if rush_next:
+            # a rush's use is the level class's own case, and the class goes
+            # on in its case order, whatever the routine had reached
+            # (PCRushNext: 108's toothbrush after the soil coffee — case 5's
+            # tricked branch yields to case 6, ICON toothbrush and the GOTO,
+            # 0x45d722; case 2's both arms to 3, the coffee again: the
+            # original's run past it has the coffee's icon at 258.50 after
+            # the brush, a whole coffee, then the can and the deck chair —
+            # where the mobile restarts the action the rush interrupted, or
+            # skips it if its trick has fired)
+            self._pc_next_tricked(rush_next)
+            self._pending = 'advance'
+        elif it is not None and it.skip_action:
             # StopUrgentAction's SkipAction arm (ActionManager.cs:608-613):
             # a wiped drawing skips its own redo
             self._pending = 'skip'
@@ -8316,6 +8391,8 @@ class Routine:
                 nm(self._override), nm(self._original_action), (self._urgent_action or {}).get('kind')), file=sys.stderr)
         self.urgent_item = it
         self._urgent_handler = None
+        if self.pawn.world is not None:
+            self.pawn.world.pc_trick_pan_start(self.pawn)    # (the walk-by handlers' head: game.exe 0x47d154 and its kin)
         self.pc_hold = 0.0                    # a held station yields to the surprise
         self.pc_fire_at = 0.0; self.pc_fire_item = None
         self.pc_credit_timer = 0.0; self.pc_credit_item = None
@@ -9696,6 +9773,7 @@ class World:
         self._pc_scene_frozen = ()
         self.pc_scene_camera = None
         self._pc_frozen_click = None
+        self.pc_trick_pan = None         # Season 1's Trick Camera: the point the view scrolls to (pc_trick_pan_start)
         self._pc_scene_shout = None
         self._pc_scene_use = None         # (routine, station, token): dropped at the stand's end
         self._pc_scene_token = 0
@@ -10184,6 +10262,30 @@ class World:
             self._pc_scene_shout = None
             self._pc_scene_set(False)
 
+    def pc_trick_pan_start(self, pawn):
+        """Season 1's Trick Camera under the PC profile (NFH1's manual: "the
+        trick camera will pan to the neighbour just before a successful
+        trick takes effect"). NFH1 keeps the option as NFH2 does —
+        gameoptions.xml `<ingame autoscroll=>`, the options' byte +4 (the
+        loader, game.exe 0x00409f8b), off as the constructor leaves it
+        (fcn.0040a8c0, 0x0040a90e) — and reads it in one place: the callback
+        the level classes queue on the neighbour at the head of a tricked
+        arm and of every walk-by handler (0x47b350, 82 sites — the scripts'
+        STOPMSG step), which posts the GUI's reset and, with the option on,
+        a scroll-to message naming the neighbour (0x47b401-0x47b43b,
+        fcn.0047b250). GFXEngine's handler (fcn.10028dc0) sets the view's
+        target on him, clamped to the level (fcn.10024d20's bounds); the
+        view then moves 16 px a step on each axis (fcn.10024b00) and stays
+        where it arrived — nothing sends it back and nobody is paused: the
+        oracle's runs of 101 with the option off and on have the neighbour's
+        steps on the same ticks and Woody walking through the reaction.
+        The point is the neighbour's place as the message goes"""
+        if not pcprofile.is_pc() or pcprofile.SEASON2 or pawn is None or pawn.role != 'Rottweiler':
+            return
+        v = os.environ.get('NFH_TRICK_CAMERA')
+        if (v == '1') if v is not None else bool(self.trick_camera):
+            self.pc_trick_pan = (pawn.sprite.x, pawn.sprite.y)
+
     def pc_trick_camera(self):
         """the PC's Trick Camera is on (the manual's Options Menu;
         gameoptions.xml `<ingame autoscroll=>`): Season 2's scene elements
@@ -10270,6 +10372,7 @@ class World:
         clock of the item whose clips time its stay stand"""
         pawn.pc_frozen = bool(on)
         pawn.anim.pc_paused = bool(on)
+        self._pc_wait(pawn, on)
         rt = next((r for r in self.routines if r.pawn is pawn), None)
         it = rt.item if rt is not None and rt.state == rt.USING else None
         pl = self.players.get(it.pid) if it is not None else None
@@ -10282,6 +10385,42 @@ class World:
                         and not any(r.pawn.pc_frozen and r.item is not None
                                     and self.players.get(r.item.pid) is q for r in self.routines):
                     q.pc_paused = False
+
+    def _pc_wait(self, pawn, on):
+        """the paused actor's animation: the queue runner that passes over a
+        paused actor (fcn.100492a8, 0x100492c5-0x100492cc) hands it to
+        fcn.10008a92, which compares its current animation with its gait's
+        walk set and puts a walking actor into `wait` (the global at
+        0x100e1b64) — the oracle's run of 207 has Woody in `wait` at 440 /
+        570 for the 222 ticks of the elephant's scene, his climb's mg0
+        before it and after. generic/anims.xml: woody's `wait` is the frames
+        of ms2 (his stand facing down: the mobile sheet W_Stand's row,
+        Stand_Down), the mother's her own loop with its steps' sounds — the
+        mobile's WaitWatch (the sheet M_wait, seven sounds as the PC's
+        seven). The scene's start pauses these two by name
+        (World._pc_scene_set). The walk's clip, held with the actor's clock,
+        is not replayed: a second controller on the sprite loops the `wait`
+        over it (no behaviour hears it start) and the frame it stood in for
+        is back with the release"""
+        if not on:
+            if pawn.pc_wait is not None:
+                _wp, (cur, frame) = pawn.pc_wait
+                pawn.pc_wait = None
+                pawn.sprite.current, pawn.sprite.cur_frame = cur, frame
+            return
+        a = pawn.anim
+        cur = a.anim
+        if pawn.pc_wait is not None or cur is None or a.mode != 'looping' \
+                or pawn.role not in ('Woody', 'Mother') \
+                or cur.name not in [pawn._walk_anim(d) for d in ('Down', 'Left', 'Right', 'Up')]:
+            return
+        wait = pawn.stand.get('Down', 'Stand_Down') if pawn.role == 'Woody' else 'WaitWatch'
+        if not a.has(wait):
+            return
+        keep = (pawn.sprite.current, pawn.sprite.cur_frame)
+        wp = AnimPlayer(pawn.sprite, sound_sink=a.sound_sink)
+        wp.play_looping(wait)
+        pawn.pc_wait = (wp, keep)
 
     def _pc_trick_done(self, item):
         """the trick's completion as the mobile books it (cs:785-792)"""
@@ -15039,6 +15178,8 @@ class World:
         for p in self.pawns.values():
             if p is not self.woody and not p.pc_frozen:
                 p.tick(dt)
+            if p.pc_wait is not None:
+                p.pc_wait[0].tick(dt)        # (the paused walker's `wait` plays on: _pc_wait)
         for r in self.routines:
             if not r.pawn.pc_frozen:
                 r.tick(dt)

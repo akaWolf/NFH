@@ -77,6 +77,7 @@ class Viewer:
         self._frame_dt = 0.0
         self.follow = False
         self._cam_interp = None           # CameraMover.InterpolateToPosition
+        self._pan_ms = 0.0                # the PC view's scroll clock (Season 1's Trick Camera, _update_camera)
         self.virtual_mouse = None         # the recorder's scripted cursor
         self.virtual_mouse_down = False
         self.woody = None
@@ -161,6 +162,30 @@ class Viewer:
             self.cam.x, self.cam.y = p.sprite.x, p.sprite.y
             self._cam_interp = None
             return
+        if w.pc_trick_pan is not None and not w.is_dexterity_on:
+            # Season 1's Trick Camera (World.pc_trick_pan_start): the view
+            # scrolls to the neighbour's place, 16 PC px a step on each axis
+            # and a step for every 8 ms gone, four an update at most
+            # (GFXEngine: the view's update 0x10024a8b-0x10024ac6, its steps
+            # fcn.10024b00 0x10024b36-0x10024bb6); the target is dropped as
+            # the view reaches it (0x10024bbc-0x10024bde), and the manual
+            # scroll below waits for that (the update's first arm returns)
+            tx, ty = self._clamped(*w.pc_trick_pan)
+            self._pan_ms += dt * 1000.0
+            steps = int(self._pan_ms // 8)
+            if steps > 4:
+                steps, self._pan_ms = 4, 0.0
+            else:
+                self._pan_ms -= steps * 8
+            px = 16.0 / pcprofile.PX_PER_UNIT
+            for _ in range(steps):
+                dx, dy = tx - self.cam.x, ty - self.cam.y
+                self.cam.x = tx if abs(dx) <= px else self.cam.x + (px if dx > 0 else -px)
+                self.cam.y = ty if abs(dy) <= px else self.cam.y + (px if dy > 0 else -px)
+            if self.cam.x == tx and self.cam.y == ty:
+                w.pc_trick_pan = None
+            self._cam_interp = None
+            return
         if w.is_dexterity_on or (self.follow and self.woody):
             return                        # handled in the run loop
         if w.snap_request is not None:
@@ -200,20 +225,25 @@ class Viewer:
     def _clamp_camera(self):
         """CameraMover clamps the viewport corners to the level bounds
         (CameraMover.cs:378-394) — the camera never shows past the house."""
+        self.cam.x, self.cam.y = self._clamped(self.cam.x, self.cam.y)
+
+    def _clamped(self, x, y):
+        """a camera point held inside the level bounds (_clamp_camera's rule)"""
         b = self.level.camera_bounds
         if not b:
-            return
+            return x, y
         min_x, max_x, min_y, max_y = b
         half_h = self.cam.size
         half_w = self.cam.size * WIDTH / float(HEIGHT)
         if max_x - min_x >= 2 * half_w:
-            self.cam.x = max(min_x + half_w, min(max_x - half_w, self.cam.x))
+            x = max(min_x + half_w, min(max_x - half_w, x))
         else:
-            self.cam.x = (min_x + max_x) * 0.5
+            x = (min_x + max_x) * 0.5
         if max_y - min_y >= 2 * half_h:
-            self.cam.y = max(min_y + half_h, min(max_y - half_h, self.cam.y))
+            y = max(min_y + half_h, min(max_y - half_h, y))
         else:
-            self.cam.y = (min_y + max_y) * 0.5
+            y = (min_y + max_y) * 0.5
+        return x, y
 
     def _hit_at(self, wx, wy):
         """the click raycast (Pawn.MoveToLocation, Pawn.cs:403): ONE ray

@@ -5016,6 +5016,54 @@ first in world.pc_branch_of, and the redo's seconds read through the arm).
 The replay pairs 23 bubbles -0.03 -> -2.16 s over 287 s with no step over
 0.55 s (the football's steps -2.4 / +2.2 before).
 
+**The arms no plan reaches (2026-10-18).** A plan runs one path of each
+level class: every trick laid, in its order. `tools/pcref/pc_arms.py` lists
+the other paths — 76 cases whose arms differ in length, 13 of them over more
+than one test — and the ones that are not a station's own tricked /
+untricked pair were run on the original: a variant of the level's plan
+(`~/nfh-bench/plans/arms`, s1armq.sh), uncatchable, to the level's time
+limit, its inputs replayed by the port and paired.
+104, the basin with the glue alone and with the grease alone (case 10's
+two class bytes, 94 ticks each way where both tricks take 109 and none
+79): the port's two sink stations carry their own stays (shave 45 / 60,
+grease 34 / 49) and the runs pair 26 of 26 bubbles within -1.28 s over
+358 s, no step. They ran past the oven's trick, which the plan's own run
+ends on, and showed the pie's bubble back after the dirty microwave's
+repair (226.67, the shout at 216.58): the case queues an icon job of
+`applepie` behind the repair helper (0x461cad-0x461d0e, fcn.004618b0 —
+the game's only queued icon beside the fire's `shout`), PCRedoIcon where
+the port had kept the shout's.
+108, the sunshade closed and the lotion left alone: (i) case 12 asks
+IsVariant for bal/sunshade_closed (0x45db21) before the sweet lotion
+(0x45db58) and plays `sunbath_cream`, 45 ticks, where the open shade's arm
+plays `sunbath`, 27 — the visit 48 ticks from his arrival to the next
+case's ICON for 30 (ticks 3630-3678; on every later visit and on the redo
+after the pins): Shezlong PCWhenTricked {SunShade} 4.0 s (pc_durations'
+WHEN_TRICKED, its lead three ticks here). (ii) The toothbrush's case goes
+on behind its FIRE5 with brush_teeth and take3 (40 and 4 ticks: 254.75-
+258.42 after shout2_extra); as a routine visit the port had that stand
+(PCRedoSeconds) and as the soil coffee's rush it left at the shout's end —
+Routine._pc_rush_redo. (iii) After that brush the class goes on with the
+coffee (case 2 -> 3; the coffee's icon 258.50 and a whole make_coffee),
+whatever the routine had reached when the rush began: PCRushNext, where the
+mobile hands the routine back to the interrupted action. (iv) The can the
+dead flower left in his hands goes back after that coffee, on his way to
+the deck chair: case 5 finds no can in the scene and runs case 7 (ICON
+foldingchair, the GOTO to bal/ewer, 0x45d7cb-0x45d7fc) and case 8
+(take_low, fcn.0045c950 from 0x45d830) before case 9 — take_low at 300.5
+between two chair icons, 281.75 and 301.42, and none on the lap after. That
+is the one round the mobile parks the can for (RemoveActionByItem), which
+the profile's jump had deleted (Routine._pc_next_tricked keeps it now, the
+chair's bubble over it). With the four the run pairs 22 of 22 bubbles
+-0.03 -> -1.44 s over 356 s (-10.99 before, in steps of -1.4, -3.9 and
+-2.7). The lotion honeyed under the open shade: the original plays the
+plain `sunbath` on every visit and so does the port (the trick is the
+closed shade's arm alone) — 23 pairs within -1.53 s.
+114, the gun loaded and left unplugged: bas/gun_loaded's take, the
+neighbour's shoot_loaded (shoot_rifle, ticks 3807-3863), the give and
+shout2_extra — the port's stand for the munition alone; 36 of 36 bubbles
+within -1.64 s over 468 s, no step.
+
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is
 the water turned back on after the neighbour has closed it: his lap-1
 chain closes `bas/valve_on` (61.3, case 1), vents the heater (77.3), and at
@@ -5312,14 +5360,21 @@ her 0.5 s into it and the bar began 14.3 s late.
 Carried (2026-10-18): the option is the PC profile's for Season 2
 (World.pc_trick_camera: the player's stored TrickCamera setting, the
 original's default — on — where none is stored; the menu's toggle shows
-that default; Season 1's own camera code is not read, the profile leaves
-it off there). A scene's start pauses Woody (unless his catch sequence is
+that default; Season 1's is the paragraph after the next). A scene's
+start pauses Woody (unless his catch sequence is
 on) and, by the scene's flags, the Mother (World._pc_scene_set): their
 ticks, their routines' and their bars' are passed over, the clocks of
 their animations and of the item whose clips time the stay stand
 (World._pc_freeze), a click made meanwhile is taken at the scene's end
 (woody_click), and the camera rides the scene's actor and glides back to
-Woody (Viewer._update_camera). The scenes' flags come from the lifted
+Woody (Viewer._update_camera). An actor paused on the move stands in its
+`wait` (World._pc_wait): generic/anims.xml has woody's `wait` as the frames
+of ms2 — the stand facing down, the mobile sheet's Stand_Down — and the
+mother's as her own loop of five images with seven sounds, the mobile's
+WaitWatch (the sheet M_wait); the oracle's run of 207 has him in `wait` at
+440 / 570 through the elephant's 222 ticks, mg0 before and after. The
+walk's clip is kept under it and comes back with the release. The scenes'
+flags come from the lifted
 steps (lap_model_s2._site_flags reads them at the call sites; PCScene's
 third entry where they are not 6, `pc_durations_s2.py --scene-flags`).
 PCBarClips, MotherSleepBehaviour's hold and the progress bar's are gone
@@ -5395,10 +5450,50 @@ and the crash is the next lap's — spring 233.9, elephant 281.2, shell
 101 590 on the original (the oracle's run x1; her sit 5 s after his
 arrival still, a 4.4 s margin) and 101 830 in the port (394.7); with the
 Trick Camera off her cycle runs free, she is seated as he arrives and the
-port has 103 390 at 390.4. The oracle's runner leaves Woody where his last
+port has 103 390 at 390.4 — the original 103 450 at 391.0 (the run
+v10off3, `<ingame autoscroll="false">`: no actor paused before the end,
+the first six coins on x1's ticks, the crash 62 ticks earlier, freakout2).
+The oracle's runner leaves Woody where his last
 leg ended — nine would-be catches in the pool room, each one the port's
 replay of the same inputs has within 2 s — so the choreography's proof is
 the port's own run (no catch, no restart) over that agreement.
+
+**Season 1's Trick Camera (2026-10-18).** NFH1 keeps the option where
+NFH2 does — gameoptions.xml `<ingame autoscroll=>`, the options' byte +4
+(the loader, game.exe 0x00409f49-0x00409f8b; the constructor leaves it 0,
+fcn.0040a8c0 at 0x0040a90e, where NFH2's sets 1) — and does far less with
+it. One function reads it: 0x47b350, the callback the level classes
+queue on the neighbour (`push 0x47b350` / fcn.0047c6c0 / fcn.004766e0) at
+82 sites — the head of a case's tricked arm and of each walk-by handler,
+the scripts' STOPMSG step. It posts a message with no payload (vtable
+0x4e5798: the GUI's reset, GFXEngine fcn.10011a10) and, where the byte at
++4 of the object behind the actor's +0x1c is set, a second one naming the
+neighbour (fcn.0047b250: vtable 0x4e7990, the name at +4, a byte 0 at
++8). GFXEngine's handler of that one (fcn.10028dc0; the two dispatches
+were caught in the debugger, `call [eax+0xb0]` at 0x405f8d reaching
+GFXEngine + 0x28dc0) sets the view's scroll target on the object it keeps
+under that name, clamped to the level (x within 800 - width .. 0, y
+within 512 - height .. 0: fcn.10024d20), and the view's update moves 16 px
+a step on each axis, a step for every 8 ms gone and four an update at
+most (0x10024a8b-0x10024ac6, fcn.10024b00), drops the target on arrival
+and goes back to the manual scroll. Nothing scrolls back and no actor is
+paused: the manual's "the trick camera will pan to the neighbour just
+before a successful trick takes effect" is all of it. Two runs of 101's
+plan on the original, the option off and on (s1tcprobe.sh: tcoff, tcon),
+have every step of the neighbour on the same tick and Woody walking and
+using the television through the glue's reaction; a third with the
+dispatches logged (WDBG_PROBE, tcp1) has the scroll message at ticks 799,
+941 and 1241 — the microwave's, the binoculars' and the sofa's tricks —
+and at the level's start. (The runner's dummy click missed once after the
+first scroll, 11 ticks: its floor point had left the screen.) Carried as
+the view's scroll (World.pc_trick_pan_start at the tricked use's and the
+walk-by's start, Viewer._update_camera): off unless the player stored the
+setting on; 448 px in 14 frames at 60 a second. Open: the arms whose
+STOPMSG is not their first step — 104's cream 33 ticks in, 104's basin
+with the grease alone 45, 105's and 106's sickness 33, 106's towel 32,
+110's knotted extinguisher 44, 114's hat 19 — scroll at the arm's start
+in the port, and the scroll's point is the neighbour's place (the
+object's +0x14 / +0x18 are read, their writer is not).
 
 **213's picnic exit (2026-10-03).** The third lap's walk from the
 tricked picnic to the pinata was 2.2 s short in the port: the PC's leave

@@ -13,7 +13,8 @@
 # while she sleeps and lays the second spring, and his lap-4 dive crashes onto the Mother at
 # 396: 101 590 on the original (the oracle's run x1, the Trick Camera on), 101 830 here.
 # The Trick Camera pauses Woody and the Mother through each of his scenes (the plan holds
-# with it off as well: 103 390 at 390). v9 paid the first spring on lap 2 and reached 98 600:
+# with it off as well: 103 450 on the original at 391, the run v10off3, and 103 390 here).
+# v9 paid the first spring on lap 2 and reached 98 600:
 # its six coins took 115 s, the crash waiting 6 s for her sit.
 # Level207 — TotalTricksCount 7 (winning 5); every S2 TrickScore is 0.
 # Routine (Rottweiler2): PoolBoard (Zone04) -> Bartender, Elephant (Zone03)

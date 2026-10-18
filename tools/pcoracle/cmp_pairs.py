@@ -293,7 +293,8 @@ BUBBLE_ALIASES = {'zahnbuerste': 'toothbrush', 'kaffee': 'coffee', 'what': 'nois
 # a level's own names (the PC's icon on the left, the mobile's think on the right): 106's milk_bottle is the
 # port's pudding (109's is its babybottle), its bath / photo_album / towel the German badewanne / book /
 # handtuch; the PC's `shout` icon is the port's `wut` think everywhere (the reaction bubble)
-LEVEL_ALIASES = {106: {'milkbottle': 'pudding', 'bath': 'badewanne', 'photoalbum': 'book', 'towel': 'handtuch'}}
+LEVEL_ALIASES = {106: {'milkbottle': 'pudding', 'bath': 'badewanne', 'photoalbum': 'book', 'towel': 'handtuch'},
+                 108: {'foldingchair': 'sonnenstuhl', 'ewer': 'giesskanne'}}   # (the deck chair and the can)
 BUBBLE_LEVEL = [None]
 def bubble_key(v):
     """the PC's icon name and the port's think name (bubble_<mobile name>) on one key: the prefix and the

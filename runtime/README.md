@@ -2984,12 +2984,22 @@ The PC profile has the original's own Trick Camera for Season 2
 and — by the scene's flags — `mother`, flag 0x100000, and sends the camera
 to the neighbour). Open there, with the code's numbers:
 
-- a paused walking actor is put into its `wait` animation (the queue
-  runner fcn.100492a8 -> fcn.10008a92 compares the current animation with
-  the gait's walk set and writes the global at 0x100e1b64); the port holds
-  the walking frame it stopped on;
-- Season 1's Trick Camera (NFH1 ships it off; game.exe's camera code is
-  not read) — the profile leaves it off whatever the stored setting;
+- a paused actor's own looping clip stands on its frame where the PC's
+  keeps playing (the port's stays are timed by their clips, so the clock
+  that is held is the clip's too); a paused *walking* actor is in its
+  `wait` as on the PC (`World._pc_wait`: Woody's Stand_Down, the Mother's
+  WaitWatch, looping on a second controller);
+- Season 1's Trick Camera is the view's scroll alone (`World.
+  pc_trick_pan_start`, `Viewer._update_camera`; off unless the player
+  stored it on, as NFH1 ships it): the port starts it as the tricked use
+  or the walk-by reaction starts, the head of the class's tricked arm.
+  On a few arms the PC's step comes later, after the arm's own first
+  actions — 104's cream 33 ticks in (put_cream), 104's basin with the
+  grease alone 45 (shave), 105's and 106's sickness 33 (puke), 106's
+  towel 32, 110's knotted extinguisher 44 (extinguish), 114's hat 19 —
+  and the port scrolls at the start there too; the point the view goes to
+  is the neighbour's place (GFXEngine reads it off an object it keeps
+  under the actor's name, +0x14 / +0x18 — its writer is not read);
 - one plan needs the option stated: 212's whole pile is laid before its
   first coin with the camera on (`Level212.txt`), and that plan's early
   whip window is shut with it off — the older plan is kept as
