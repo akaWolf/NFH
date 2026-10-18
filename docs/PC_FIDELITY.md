@@ -5206,9 +5206,13 @@ the tick, the steps that pass, the arms the tricks leave, a step's direct
 placement of its actor (fcn.100418f6: 211's ladder), the rush as its
 trick's own steps, the walk check on the run off a station; then 212 (the
 linked trick alone at the cliff) and 202 (the mat's `kid_cry`, Olga's sub
-and the swim's poll by the code) — nine of the thirteen. Olga's clock and
-the Mother's on most levels are the open part (runtime/README.md, the
-same section).
+and the swim's poll by the code) — nine of the thirteen; then 205 on a
+run of the original made anew (the runner now opens the tube box and
+takes the glasses in the chef's window): the put's icon, the nailed skis'
+return, the kid's rebuild step after the sand lion's repair, and the
+chef who is blind only once his glasses are taken — ten of the thirteen.
+Olga's clock and the Mother's on most levels, and the neighbour meeting a
+walking Woody, are the open part (runtime/README.md, the same section).
 
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is
 the water turned back on after the neighbour has closed it: his lap-1

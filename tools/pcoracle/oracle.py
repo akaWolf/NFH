@@ -315,7 +315,15 @@ class PlanRunner:
                 if obj + '_guarded' not in getattr(self.m, 'names', ()) and not any(o == obj + '_guarded' for o in getattr(self.m, 'placed', ())):
                     obj = self.m.placed_variant(obj, getattr(self, 'variants', {}).get(self.m.family(obj)))
                 obj = next((o[4:] for o in args[1:] if o.startswith('obj=')), obj)      # (a probe names the object)
-                if op in ('use', 'prime', 'take') and ((self.m.single_combo(obj) and obj not in getattr(self.m, 'uses', ()))
+                # a container that a click opens first (PCMap.closed_form: 205's tube box, pond/box, opens
+                # into pond/box_open — a message on the unseen open one was declined): the GUI's NULL
+                # combine on the closed one, then the take proper once its action has run (`_opening`)
+                closed = self.m.closed_form(obj) if op == 'take' and hasattr(self.m, 'closed_form') else None
+                self._opening = None
+                if closed and not state['actions'].get(obj) and obj not in getattr(self, 'variants', {}).values():
+                    self._opening = obj; obj = closed
+                    step = {'tick': tick, 'kind': 'combine', 'args': [obj, None]}
+                elif op in ('use', 'prime', 'take') and ((self.m.single_combo(obj) and obj not in getattr(self.m, 'uses', ()))
                                                         or obj in getattr(self.m, 'games', ())):
                     # a bare trick that is a single-object combination (101's TV), or a `game` object (206's
                     # kukidentomat: its `use` action is the game's own clip): the GUI's NULL combine
@@ -346,13 +354,24 @@ class PlanRunner:
             base = self.target.split('/')[-1].split('_')[0]
             keeper = sorted([x for x in state['actions'].get(guarded, []) if x[1] == 'put'] +
                             [x for o, l in state['actions'].items() if '/' in o for x in l if x[1] == 'put' + base])
-            if keeper and keeper[-1][0] > getattr(self, '_window_at', -1) and tick - self.last_input >= 6:
+            # (the keeper's `put` runs its own ticks first and the unguarded object is switched in as its job
+            # ends — 205's chef: put 14, shop/glasses there from the put's tick 15 for his 60-tick count; a
+            # take sent 7 ticks into the put named an object not in the scene yet and was dropped)
+            lay = (self.m.keeper_ticks(guarded, 'put') if hasattr(self.m, 'keeper_ticks') else None) or 0
+            if keeper and keeper[-1][0] > getattr(self, '_window_at', -1) and tick - self.last_input >= 6 \
+                    and tick >= keeper[-1][0] + lay + 2:
                 # the keeper has just put it down: the take again, now that it is there to take
                 self._window_at = keeper[-1][0]; self.last_input = tick
                 again = dict(self.cur_step); again['tick'] = tick; again['window'] = True
                 return [again]
         if self.phase == 'acting':
-            if len(state['declines']) > self.declined: return self.done('declined')
+            if len(state['declines']) > self.declined:
+                if getattr(self, '_opening', None) and self.cur_step.get('kind') == 'combine':
+                    # (the opening declined as a NULL combine: the closed object's own `use`)
+                    again = dict(self.cur_step); again['tick'] = tick; again['kind'] = 'use'; again['args'] = [self.target]
+                    self.cur_step = again; self.last_input = tick; self.declined = len(state['declines'])
+                    return [again]
+                return self.done('declined')
             acts = self.acts_on(self.target)
             if op == 'usewith' and args[0].startswith('Ground@'):
                 acts = acts + [(t, a) for t, a in state['actions'].get('woody', []) if t > self.leg_start and a not in ('start', 'fear1', 'fear2', 'fear3', 'fight', 'respawn', 'decline')]
@@ -364,6 +383,25 @@ class PlanRunner:
                 # the job ends and the next input cancels it — 206's fart bag on the pillows, `inflate` 37
                 need = self.m.woody_ticks(self.target, acts[-1][1]) if isinstance(self.target, str) else None
                 if need and tick - acts[-1][0] < need: return []
+                if getattr(self, '_opening', None):
+                    # the box is open. An `autotake` container takes its content with the opening (205's
+                    # pond/box_open: its `open` in the tick the box's `use` ends, its `take` three ticks on
+                    # — one click does both); else the take proper, on the container now in its place,
+                    # once the opening has stood a moment without one
+                    obj = self._opening
+                    if not hasattr(self, 'variants'): self.variants = {}
+                    self.variants[self.m.family(obj)] = obj
+                    if any(a == 'take' and t >= self.leg_start for t, a in state['actions'].get(obj, [])):
+                        self._opening = None
+                    elif tick - acts[-1][0] < (need or 0) + 8:
+                        return []
+                    else:
+                        self._opening = None
+                        again = {'tick': tick, 'kind': 'use', 'args': [obj], 'to': obj.split('/')[0], 'leg': ' '.join(leg),
+                                 'sneak': self.sneak_now(w, obj.split('/')[0]), 'opened': True}
+                        self.target = obj; self.last_input = tick; self.cur_step = again
+                        self.acted = len(self.acts_on(obj)); self.declined = len(state['declines'])
+                        return [again]
                 if op in ('usewith', 'use'): self.tricked[args[0]] = tick
                 if op == 'use' and self.cur_step.get('kind') == 'combine' and self.cur_step['args'][1] is None:
                     res = next((name for name, ings, game in self.m.combos if len(ings) == 1 and ings[0] == self.cur_step['args'][0] and '/' in name), None)
@@ -436,7 +474,14 @@ class PlanRunner:
                 if nb.get('room') is not None:
                     if nb['room'] == pr['room']: return self.done('ok')
                 elif pr['x1'] - 60 <= nb['x'] <= pr['x2'] + 60 and abs(nb['y'] - pr['floor']) <= 150:
-                    return self.done('ok')
+                    # (a station's own action that carries him is no walk into the room: 205's ski ride
+                    # sweeps his actor along the water under the right beach — x 817, y 728 at the mat's
+                    # room's 870 and 580 — while his station stays beachleft/waterski; the room of his
+                    # last walk's target decides while he plays an action)
+                    d = state.get('dest', {}).get(actors.get('neighbor'))
+                    droom = d[1].split('/')[0] if d and isinstance(d[1], str) and '/' in d[1] else None
+                    if nb['anim'] in self.GAITS or nb['anim'] in self.STANDS or droom is None or droom == pr['room']:
+                        return self.done('ok')
             if tick - self.leg_start > self.TIMEOUT: return self.done('timeout')
             return []
         if self.phase == 'await':

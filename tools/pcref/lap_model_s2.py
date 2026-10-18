@@ -3707,6 +3707,44 @@ def paired_reactions(n):
     return out
 
 
+# a trick the PC plays only once another thing of the scene is in Woody's
+# pockets: {level: {mobile item: (the mobile item to be taken, the station's
+# steps, the scene with the trick laid and that item still in its place —
+# shown, hidden)}} — 205's chef: his step 0x10024929 takes the chef that is in
+# the scene, shop/chef or shop/chef_blind (0x10024979-0x100249a0), and the
+# chef's own script makes him blind when his count ends on glasses that are
+# gone (0x10023902: shop/glasses not present -> shop/chef hidden, shop/
+# chef_blind shown, `search`); with the tube in the basket the seeing chef
+# takes it out — `take_tyre`, the tube's hide (Ef82b shop/tube), `cut_eel`,
+# `eat_eel`: no SHOUT, no record, the basket free for another tube. The
+# original's run with the tube alone (armnoglass): the eel's stay 111 ticks
+# to ICON rockets, no credit
+KEPT_ARMS = {205: {'Chef': ('Glasses', (0x10024929,), {'shop_chef', 'shop_tube'},
+                            {'shop_chef_blind', 'shop_eelbasket'})}}
+
+
+def code_stays_kept(n):
+    """{mobile item: {'item': the item to be taken first, 'PCUseSeconds': the
+    stay}} of KEPT_ARMS: the station's steps run in the arm's scene, their
+    flow's ticks and the tick of the walk after it as a lap stay's
+    (code_stays); an arm with a SHOUT or a part of unknown length is left
+    out"""
+    d = Data(n)
+    out = {}
+    for item, (needs, steps, shown, hidden) in KEPT_ARMS.get(n, {}).items():
+        lv = Level(n)
+        lv.present = (set(lv.present) - set(hidden)) | set(shown)
+        ev = []
+        for st in steps:
+            evs, _nx = run_step(lv, st, dict(LAP_BYTES.get(n) or {}), unknown=0, latch=1)
+            ev += ([('STEP',)] if ev else []) + evs
+        fl = _flow(d, ev)
+        if any(kind in ('shout', 'unknown') for _t, kind, _x in fl):
+            continue
+        out[item] = {'item': needs, 'PCUseSeconds': _secs(fl[-1][0] + 1)}
+    return out
+
+
 def scene_plain(n):
     """{mobile item: {stand, clip, repair, tail}} of SCENE_PLAIN: the plain
     flow's stand up to its repair (the step's own ticks and the first part,
@@ -4559,6 +4597,23 @@ def code_stays_tricked(n):
                     (lambda o, a, ks=rows_v: all(own_of(item, k)(o, a) for k in ks))
                 e = entry(ev2, own_i, LAP_WALKS.get(n, {}).get(lap[rows_v[0] if prefix else i][0], True)) \
                     if ev2 is not None else None
+                if e is not None and e['tail'] is not None and item in trick:
+                    # the lap's passing steps after the station's (PASS_TICKS: a
+                    # tick of the script each, no icon of their own) follow its
+                    # tricked step as they follow the plain one where it names
+                    # the same next step: 205's sand lion — the kid's rebuild
+                    # step 0x10023dee between the repair's switch and the
+                    # mat's step (the repair done in 2696 on the original,
+                    # ICON pingpong in 2697; the skis' repair's done tick is
+                    # the eel's own, 3391)
+                    passes = sorted(set(r for (pi, _pj), rs in (PASS_TICKS.get(n) or {}).items()
+                                        if pi == i for r in rs))
+                    if passes and not set(passes) & set(rows_v) and all(lap[r][2] == '-' for r in passes):
+                        lvt = Level(n)
+                        lvt.present = (set(lvi.present) - trick[item][1]) | trick[item][0]
+                        _evt, nxt = run_step(lvt, lap[i][1], dict(byi), latch=lat)
+                        if nxt == lap[passes[0]][1]:
+                            e['tail'] = round(e['tail'] + len(passes) / 12.0, 6)
                 if e is not None and e['credit'] is None and item in CREDIT_BY.get(n, {}):
                     (po, pa), who, (ho, ha) = CREDIT_BY[n][item]
                     fl = _flow(d, ev2, own_i, LAP_WALKS.get(n, {}).get(lap[rows_v[0] if prefix else i][0], True))

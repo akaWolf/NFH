@@ -827,6 +827,11 @@ def write_tricked_keys(ov, n, clips):
             # part after the partner's (203's chili paper: the flush, then
             # SHOUT 0 and the repair)
             _set_key(ov['patches'], partner, 'PCPairNext', item)
+    # a trick that plays only once another item is taken, and the station's
+    # other arm until then (PCTrickNeedsTaken: 205's chef and his glasses)
+    ov['patches'] = _strip_key(ov['patches'], 'PCTrickNeedsTaken')
+    for item, kept in sorted(lap_model_s2.code_stays_kept(n).items()):
+        _set_key(ov['patches'], item, 'PCTrickNeedsTaken', kept)
     ov['patches'] = _strip_key(ov['patches'], 'PCPlain')
     for item, plain in sorted(lap_model_s2.scene_plain(n).items()):
         # the flow a mobile tricked state plays that is no PC trick (202's

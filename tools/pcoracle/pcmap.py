@@ -44,8 +44,11 @@ class PCMap(pcgeo.MapOps):
         self.uses = set(); self.hideouts = {}; self.contents = {}; self.woody_time = {}; self.games = set()
         try:
             self.placed = set(re.findall(r'<object [^>]*name="([^"]+)"', rd('level.xml')))   # placed at the start
+            # (the ones level.xml places unseen, visible="false": the variants a switch or a combination
+            # shows later — 205's pond/box_open under the closed pond/box)
+            self.hidden0 = set(re.findall(r'<object [^>]*name="([^"]+)"[^>]*visible="false"', rd('level.xml')))
         except OSError:
-            self.placed = set()
+            self.placed = set(); self.hidden0 = set()
         for m in re.finditer(r'<object name="([^"]+)"[^>]*>(.*?)</object>', rd('objects.xml'), re.S):
             if re.search(r'<action name="use" actor="woody"', m.group(2)): self.uses.add(m.group(1))
             # a `game` object (its flag): the GUI's click on it is the minigame's CombineMsg with no second
@@ -97,6 +100,35 @@ class PCMap(pcgeo.MapOps):
         fam = self.family(obj)
         same = [o for o in self.placed if '/' in o and self.family(o) == fam]
         return same[0] if len(same) == 1 else obj
+
+    def closed_form(self, obj):
+        """the object a click opens into `obj`: the sole ingredient of the combination named `obj` (no tool,
+        no game) while `obj` itself starts unseen and the ingredient is in the scene — 205's tube box is
+        pond/box, its `use` the opening, and the container pond/box_open stands in its place afterwards"""
+        if obj is None or obj not in self.hidden0: return None
+        for name, ings, game in self.combos:
+            if name == obj and len(ings) == 1 and not game and ings[0] in self.placed and ings[0] not in self.hidden0:
+                return ings[0]
+        return None
+
+    def keeper_ticks(self, obj, action):
+        """the ticks of a keeper's own action on a guarded object (objects.xml: the action's actor is no
+        Woody — 205's chef puts his glasses down, `put` 14, and the switch to the unguarded shop/glasses
+        follows the job); None if unknown"""
+        if not hasattr(self, '_data'):
+            try:
+                import lap_model_s2; self._data = lap_model_s2.Data(self.n)
+            except Exception:
+                self._data = None
+        if self._data is None: return None
+        try:
+            e = self._data.objects.get(obj) or {}
+            for (actor, name) in (e.get('act') or {}):
+                if name == action and actor != 'woody':
+                    return self._data.action_ticks(obj, action, actor)
+        except Exception:
+            return None
+        return None
 
     def woody_ticks(self, obj, action):
         """the ticks Woody's action on the object takes in his queue — objects.xml time="N" as N + 2, an

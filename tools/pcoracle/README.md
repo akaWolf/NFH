@@ -430,6 +430,36 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   as the walk ended (his tick records) — the walk step's check reads it
   (15 px across); the harness clicks inside the zone's box and keeps the
   oracle's place for him (`tests/run_tricks.py leg_gopc`).
+- A pick-up the original never played — a `take` the runner timed out on
+  whose object is a container (its pick-up is an action of its own) with
+  no `take` of it in the trace, a keeper's of the guarded variant aside —
+  replays as `visit <Item> <room> <x> <y>`: the item's walk with no use
+  (`leg_visit`: he stands at the item's height, 214's cloth, and walks
+  down from it on his next input as the original from the hotspot), the
+  floor point where the walk cannot be made; a combination the original
+  then played with that item gets `give <Type>` first (the injected
+  CombineMsg is not checked against his pockets: 205's glasses on the
+  statue, 214's cloth on the glass). A pick-up sent more than once — the
+  runner's window retries — is the input before the object's `take`; the
+  first earlier one is the `visit`, the rest are dropped (205's glasses:
+  sent at 953 and 970, taken on 1088). Each run of a leg is read apart (208
+  takes the mouse twice).
+- The runner (`oracle.py`, `pcmap.py`): a container a click opens first —
+  the object level.xml places unseen under the closed one, the result of
+  its single-object combination (205's pond/box -> pond/box_open) — takes
+  the GUI's NULL combine on the closed one, and an `autotake` one hands
+  its content over with the opening (a second click on the open box is
+  declined); a guarded pick-up is sent again once the keeper's `put` has
+  run its ticks and the unguarded object is in the scene (205's chef: `put`
+  14, shop/glasses there for his 60-tick count, every 152 ticks — an
+  input 7 ticks into the put named an object not in the scene and was
+  dropped); `whenzone` does not take a station action that carries the
+  neighbour through another room's x range for his walk into it (205's
+  ski ride along the water under the right beach).
+- 205's runs: `armm1` (the plan's own, 2026-12-25 with the runner as
+  above), `armnoglass` (the tube laid, the glasses never taken: the
+  seeing chef) and `armearly` (the three beach tricks a lap early, the
+  skis' combination declined mid-ride).
 
 - `tick/` — the tick-for-tick readers of a replay made with a row every
   frame (`NFH_STATE_EVERY=1`), the bench under `$NFH_BENCH` (`~/nfh-bench`:

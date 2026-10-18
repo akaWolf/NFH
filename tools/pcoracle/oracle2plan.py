@@ -86,6 +86,120 @@ if logp.endswith('.jsonl'):
     wx = {r['tick']: ((r.get('actors') or {}).get('woody') or {}).get('x') for r in recs if r.get('ev') == 'tick'}
     wy = {r['tick']: ((r.get('actors') or {}).get('woody') or {}).get('y') for r in recs if r.get('ev') == 'tick'}
     wa = {r['tick']: ((r.get('actors') or {}).get('woody') or {}).get('anim') for r in recs if r.get('ev') == 'tick'}
+    def taken(tick):
+        # the inventory types a `take` (or an unlock that takes) had brought him by `tick`: the legs'
+        # verdicts, and the containers' `take` actions for the legs the runner timed out on
+        got = set()
+        for x in recs:
+            if x['tick'] > tick:
+                break
+            if x.get('ev') == 'leg' and x.get('why') in ('ok', 'taken with the unlock'):
+                w = (x.get('leg') or '').split()
+                if w and w[0].rstrip('!') == 'take' and len(w) > 2:
+                    got.add(w[2])
+        for x in recs:
+            # (a keeper's own `take` of the guarded variant is no pick-up of Woody's: 205's chef and his
+            # glasses, shop/glasses_guarded every 152 ticks)
+            if x.get('ev') == 'action' and x['tick'] <= tick and len(x.get('args') or []) > 2 \
+                    and x['args'][2] == 'take' and not str(x['args'][1]).endswith('_guarded'):
+                if item_of(x['args'][1]) in gives:
+                    got.add(gives[item_of(x['args'][1])])
+                # (a container named after what it holds: pond/lionhead)
+                t2 = it_of(x['args'][1].rpartition('/')[2])
+                if t2 in inv:
+                    got.add(t2)
+        return got
+    def refused(tick):
+        # the types whose `take` the original declined before `tick` — or never played: a leg the runner
+        # timed out on whose object is a container (its pick-up is an action of its own, objects.xml's
+        # content) and shows no `take` through the leg (never_taken: 205's glasses, sent nine times at
+        # the guarded variant's moments)
+        return {(x.get('leg') or '').split()[2] for x in recs
+                if x.get('ev') == 'leg' and x['tick'] <= tick
+                and (x.get('why') == 'declined' or (x.get('why') == 'timeout' and x.get('leg') in never_legs))
+                and (x.get('leg') or '').split()[:1] and (x['leg'].split()[0].rstrip('!') == 'take')
+                and len(x['leg'].split()) > 2}
+    # the `take` legs the runner timed out on that the original never played: {leg: (the object, the
+    # first input's tick, the leg's end)} — the object a container, no `take` of its family but a keeper's
+    # between the two
+    contents = {}
+    if n >= 200:
+        sys.path.insert(0, HERE)
+        try:
+            import pcmap
+            contents = pcmap.PCMap(n).contents
+        except Exception:
+            contents = {}
+    # (a plan may name one leg twice — 208's mouse, taken again for the second trick: each run of a leg,
+    # its inputs up to its verdict, is read apart; {an input's tick: the run})
+    runs = []; open_runs = {}
+    for r in recs:
+        if r.get('ev') == 'injected' and r['step'].get('leg'):
+            leg = r['step']['leg']
+            if leg not in open_runs:
+                open_runs[leg] = {'leg': leg, 'ins': [], 'end': None, 'why': None}
+                runs.append(open_runs[leg])
+            open_runs[leg]['ins'].append(r)
+        elif r.get('ev') == 'leg' and r.get('leg') in open_runs:
+            run = open_runs.pop(r['leg'])
+            run['end'] = r['tick']; run['why'] = r.get('why')
+    run_of = {r['tick']: run for run in runs for r in run['ins']}
+    never_taken = {}
+    for run in runs:
+        leg, end = run['leg'], run['end']
+        w = (leg or '').split()
+        if run['why'] != 'timeout' or not w or w[0].rstrip('!') != 'take' or len(w) < 3:
+            continue
+        first = run['ins'][0]
+        if first['step'].get('kind') != 'use' or not contents.get(first['step']['args'][0]):
+            continue
+        obj = first['step']['args'][0]
+        if any(r.get('ev') == 'action' and first['tick'] <= r['tick'] <= end and len(r.get('args') or []) > 2
+               and r['args'][2] == 'take' and family(str(r['args'][1])) == family(obj)
+               and not str(r['args'][1]).endswith('_guarded') for r in recs):
+            continue
+        never_taken[first['tick']] = (obj, first['tick'], end)
+        for r in run['ins']:
+            never_taken[r['tick']] = (obj, first['tick'], end)
+    never_legs = {run_of[t]['leg'] for t in never_taken}
+
+    # a pick-up sent more than once (the runner's window retries, an opening and the take after it): the
+    # input the original played is the one before the family's `take` — the earlier ones are the walk the
+    # first of them made, the later ones nothing (205's glasses: sent at 953 and 970 into the chef's
+    # window too late to reach them, taken on the 1088 one; the tube box: the opening's click takes the
+    # tube, a second click on the open box declined). {leg: {an input's tick: 'take' | 'walk' | None}}
+    resent = {}
+    for run in runs:
+        leg, ins = run['leg'], run['ins']
+        w = leg.split()
+        if len(ins) < 2 or w[0].rstrip('!') != 'take' or len(w) < 3 or ins[0]['tick'] in never_taken \
+                or run['why'] == 'declined':
+            continue
+        fam = family(ins[0]['step']['args'][0])
+        if not any(c for o, c in contents.items() if family(o) == fam):
+            continue
+        tk = next((r['tick'] for r in recs if r.get('ev') == 'action' and r['tick'] >= ins[0]['tick']
+                   and (run['end'] is None or r['tick'] <= run['end'] + 24)
+                   and len(r.get('args') or []) > 2 and r['args'][2] == 'take'
+                   and family(str(r['args'][1])) == fam and not str(r['args'][1]).endswith('_guarded')), None)
+        if tk is None:
+            continue
+        chosen = max((r['tick'] for r in ins if r['tick'] <= tk), default=None)
+        if chosen is None:
+            continue
+        marks = {}
+        walked1 = False
+        for r in ins:
+            if r['tick'] == chosen:
+                marks[r['tick']] = 'take'
+            elif r['tick'] < chosen and not walked1 and wx.get(r['tick']) != wx.get(chosen) \
+                    and (wa.get(chosen) or '').startswith('ms'):
+                marks[r['tick']] = 'walk'; walked1 = True
+            else:
+                marks[r['tick']] = None
+        for r in ins:
+            resent[r['tick']] = (marks, chosen)
+
     def patch_room(e, default):
         # the PC room of the patch's zone — the object's place, not its name's prefix (202's pond/rake
         # lies on the beach: beachright, 1315 / 617)
@@ -161,6 +275,33 @@ if logp.endswith('.jsonl'):
                     evs.append((r['tick'], walk))
                 continue
             st = r['step']; sn = bool(st.get('sneak', False))
+            if r['tick'] in never_taken:
+                # a pick-up the original never played: the walk its first input made, where it made
+                # one (he stands on the object's hotspot at the leg's end), and nothing for the rest
+                obj, t1, end = never_taken[r['tick']]
+                if r['tick'] != t1:
+                    continue
+                for e in ov['patches']:
+                    ap = ((e.get('set') or {}).get('PCApproach') or {}).get('Woody')
+                    if ap and ap.get('obj') == obj and isinstance(ap.get('x'), (int, float)):
+                        x0, x1 = wx.get(r['tick']), wx.get(end)
+                        if x0 is not None and x1 is not None and abs(x1 - ap['x']) <= 2 and abs(x0 - ap['x']) > 2:
+                            if sn != flag: evs.append((r['tick'], 'sneak on' if sn else 'sneak off')); flag = sn
+                            # (the port's own walk to the item, no use: `visit` — he stands at the
+                            # item's height and his next walk leaves from there, 214's cloth)
+                            evs.append((r['tick'], 'visit %s %s' % (st['leg'].split()[1], gopc(
+                                patch_room(e, st['to']), ap['x'], r['tick']).split(' ', 1)[1])))
+                        break
+                continue
+            if r['tick'] in resent:
+                marks, chosen = resent[r['tick']]
+                what = marks.get(r['tick'])
+                if what is None:
+                    continue
+                if what == 'walk':
+                    if sn != flag: evs.append((r['tick'], 'sneak on' if sn else 'sneak off')); flag = sn
+                    evs.append((r['tick'], 'visit %s %s %d %d' % (st['leg'].split()[1], st['to'], wx[chosen], wy[chosen])))
+                    continue
             if sn != flag: evs.append((r['tick'], 'sneak on' if sn else 'sneak off')); flag = sn
             walk = unplayed(st, r['tick'])
             if walk is not None:
@@ -169,7 +310,20 @@ if logp.endswith('.jsonl'):
             # (`park Zone02`, `walk x y`) lets the port's harness pick its point, 29 px off on 104
             if st.get('kind') == 'goto' and len(st.get('args') or []) == 2 and not st.get('resneak'):
                 evs.append((r['tick'], gopc(st['args'][0], st['args'][1], r['tick'])))
-            elif not st.get('resneak'): evs.append((r['tick'], st['leg']))
+            elif not st.get('resneak'):
+                # a combination the original played with an inventory item he never took: the injected
+                # CombineMsg names the item and the game's handler does not ask for it (205's tube: the
+                # box's take declined at 214, `shop/eelbasket tube` played at 2982) — the port's Woody
+                # is handed it for the leg (`give <Type>`, tests/run_tricks.py)
+                words = st['leg'].split()
+                if st.get('kind') == 'combine' and len(words) > 2 and words[2].startswith('IT') \
+                        and words[0].rstrip('!') in ('usewith', 'prime') and words[2] not in taken(r['tick']) \
+                        and words[2] in refused(r['tick']) \
+                        and any(x.get('ev') == 'action' and x['tick'] >= r['tick'] and len(x.get('args') or []) > 2
+                                and x['args'][1] == st['args'][0] and x['args'][2] == st['args'][1]
+                                for x in recs):
+                    evs.append((r['tick'], 'give %s' % words[2]))
+                evs.append((r['tick'], st['leg']))
     # a bare click on the valve that ships open (113's ValveMain, MainValveOpen) is one click on the
     # PC whatever it leaves — shut or open — where the port's `use` clicks on until the item is tricked
     toggles = {(o.get('data') or {}).get('m_GameObject', {}).get('name') for o in raw['objects'].values()

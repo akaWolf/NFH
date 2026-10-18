@@ -407,6 +407,17 @@ are the code's. `tools/pcoracle/oracle2plan.py` writes a `gopc` with the
 room the object lies in (the overlay patch's zone, not its name's
 prefix) and the height the original's Woody stood at.
 
+2026-10-18, 205 whole. `lap_model_s2`: a tricked flow's tail takes the
+lap's passing steps after the station's (PASS_TICKS, the ones with no
+icon) where its step names the same next one — 205's sand lion, the
+kid's rebuild step: PCShoutTail a tick; `KEPT_ARMS` / `code_stays_kept`
+(PCTrickNeedsTaken): a station's arm while its trick is laid and another
+item is not yet taken — the chef's step with shop/chef and shop/tube in
+the scene, its flow's ticks and the walk's. `pc_reactions.py --runs-s2`:
+PCTrickReturn's stand is the list's tick and the jobs' (36 ticks, 3.0 s
+— it was the jobs' 35 rounded to 2.92), and it carries the run's own
+hotspot (`x`, `px`: the object the continuation step's GoTo names).
+
 `python3 tools/pcref/pc_arms.py [levels] [--all] [--summary]` is the arm
 audit of those scripts: per case, every path through its tests (IsVariant /
 IsTricked / isPresent / LOOKUP / INV / a class byte) with the steps' ticks
