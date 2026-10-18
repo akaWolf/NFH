@@ -56,11 +56,6 @@
    "PCUseSecondsTricked": 6.416667
   }
  },
- "207": {
-  "Shell": {
-   "PCUseSeconds": 6.0
-  }
- },
  "208": {
   "IndianPlatform": {
    "PCFixSeconds": 1.833333,
@@ -87,28 +82,6 @@
   },
   "PlantCarnivore": {
    "PCUseSecondsTricked": 8.58
-  }
- },
- "214": {
-  "Pistol": {
-   "PCClipSeconds": {
-    "PistolFire": 8.42,
-    "PistolPlay": 8.5
-   },
-   "PCCreditAt": null,
-   "PCCreditInClip": {
-    "PistolFire": 5.75
-   },
-   "PCJingleAt": null,
-   "PCUseSeconds": null,
-   "PCUseSecondsTricked": null,
-   "PCWaitFor": {
-    "at": "inside",
-    "clip": "WaitWatch",
-    "item": "DeckChairMother",
-    "role": "Mother",
-    "then": 0.92
-   }
   }
  },
  "_note": "Keys of the Season 2 overlays measured on the originals' runs (tools/pcoracle: the idle, park and arm runs' traces) where the lap model does not read the flow, or reads another branch: applied over pc_durations_s2.py's generated keys (apply_measured), null removes a generated key. Per level and mobile item."

@@ -348,7 +348,17 @@ def bar_secs(n, step, chair):
     # the chair's parts wherever her lap has them (214's `enter` is the
     # go-and-enter step's before the bar step, 0x10039e6c)
     parts = {(o, a): t for cur, ps in lap for o, a, t in ps if o == chair}
-    sit, sleep, leave = parts[(chair, 'enter')], parts[(chair, 'bar')], parts[(chair, 'leave')]
+    d = lap_model_s2.Data(n)
+    # on the original's ticks (214's arm run): the `enter` from the tick
+    # after her arrival, done — her flag 4 cleared, 0x10039efa — a job's
+    # ticks later (39 -> 50); the bar made in its step's tick counts from the
+    # next and its continuation runs the tick after the last (2005 -> 2606:
+    # the lap's bar part has that tick in it); the route's `leave` from the
+    # tick after the continuation's ICON, her first move in its done tick
+    # (1463 -> 1481)
+    sit = d.job_ticks(chair, 'enter', 'mother') + 1
+    sleep = parts[(chair, 'bar')]
+    leave = d.job_ticks(chair, 'leave', 'mother') + 1
     return round(sit / 12.0, 6), round(sleep / 12.0, 6), round(leave / 12.0, 6)
 
 
@@ -420,7 +430,7 @@ def pc_actions(d):
         a = m.group(2)
         g = lambda k: (re.search(r'(?:^| )' + k + r'="([^"]*)"', a) or [None, None])[1]
         tv = g('time') or 'auto'
-        out.append((g('actor'), obj, g('name'), g('actoranim'), round(int(tv) / 12.0, 1) if tv.isdigit() else tv))
+        out.append((g('actor'), obj, g('name'), g('actoranim'), round(int(tv) / 12.0, 6) if tv.isdigit() else tv))
     return out
 
 
@@ -545,7 +555,7 @@ def main(argv):
             print('   %-18s %-7s %5.1f s  <- PC %s%s   (mobile %s)' % (
                 item, role, secs, ' + '.join(pcs), ' - walk %.1f' % walk if walk else '',
                 ', '.join('%.1f' % x[1] for x in m) or '?'))
-            per.setdefault(item, {})[role] = round(secs, 2)
+            per.setdefault(item, {})[role] = round(secs, 6)
         bars = {}
         for item, (step, chair) in BARS.get(n, {}).items():
             sit, sleep, getup = bar_secs(n, step, chair)

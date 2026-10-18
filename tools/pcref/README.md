@@ -337,6 +337,30 @@ writes PCApproach `inv` (an action of the actor's on the object plays him
 (level.xml's order of the actors: the tick's) and Woody's object by the
 tricked variant (WOODY_TRICKED: 202's rake).
 
+2026-10-18, the third round (214 and 207 on the original's ticks). The
+lap model runs a station's step in the states the tricks leave:
+`FIRED_ARMS` / `code_stays_fired` its own trick played (PCUseSecondsFired:
+214's closed hatch), `WHEN_FIRED_ARMS` / `code_stays_when_fired` another
+item's (PCWhenFired: the shower with Olga in it), `SECOND_PRESENT` its
+second trick (PCSecondTricked, the keys the runtime swaps in),
+`code_passes` (with `PASS_PRESENT` where another actor makes the last
+switch) the steps that build nothing afterwards (PCPassAfter {icon}).
+`HIT_AT` times a co-actor's run from a station (PCHitRun alone), a third
+element of a `HIT_FROM` entry her own leave list before the GoTo (207's
+Olga). `runs_before` is level.xml's order: a poll's turn of the tick
+(the linked flow's resume, PCExtraPaysAfterHit and PCResumeHeadSeconds).
+The walker names an action of the actor's own whose object is copied from
+the actor (`$self`, fcn.1003cc45 before a DO), tags a composite's children
+('child': no tick of their own, fcn.1000dada) and gives a scene's drop
+after the SHOUT in ticks (`shout+N`). `pc_durations_s2.py` takes 214's
+pistol from the code (CLIPS, WAITS `at: inside`, CREDIT_IN; `CLIP_FLOWS`
+keeps a clip-timed station's reaction keys); `pc_catch_s2.py` writes
+PCHideout `clear_after` for a flag a step clears as the `enter` ends
+(`clear_enter`); `pc_durations_others.py` times the Mother's bar chair by
+the jobs' ticks (the sit and the get-up a tick over the job, six
+decimals). `measured_s2.json` lost 214's pistol and 207's shell: both are
+the code's now.
+
 `python3 tools/pcref/pc_arms.py [levels] [--all] [--summary]` is the arm
 audit of those scripts: per case, every path through its tests (IsVariant /
 IsTricked / isPresent / LOOKUP / INV / a class byte) with the steps' ticks

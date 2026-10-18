@@ -123,6 +123,16 @@ CLIPS = {202: {'Swimming': {'WaitSea': ('anim', 'neighbor', 'waitsea'),
               # after (his handler 0x1001b4f6 -> 0x1001aecc) — the order's push,
               # job and offer over the mobile's three stands
               'CallRTMother': {'Stand_Left': ('job', 'mother', 'order', 'mother', 3)}},
+        # 214's pistol (his step 0x1003aa93 polls the Mother in her deck
+        # chair every tick, the `wait` clip between the polls; once she sits
+        # awake the `use` alone, built in the poll's own tick — the
+        # arrival's where she sits already: 597, its first update 598, done
+        # in 698 on the original. Tricked, the camera element, the pistol
+        # shown on the ground and the manipulated pistol's `use`,
+        # 0x1003ac61-0x1003ad3f — no run of the original has it yet)
+        214: {'Pistol': {'PistolPlay': ('bottomleft_pistol', 'use', 'step'),
+                         'PistolFire': ('parts', (('step',), ('ticks', 2),
+                                                  ('bottomleft_pistol_manip', 'use')))}},
         # 205's table (his table step 0x100254d5: `play` on the guarded table
         # once Olga is there)
         205: {'TabbleTennis': {'Tennis': ('beachright_pingpong_guarded', 'play'),
@@ -188,7 +198,14 @@ CREDIT_IN = {202: {'BeerMat': ('BeachCrabGetBeer', 'beachright_mat_hn_guarded_ma
                                  'deckchair_hedgehog')},
              # 207's spring board: divingboard_spring on the `dive`'s 17 (its 20
              # clamped by the Loader), PoolSpring
-             207: {'PoolBoard': ('PoolSpring', 'pool_divingboard_spring', 'dive', 'divingboard_spring')}}
+             207: {'PoolBoard': ('PoolSpring', 'pool_divingboard_spring', 'dive', 'divingboard_spring')},
+             # 214's pistol: pistol 65 ticks into the manipulated pistol's
+             # `use`, after the step's tick and the two elements before it
+             214: {'Pistol': ('PistolFire', 'bottomleft_pistol_manip', 'use', 'pistol')}}
+# the clip-timed stations whose tricked flow is the lap model's all the same
+# (code_stays_tricked): its scene, SHOUT, repair and the co-actor's part are
+# written, the stand and the credit are the clip's (CLIPS, CREDIT_IN)
+CLIP_FLOWS = {214: ('Pistol',)}
 # the linked trick's own record so far into the clip that plays the linked
 # variant's action carrying it (PCLinkedCreditInClip: 210's pole, electrify
 # on the chair's `electrify` tick 0, ChairElectrify)
@@ -222,7 +239,13 @@ WAITS = {202: {'Swimming': {'clip': 'WaitSea', 'role': 'Olga', 'item': 'Submarin
          # start: the awaited role's use begun, `then` her call's job and the
          # offer's tick (an (object, action, actor) part)
          210: {'DeckChair': {'clip': 'ChairAwake', 'role': 'Mother', 'item': 'CallRTMother',
-                             'at': 'start', 'then': [('mother', 'callneighbor', 'mother')]}}}
+                             'at': 'start', 'then': [('mother', 'callneighbor', 'mother')]}},
+         # 214's pistol: the `wait` clip while his step's poll fails — the
+         # Mother's current object the deck chair and her flag 4 clear
+         # (0x1003abc9-0x1003ac19; `at` inside: she sits in it awake, as his
+         # step reads it in its turn of the tick) —, then the `use` at once
+         214: {'Pistol': {'clip': 'WaitWatch', 'role': 'Mother', 'item': 'DeckChairMother',
+                          'at': 'inside', 'then': []}}}
 # the stations whose action posts a behaviour another actor's script answers
 # early in the stay: the seconds from the use's start to the offer — the
 # parts' jobs up to the posting one and the offer's tick (PCBehaviourAt):
@@ -559,18 +582,24 @@ def write_tricked_keys(ov, n, clips):
     for k in ('PCUseSecondsTricked', 'PCUseSecondsLinked', 'PCShout', 'PCFixSeconds',
               'PCCreditAt', 'PCCreditAtLinked', 'PCShoutLinked', 'PCFixSecondsLinked',
               'PCLinkedPaysAt', 'PCHitSeconds', 'PCHitSecondsLinked', 'PCResumeHeadSeconds',
-              'PCExtraCoinLinked', 'PCExtraPaysAtLinked', 'PCTrickArm', 'PCTrickFire',
+              'PCExtraCoinLinked', 'PCExtraPaysAfterHit', 'PCExtraPaysAtLinked', 'PCTrickArm', 'PCTrickFire',
               'PCToiletPaysAt', 'PCFixDepart', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun',
               'PCScene', 'PCSceneLinked', 'PCScenePre', 'PCJingleAt', 'PCJingleAtLinked', 'PCHitJinglesLinked',
-              'PCUseSecondsCompound', 'PCCreditAtCompound', 'PCJingleAtCompound', 'PCExtraPaysAt'):
+              'PCUseSecondsCompound', 'PCCreditAtCompound', 'PCJingleAtCompound', 'PCExtraPaysAt',
+              'PCSecondTricked'):
         ov['patches'] = _strip_key(ov['patches'], k)
     sys.path.insert(0, HERE)
     import lap_model_s2
     rage = lap_model_s2.trick_rage(n)
     pre = lap_model_s2.scene_pre(n)
     for item, tr in sorted(lap_model_s2.code_stays_tricked(n).items()):
-        if item in clips:
+        timed = item in clips
+        if timed and item not in CLIP_FLOWS.get(n, ()):
             continue      # timed per clip (CLIPS)
+        if timed:
+            # ... the reaction's keys alone: the stand and the credit are
+            # the clip's (CLIP_FLOWS)
+            tr = dict(tr, tricked=None, credit=None)
         if tr.get('scene') is not None:
             # the reaction's scene, the level's flag +0x6e that holds the
             # completion (lap_model_s2._scene_span): [rise, drop]
@@ -633,6 +662,19 @@ def write_tricked_keys(ov, n, clips):
             _set_key(ov['patches'], item, 'PCJingleAtCompound', tr['compound_jingles'])
             if tr.get('compound_extra') is not None:
                 _set_key(ov['patches'], item, 'PCExtraPaysAt', tr['compound_extra'])
+        if tr.get('second') is not None:
+            # the second trick's visit (lap_model_s2.SECOND_PRESENT): its
+            # own stand, SHOUT, record and jingles — the keys the runtime
+            # swaps in with the second tricked set (PCSecondTricked); its
+            # scene is the first's
+            if tr['second_scene'] != tr['scene']:
+                raise ValueError('%d %s: the second trick has another scene' % (n, item))
+            sec = {'PCUseSecondsTricked': tr['second'], 'PCShout': tr['second_shout'],
+                   'PCFixSeconds': tr['second_repair'] or 0,
+                   'PCCreditAt': tr['second_credit'], 'PCJingleAt': tr['second_jingles']}
+            if tr.get('second_tail'):
+                sec['PCShoutTail'] = tr['second_tail']
+            _set_key(ov['patches'], item, 'PCSecondTricked', sec)
         if tr.get('linked_jingles') and (tr.get('linked_credit') is not None
                                           or tr.get('linked_pays') is not None):
             _set_key(ov['patches'], item, 'PCJingleAtLinked', tr['linked_jingles'])
@@ -658,6 +700,10 @@ def write_tricked_keys(ov, n, clips):
                 _set_key(ov['patches'], item, 'PCHitJinglesLinked', hj)
             _set_key(ov['patches'], item, 'PCResumeHeadSeconds', tr['linked_after_hit'])
             _set_key(ov['patches'], item, 'PCExtraCoinLinked', rage.get(tr['linked_extra']))
+            if tr.get('linked_extra_after_hit'):
+                # ... so long after the co-actor's action's end — his
+                # resume — where the record's tick falls later
+                _set_key(ov['patches'], item, 'PCExtraPaysAfterHit', tr['linked_extra_after_hit'])
         elif tr.get('linked_extra_at') is not None:
             # the linked shot's third record, its own tick
             # (206's rubberrabbit: the ExtraCoin206)
@@ -793,6 +839,27 @@ def write_code_stays(ov, n, clips):
             if e.get('object') == item and 'PCUseSeconds' in st:
                 st.setdefault('PCWhenPrimed', {}).setdefault(primed, {})['PCUseSeconds'] = secs
                 break
+    # a station's stay once its own trick has played (lap_model_s2.
+    # FIRED_ARMS: 214's hatch, closed by the carpet flow's end) — the
+    # visit's other arm, PCUseSecondsFired
+    ov['patches'] = _strip_key(ov['patches'], 'PCUseSecondsFired')
+    for item, secs in sorted(lap_model_s2.code_stays_fired(n).items()):
+        _set_key(ov['patches'], item, 'PCUseSecondsFired', [secs])
+    # a station's stay once another item's trick has played (lap_model_s2.
+    # WHEN_FIRED_ARMS: 214's shower with Olga in it after the bouquet) —
+    # the item's PCWhenFired arm of that item, other arms left as they are
+    for item, (other, secs) in sorted(lap_model_s2.code_stays_when_fired(n).items()):
+        for e in ov['patches']:
+            st = e.get('set') or {}
+            if e.get('object') == item and 'PCUseSeconds' in st:
+                st.setdefault('PCWhenFired', {}).setdefault(other, {})['PCUseSeconds'] = secs
+                break
+    # a station whose step passes in a tick once its trick has played
+    # (lap_model_s2.code_passes) — the action the mobile takes out of his
+    # list stays as that tick, with or without its icon (PCPassAfter)
+    ov['patches'] = _strip_key(ov['patches'], 'PCPassAfter')
+    for item, spec in sorted(lap_model_s2.code_passes(n).items()):
+        _set_key(ov['patches'], item, 'PCPassAfter', spec)
 
 
 def mobile_icons(n):

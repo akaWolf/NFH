@@ -36,6 +36,10 @@ leave clip; the catchers' are the stations below, per role:
   {"set": [...]}         step clears the flag (and back on at a `set` clip)
   {"until": item}    set at this use when the routine goes on to `item`,
                      kept through the walk, cleared at the end of that use
+  {"clear_after": s} cleared so many seconds into the use — the table's
+                     `clear_enter`: by the step that runs as the object's
+                     `enter` is done, its job's ticks and the tick it starts
+                     after the arrival
 
 The station is the mobile routine item; its PC object is the one the level
 script enters (the go-and-enter helpers fcn.1000ea30 / fcn.1000e7f2, the enter
@@ -84,8 +88,12 @@ HIDEOUTS = {
                                           'set': ['MotherSleepPillow', 'MotherSleepSingle']})}},
     211: {'DeckChairMother': {'Mother': ('topright/deckchair', [0x1002f8ca], {})}},
     212: {'SleepBench': {'Rottweiler': ('midleft/bank', [0x10036550], {})}},
+    # (her awake step clears it in the tick it finds the chair's `enter`
+    # done, 0x10039efa — 11 ticks after her arrival on the original, 39 ->
+    # 50 —, which the pistol step's poll waits for, 0x1003abf6: the tick,
+    # `clear_enter`, not the mobile clip that starts about then)
     214: {'DeckChairMother': {'Mother': ('topright/deckchair', [0x10039eeb, 0x10039efa, 0x1003a1c5],
-                                         {'clear': ['MotherLookLoop'],
+                                         {'clear_enter': True,
                                           'set': ['MotherSleepSingle']})}},
 }
 # the flag setter's mask-4 calls (and the flag element's) outside the enter / leave
@@ -148,6 +156,14 @@ def check():
                     assert clip in clips, (n, role, clip)
                 assert spec.get('until') in (None,) + tuple(st), (n, item, spec)
                 placed.update(a for a in addrs if a in SCRIPT_FLAGS)
+                if spec.get('clear_enter'):
+                    # the `enter` job's ticks (the Loader's time + 2) from
+                    # the tick after the arrival
+                    import lap_model_s2
+                    spec = {k: v for k, v in spec.items() if k != 'clear_enter'}
+                    t = lap_model_s2.Data(n).job_ticks(obj.replace('/', '_'), 'enter', ACTOR[role])
+                    spec['clear_after'] = round((t + 1) / 12.0, 6)
+                    per[role] = (obj, addrs, spec)
                 rows.append((n, item, role, obj, spec, addrs))
     assert placed == SCRIPT_FLAGS, sorted(hex(a) for a in SCRIPT_FLAGS - placed)
     return rows
