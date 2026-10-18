@@ -1360,9 +1360,12 @@ predicate, then the all-tricks win.
   hideout he sits in (a GOTOENTER's stay cut by a run: 101's and 102's
   antenna shout from the sofa) opens with its LEAVE (the walk job's,
   0x475ce6), the stay's PCNextAnim (`Routine._pc1_in_hideout`). A walk
-  the walk-by and slip handlers stop goes on after their list with no
-  `start` (their list pushed on top of his jobs, the mover under it
-  resumed: `Pawn._pc1_resume`). The idle laps: +0.0-0.5 s by the lap
+  the walk-by and slip handlers stop is the class's case run again after
+  their list — its ICON, a new GOTO, a new mover from the animation the
+  list left him in, the `start` px with it (106 on the original: the
+  soap's slip and shout2_extra's ms3, ICON bath at 3136, the first move
+  525 -> 507, 18 px; read until 2026-12 as the stopped mover going on,
+  with none — a move too long). The idle laps: +0.0-0.5 s by the lap
   model (113 177.4 against 176.9); the bubble segments of the idle runs
   against E01-E14 0.21 tick long on average, |d| 0.44 tick over 38 (0.24
   short, 0.68 before; docs/PC_FIDELITY.md). Not known (the bonus taken as
@@ -2971,29 +2974,170 @@ the L201/L206 openings, their mobile lessons under the mobile profile,
 L201's PC tutorial up to the demo lap and L206's PC lesson through to the
 lap under the PC one) — 88 checks.
 
-## The PC profile's Season 1 residue (2026-10-18)
+## The PC profile's Season 1, tick for tick (2026-10-18)
 
-Thirty runs of the original — the fourteen plans and sixteen variants, a
-trick left out and run to the time limit — replay with no step of half a
-second between two bubbles (docs/PC_FIDELITY.md "The laps after the
-tricks"). What they leave, each with its number:
+The originals' runs — the fourteen plans and twenty-four variants, a trick
+left out and the level run to its time limit (tools/pcoracle) — are replayed
+by the port with the state logged every frame (`NFH_STATE_EVERY=1`) and laid
+beside the trace on one clock: a port frame f is the original's tick
+f / 5 + 1. The readers are tools/pcoracle/tick. What is compared: every ICON
+against the bubble, every fire, the neighbour's moves and action starts,
+Woody's door passes. All thirty-eight runs agree on each of them: the same
+tick on both sides. The comparison reads the level's clock (`World.time`),
+not the harness's (0.996 of it under the profile — the earlier "lap a tick
+short" and the drift of a second in five minutes were that reading).
 
-- the port's lap is one tick short of the original's (101: 440 ticks for
-  441, lost in the walk from the window to the sofa — a drift of 0.1 s a
-  lap on every level);
-- a station's redo on the spot opens three ticks early (101's sofa after
-  the fart bag: the original takes 4 ticks from the case's ICON to the
-  `enter`);
-- 110's fire with the plain extinguisher is five ticks short over 19 s
-  (the message steps between the take, the walk back, the extinguish, the
-  shout and the repair);
-- a nearobj trigger behind a door is delivered on the original as the door
-  step ends and his mover makes its first move (105's microwave: he
-  appears at 295 on tick 897, stands three ticks and is stopped at 298 on
-  tick 900); the port delivers it on the tick he appears;
-- 105's first shout comes 0.31 s early;
-- the marbles and 112's skates have not been laid on the original yet (the
-  runner sent them as plain combinations until this date);
+What was read from game.exe to get there:
+
+- **the door step** (update 0x474590, start fcn.004741e0): the actor walks to
+  the door's standing point — up the climb of a back door — and the step
+  waits there while the door's flag 8 is up (fcn.0043c2b0 at 0x474723); the
+  pass that holds the pair raised it on both doors (fcn.0043c280 at 0x474212,
+  0x474221) and drops it in its last update (0x4749d7, 0x4749e4). Woody's jobs
+  run before the neighbour's in a tick: the neighbour starts in the tick
+  Woody's pass ends, Woody the tick after the neighbour's (`Pawn._pc1_pair_free`,
+  `_wait_for_passing`; twenty hand-overs in the traces). The mobile parks
+  the pawn at the foot of the stairs;
+- **a fire's own clip** named by a register is the neighbour's action of that
+  name; with no record in the level it is the animation alone timed as
+  `auto` — the frames less one, and an ACTION step's two ticks
+  (tools/pcref/trick_branches.py: 108's `spit` 20, `show_black_teeth` 57);
+- **a tricked stand** from the port's `using` — the tick after the case's
+  run — to the fire is the list's first update, its StopMsg where the arm
+  has one, and the jobs: 111's washer and drier arms open with a StopMsg
+  the plain arm lacks, 113's hot heater is 41 ticks, its drill with the
+  fuse out 104;
+- **the DoAction wrapper** (fcn.00479c70) pushes its action at the queue's
+  head by itself: a case that made its list before its test (fcn.00476770)
+  and then takes the plain arm through the wrapper never pushes that list —
+  113's heater vents 55 ticks, not 56 (tools/pcref/lap_model.py `NOLIST`);
+- **the repair helper** (fcn.0047ae70) tests isActorAtObject as the case's
+  sequence is built (0x47aebb), so its list carries a GoTo whenever he is
+  not on the tricked object's hotspot *then*: a case that walks its own GOTO
+  to the object first (`PCFixGoto`, 107's fast wheel) and a case whose own
+  list switches the tricked object in before the fire (`PCFixHelperGoto`,
+  114's black cups) both stand that GoTo out with no move, three ticks; a
+  case that sits through its fire inside the object (`PCFixLeave`, 102's
+  sawed sofa) has the GoTo's walk job leave it first — the `leave` puts
+  him on the object's out point, its last tick the mover's first;
+- **a LEAVE before the fire** puts him on the tricked object's `neighbor_out`
+  (`PCLeavePoint`, applied as the reaction starts): the repair's walk is
+  from there. The occupied object's LEAVE (fcn.00444ad0, fcn.00473ea0) is two
+  ticks of the stand (105's score, 113's cut ladder);
+- **the case's own instants and job-less cases behind a fire** run after the
+  fire's list, a tick each (`PCCaseTail`: an ENTER of the object he sits in
+  already, a switch back, the class's empty cases — 109's cases 28 and 1);
+  the ones before the tricked list's own case are the stand's
+  (`use(..., lead=)` in tools/pcref/pc_reactions.py: 108's lotion behind two
+  IsVariant tests, 109's bottle behind the pig-out case);
+- **a redo after the repair** is the class's cases after the tricked one: a
+  visit's stand less the ticks that case passed in (`PCRedoCut`), or the
+  station's case from its top — the ICON a tick before its first job, the
+  GOTO walked again from where the repair left him (`PCRedoGoto`: 102's
+  sofa, four moves up from the floor; 109's pig);
+- **an urgent that is a case of the class** hands on to the case its code
+  names: the antenna's run to the sofa's (101's case 8 to 1, 102's 9 to 6),
+  whatever the sofa's own trick has done (`PCRedoAfterUrgent`, where the
+  remaster skips an action whose trick has fired); a trigger's handler to
+  the interrupted case again, its ICON included (`Routine._pc_resume_lead`);
+- **a station's own case that sets an ICON** does so in its run, the tick
+  before its first job — the walk's last tick here (`PCIconArrive`: 109's
+  bed, ICON bed over the GOTO and ICON sleep);
+- **a fixing tool's case** (110's extinguisher, 111's vacuum, 113's valves):
+  the take with the list's first update before it and the message step
+  that removes the tool behind it (`PCGrabSeconds`; the tricked arm's own
+  StopMsg in `PCGrabSecondsTricked`), the stand at the target to the fire,
+  the use after the repair, the walk back and the give with the list's
+  closing message and the class's way back to the interrupted case
+  (`PCReturnSeconds`). The next case's ICON comes in the tick of the case's
+  last step, its GOTO a tick on — at the repair's end only where the case
+  ends there. 113's valves are the case alone, seven ticks, after the
+  valve's own ICON in the tick the shout's StopMsg runs;
+- **the noise wake** (level_pig's `wakeup`): the trigger pass of the tick
+  after Woody's move takes it and pushes the list, whose first update pushes
+  the LEAVE — two ticks after the move, the move a pass ends with included;
+  the list's switch back is the tick of the next case's ICON;
+- **112's skates** are one list (0x46303e-0x46355a): a StopMsg, the skate's
+  removal, the gait, the dog's wakeup, the GoTo to kit/window with the
+  `fallout` as its follow-up, a timer of twelve, the callback that puts him
+  on fro/outside (0x462ca0: level.xml's 380/218), the fire, the gait, the
+  GoTo to anc/inside (780/420), the gait, `wheeze`, `shout2`, a StopMsg.
+  The slide's first move is in the trigger's sixth tick, the fall starts in
+  the slide's last, the way back in is walked by the PC's legs from the
+  point he was put on (`PCComeBackPoint`, `PCBreathPoint`) and ends as a
+  GOTO does, two ticks before the list goes on;
+- **Woody's standing animation** decides his walk's first move as the
+  neighbour's does (`Pawn.pc1_anim`: 12 px more from ms3 leftwards or ms1
+  rightwards, 2 on tiptoe, none from ms0, ms2, `smile`, `inv`, `start`):
+  `start` at the entrance, the mover's arrival, the pass's next, his action's
+  actornextanim (`PCWoodyNext`, tools/pcref/pc_woody.py), ms2 after an idle
+  clip. His action's object is the combination's base of the inventory he
+  holds in the item's room, else the object of the item's name
+  (tools/pcref/pc_walks_s1.py `woody_targets`): its `woody` hotspot is where
+  he walks (`PCWalkPoint`), its record how long he acts (`PCWoodySeconds`);
+- **his container step** (0x47ee40) is a state a visit of its update: the
+  `open`, the `take` or — with nothing left — his `surprise`, then, after a
+  take alone, the update that puts the content into his inventory
+  (0x47f107-0x47f139, "not done"), then its end. A take holds his queue a
+  tick longer than its actions (sixteen clicks made during a take walked two
+  records after his standing animation came back, five made during the
+  `surprise` one); a combination that opens a container goes on with that
+  step by itself (111's shovel on the flower, 48 ticks in all; 108's key on
+  the first aid, 21 — the remaster plays its prime clips for the first and,
+  the kit's unlock being a rule of its own, an empty search for the second:
+  either way the clips it plays last the original's action,
+  `World.woody_prime`);
+- **a click made during his action** is a GOTO behind the action's job: the
+  remaster drops a click made during a pick-up (BlockWhenItemPick), the
+  profile keeps it for the action's end (`World._pc1_queues_click`,
+  `Pawn.pc_acting`);
+- **his hideout's leave** is the walk job's of the click that takes him out,
+  its last tick the first move's; the entrance is the front door's pass
+  alone, his `start` in the tick it ends;
+- **the level's clock** (fcn.00438a80, 0x438aee-0x438b79) counts the elapsed
+  ticks against the limit on every update of a running level and posts them
+  each twelfth; Woody's `lose` follows the limit by four ticks (102: 3604 of
+  3600, 111: 7204 of 7200), by 29 where he is busy (105, 114). The
+  remaster's chain reaches its clock arm only with nobody seeing Woody and
+  ends a second short of the limit (`int(time) <= 0`): under the profile
+  the clock runs through a sighting no catch comes of and ends on the limit.
+
+The plans follow: Woody on the original's ticks is later where he takes
+and where a door is handed over, and two of the twenty-eight had a window
+that close — 108's pass into the parrot's room started 1.4 ticks before the
+bird fell asleep (its wait is a second longer), 111's tiptoe out of the
+living room met the neighbour coming down (the bird food is taken on the
+first way up).
+
+Frame bookkeeping the ticks needed: a countdown over a whole number of
+ticks compares with an epsilon (0.25 s less fifteen sixtieths leaves
+4.9e-17, a frame); a hold or an in-stand fire counts from the frame after
+the one that armed it; a step of a leg begun in a frame moves in that
+frame; a held-back click replayed by the frame loop, and a walk a
+behaviour lays on a pawn the script had frozen, have the frame that
+released them for their first; a real sequence on Woody's controller ends
+twice (its last element stands one more period), which a pace over it
+counts in.
+
+What stays, each with its number:
+
+- the port's door pass covers the door step's last tick: the pawn is seen a
+  tick later than on the original and the leg after the pass is a tick
+  shorter (`after` legs) — every door-exit constant is counted from there;
+- the repair's walk to an object off the station (107's wheel, 115 px) is
+  stood out, not walked: the remaster's fix clip plays at the station;
+- Woody's idle clip plays by the remaster's rule (30 s of no input), the
+  original's after 361 ticks without a job (0x479040) — two ticks apart
+  where both fire; only its ms2 is carried;
+- after the time limit the original's neighbour finishes the job he is in
+  (111: nine ticks of a walk) while Woody's `lose` waits its four ticks;
+  the port freezes both on the limit;
+- the pets' own clocks (the dog's whines after the skates' wakeup) and the
+  objects' animations are not in the comparison;
+- a message the original accepts but no click can send — a combination on
+  an object not in the scene (105's football before the piano rolls it in:
+  the action plays, the swap finds nothing, the trick is spent) — has no
+  counterpart: the port's item is not there to click;
 - Season 2's classes have had no pass of this kind.
 
 ## Not implemented

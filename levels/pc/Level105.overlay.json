@@ -47,9 +47,9 @@
    "object": "Piano",
    "component": "TrickItem",
    "set": {
-    "PCUseSeconds": 8.75,
+    "PCUseSeconds": 8.83,
     "PCFixSeconds": 2.083,
-    "PCUseSecondsTricked": 3.833,
+    "PCUseSecondsTricked": 4.0,
     "PCFixPoint": [
      710,
      410,
@@ -104,14 +104,15 @@
     "PCUseSeconds": 3.92,
     "PCShoutSkip": true,
     "PCFixSeconds": 0,
-    "PCUseSecondsTricked": 2.667,
+    "PCUseSecondsTricked": 2.583,
     "PCStopSkip": true,
     "PCEndAfter": "rush",
     "PCCaseGoto": true,
     "PCNextAnim": "ms3",
     "PCPoseAfter": {
      "PCUseSecondsTricked": "ms3"
-    }
+    },
+    "PCCaseTail": 1
    },
    "source": "the PC station's DoActions at 12 ticks a second (level_piano's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): PlantStink <- flower#0 3.9 s"
   },
@@ -135,6 +136,9 @@
     "PCPoseAfter": {
      "PCSurpriseSeconds": "doubletake3",
      "PCFixSeconds": "ms0"
+    },
+    "PCWoodyNext": {
+     "IT_Egg": "smile"
     }
    },
    "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Egg <- kit/microwave egg 26 ticks"
@@ -159,6 +163,9 @@
     "PCPoseAfter": {
      "PCSurpriseSeconds": "doubletake3",
      "PCFixSeconds": "ms0"
+    },
+    "PCWoodyNext": {
+     "IT_Marker": "smile"
     }
    },
    "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Marker <- anc/mum marker 25 ticks"
@@ -183,6 +190,9 @@
     "PCPoseAfter": {
      "PCSurpriseSeconds": "doubletake3",
      "PCFixSeconds": "ms0"
+    },
+    "PCWoodyNext": {
+     "IT_Wcpaper": "smile"
     }
    },
    "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Wcpaper <- toi/toilet toiletpaper 25 ticks"
@@ -193,6 +203,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Bowling": 1.083
+    },
+    "PCWoodyNext": {
+     "IT_Bowling": "smile"
     }
    },
    "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Bowling <- kit/football bowling 13 ticks"
@@ -203,6 +216,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Marker": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Marker": "smile"
     }
    },
    "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Marker <- lir/score marker 25 ticks"
@@ -213,6 +229,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Cheese": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Cheese": "smile"
     }
    },
    "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Cheese <- anc/flower cheese 25 ticks"
@@ -222,50 +241,75 @@
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge take 20 ticks"
+   "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Mobile",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- lir/handyholder take 20 ticks"
+   "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- lir/handyholder open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Drawer",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark take 20 ticks"
+   "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "BowlingBag",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.083
+     "use": 1.333,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/bowlingbag take 13 ticks"
+   "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/bowlingbag open 2 + take 13 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "SoapDish",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/soapbracket take 20 ticks"
+   "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/soapbracket open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Wardrobe",
@@ -274,6 +318,10 @@
     "PCWoodySeconds": {
      "enter": 1.75,
      "leave": 1.75
+    },
+    "PCWoodyNext": {
+     "enter": "inv",
+     "leave": "ms2"
     }
    },
    "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): enter <- anc/wardrobe 1.75; leave <- anc/wardrobe 1.75"
@@ -291,7 +339,10 @@
     "PCSlipSeconds": 2.833,
     "PCFireLead": true,
     "PCReactLead": 2,
-    "PCReactTail": 1
+    "PCReactTail": 1,
+    "PCWoodyNext": {
+     "IT_Soap": "smile"
+    }
    },
    "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Soap <- woody laydown 5 ticks"
   },
@@ -852,6 +903,11 @@
       690,
       420,
       "kit"
+     ],
+     "Woody": [
+      690,
+      420,
+      "kit"
      ]
     }
    },
@@ -866,6 +922,39 @@
       500,
       380,
       "anc"
+     ],
+     "Woody": [
+      500,
+      380,
+      "anc"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "FirstAid",
+   "component": "SearchItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      405,
+      420,
+      "toi"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "ToiletPaper",
+   "component": "SearchItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      530,
+      397,
+      "toi"
      ]
     }
    },
@@ -904,10 +993,10 @@
    "set": {
     "NoticeWhenWalkNearby": false,
     "PCCaseHandler": true,
-    "PCUseSeconds": 2.833,
+    "PCUseSeconds": 2.917,
     "PCCaseGoto": true
    },
-   "source": "level_piano's toilet case (game.exe 0x46ea7b-0x46ec75): the GoTo to toi/toilet (PCCaseGoto), the list's first update, neighbor.puke (31 frames: auto 30, 32 ticks), the StopMsg — 34 ticks; then IsVariant(toi/toiletstuffed) at 0x46ec14 runs the look handler fcn.0047d9e0 (0x46ec54) — level_piano's trigger.xml has no nearobj trigger on the bowl"
+   "source": "level_piano's toilet case (game.exe 0x46ea7b-0x46ec75): the GoTo to toi/toilet (PCCaseGoto), the list's first update, neighbor.puke (31 frames: auto 30, 32 ticks), the StopMsg — 34 ticks; then the next case, IsVariant(toi/toiletstuffed) at 0x46ec14: it runs the look handler fcn.0047d9e0 (0x46ec54), or with the bowl clear pushes nothing and yields, a tick (the oracle's run: the list's first update at 2032, ICON piano at 2066, the first move at 2067 — 35) — level_piano's trigger.xml has no nearobj trigger on the bowl"
   },
   {
    "object": "Ground",
@@ -921,7 +1010,7 @@
    "object": "Piano",
    "component": "TrickItem",
    "set": {
-    "PCRedoSeconds": 8.583,
+    "PCRedoSeconds": 8.667,
     "PCWhenTricked": {
      "Football": {
       "PCUseSeconds": 7.0,
@@ -930,12 +1019,42 @@
     },
     "PCWhenFired": {
      "Football": {
-      "PCUseSeconds": 6.417,
+      "PCUseSeconds": 6.5,
       "PCRedoSeconds": 6.25
      }
     }
    },
-   "source": "Level_Piano's piano cases (game.exe): case 4 reads the class byte +0x18 (0x46da58) — set in the bowling ball's kick branch (0x46e203), never cleared — and plays lir/score's play_piano_noangry with it (0x46db12), play_piano_normally without; case 5 looks kit/football up (0x46deec, fcn.00445040) and plays look_angry (21 ticks) only while it is there. So: the football live — the visit 105 ticks, the play again after the score's repair 103 (the oracle's run nocatch3: 63.08-71.67); the bowling ball laid in its place — no look, 21 ticks less; the ball kicked — noangry, the visit 77 ticks (226.58-233.0) and the play again after the toilet rush 75. PCRedoSeconds had been the noangry 6.25 for every play again"
+   "source": "Level_Piano's piano cases (game.exe): case 4 reads the class byte +0x18 (0x46da58) — set in the bowling ball's kick branch (0x46e203), never cleared — and plays lir/score's play_piano_noangry with it (0x46db12), play_piano_normally without; case 5 looks kit/football up (0x46deec, fcn.00445040) and plays look_angry (21 ticks) only while it is there. So: the football live — the visit 106 ticks, the play again after the score's repair 104 from the case's calls (the oracle's run nocatch3: the calls at 757, look_angry at 839, ICON football at 859, the leave and the first move at 861 — the poll for the football's list sees it done a tick before look_angry's first update); the bowling ball laid in its place — no look, 21 ticks less; the ball kicked — noangry, the visit 78 ticks and the visit after the toilet rush the same (the ENTER at 2192, the first move at 2270). PCRedoSeconds had been the noangry 6.25 for every play again"
+  },
+  {
+   "object": "ToiletPaper",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms1",
+     "empty": "ms2"
+    }
+   },
+   "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/paperbracket open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
+  },
+  {
+   "object": "FirstAid",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.583,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
+    }
+   },
+   "source": "Woody's trick action (level_piano's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/firstaid open 2 + take 16 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   }
  ]
 }

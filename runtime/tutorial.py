@@ -1949,9 +1949,10 @@ class TutorialPC206(_SceneFollow, Tutorial):
             if loop and pawn.anim.has(loop):
                 pawn.anim.play_looping(loop)
             return
+        import pcprofile
         mobile = pawn.anim.sequence_seconds(seq)
         secs = ticks * PC_TICK
-        pawn.anim.time_scale = mobile / secs if (mobile > 0.0 and secs > 0.0) else 1.0
+        pawn.anim.time_scale = pcprofile.Paced(mobile / secs) if (mobile > 0.0 and secs > 0.0) else 1.0
 
         def ended(pawn=pawn, loop=loop):
             pawn.anim.time_scale = 1.0

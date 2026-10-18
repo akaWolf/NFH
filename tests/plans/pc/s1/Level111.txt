@@ -19,8 +19,15 @@
 # into the carpet's room (23.0 s here, E11's 26.3). The rack now fires on
 # his arrival (case 14's OBJ2, docs/PC_VERIFICATION.md): the tank to the
 # airer 23.4 s.
+# v19 (2026-10-18, Woody on the original's ticks: the shovel on the flower is
+# the combination and the flower's open, take and pick, 48 ticks; a take a
+# tick more; a door handed over as the original's door step does): the
+# flower's leg ended 2.5 s later and his tiptoe out of the living room met
+# the neighbour coming down — the harness ran, the dog woke. The bird food is
+# taken on the first way up instead (24.5 s), the flower done by 98.4.
 take Drawer IT_Marbles               # Z01 (~5): he is in the bedroom, then the living room
 whenzone Zone03                      # (10.7) his kitchen: up through the living room (tiptoe: the dog)
+take! Perch IT_Birdfood              # Z02, on the way up
 take! TableShovel IT_Shovel          # Z07
 park! Zone03                         # down to the kitchen (the side door) before he comes up (52.5)
 take! Detergent IT_Detergent         # Z03
@@ -28,7 +35,6 @@ take! RubbishBinCable IT_Cable       # Z03
 whenzone Zone06                      # (57.8) he is upstairs until 116
 take! BasementDrawer IT_Tongs        # Z09
 take! WineCellar IT_Winebottle       # Z09
-take! Perch IT_Birdfood              # Z02
 prime! PlantSoil IT_Shovel           # Z02: the held type becomes IT_Soil
 park! Zone04                         # the bathroom, off his lap, while he comes down (116-122)
 whenzone Zone03                      # (122.3) his lap-2 kitchen: up to the study

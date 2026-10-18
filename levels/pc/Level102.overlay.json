@@ -22,6 +22,15 @@
      420,
      "lir"
     ],
+    "PCFixLeave": [
+     2,
+     [
+      335,
+      420,
+      "lir"
+     ],
+     "ms0"
+    ],
     "PCFireLead": true,
     "PCReactTail": 1,
     "PCCaseGoto": true,
@@ -32,7 +41,9 @@
     "PCPoseAfter": {
      "PCUseSecondsTricked": "ms3",
      "PCFixSeconds": "ms0"
-    }
+    },
+    "PCRedoGoto": true,
+    "PCRedoAfterUrgent": true
    },
    "source": "the PC station's DoActions at 12 ticks a second (level_sofa's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): Sofa <- sofa#0 14.4 s"
   },
@@ -76,6 +87,9 @@
     "PCPoseAfter": {
      "PCSurpriseSeconds": "doubletake3",
      "PCFixSeconds": "ms0"
+    },
+    "PCWoodyNext": {
+     "IT_Egg": "smile"
     }
    },
    "source": "Woody's trick action (level_sofa's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Egg <- kit/microwave egg 25 ticks"
@@ -88,7 +102,7 @@
      "use": 2.083
     },
     "PCFixSeconds": 2.083,
-    "PCUseSecondsTricked": 0.417,
+    "PCUseSecondsTricked": 0.25,
     "PCRunTo": true,
     "PCReactTail": 1,
     "PCPoseAfter": {
@@ -96,7 +110,10 @@
      "PCSurpriseSeconds": "discover3"
     },
     "PCSurpriseSeconds": 0.667,
-    "PCReactLead": 3
+    "PCReactLead": 3,
+    "PCWoodyNext": {
+     "use": "smile"
+    }
    },
    "source": "Woody's trick action (level_sofa's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- lir/tv 25 ticks"
   },
@@ -120,6 +137,9 @@
     "PCPoseAfter": {
      "PCSurpriseSeconds": "doubletake3",
      "PCFixSeconds": "ms0"
+    },
+    "PCWoodyNext": {
+     "IT_Wcpaper": "smile"
     }
    },
    "source": "Woody's trick action (level_sofa's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Wcpaper <- toi/toilet toiletpaper 25 ticks"
@@ -130,6 +150,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Laxative": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Laxative": "smile"
     }
    },
    "source": "Woody's trick action (level_sofa's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Laxative <- kit/beer laxative 25 ticks"
@@ -140,6 +163,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Saw": 15.167
+    },
+    "PCWoodyNext": {
+     "IT_Saw": "smile"
     }
    },
    "source": "Woody's trick action (level_sofa's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Saw <- lir/sofa saw 182 ticks"
@@ -149,30 +175,45 @@
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.333
+     "use": 1.583,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_sofa's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/firstaid take 16 ticks"
+   "source": "Woody's trick action (level_sofa's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/firstaid open 2 + take 16 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Drawer",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_sofa's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark take 20 ticks"
+   "source": "Woody's trick action (level_sofa's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Fridge",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_sofa's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge take 20 ticks"
+   "source": "Woody's trick action (level_sofa's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Wardrobe",
@@ -181,6 +222,10 @@
     "PCWoodySeconds": {
      "enter": 1.75,
      "leave": 1.75
+    },
+    "PCWoodyNext": {
+     "enter": "inv",
+     "leave": "ms2"
     }
    },
    "source": "Woody's trick action (level_sofa's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): enter <- anc/wardrobe 1.75; leave <- anc/wardrobe 1.75"
@@ -644,6 +689,11 @@
    "component": "TrickItem",
    "set": {
     "PCWalkPoint": {
+     "Rottweiler": [
+      200,
+      420,
+      "lir"
+     ],
      "Woody": [
       200,
       420,
@@ -681,6 +731,20 @@
       386,
       387,
       "anc"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "ToiletPaper",
+   "component": "SearchItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      530,
+      397,
+      "toi"
      ]
     }
    },
@@ -736,6 +800,21 @@
     "PCFixSeconds": 0
    },
    "source": "level_sofa's toilet case with the holder empty (0x470282-0x4703bd): ENTER 2, the list's first update, the StopMsg, shit_without_paper (87 ticks) — the fire at 91 ticks — then the FIRE5 toiletpaper (flags 2: no shout; its list's first two ticks and its own nopaper, 15 frames: 16) and LEAVE (2): 111 ticks"
+  },
+  {
+   "object": "ToiletPaper",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms1",
+     "empty": "ms2"
+    }
+   },
+   "source": "Woody's trick action (level_sofa's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/paperbracket open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   }
  ]
 }

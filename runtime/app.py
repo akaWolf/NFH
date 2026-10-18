@@ -799,9 +799,13 @@ class App:
             woody = v.woody
             if woody is not None and woody.stored_input is not None \
                     and not woody.input_locked and not woody.anim.blocking \
-                    and not woody.is_warping and not w.game.ending:
+                    and not woody.is_warping and not woody.pc_acts() and not w.game.ending:
                 click, woody.stored_input = woody.stored_input, None
-                v.world_click(*click)
+                woody.pc_replay = True        # (Pawn._pc1_marks: the held-back click's walk)
+                try:
+                    v.world_click(*click)
+                finally:
+                    woody.pc_replay = False
             if w.is_dexterity_on and woody:
                 v.cam.x, v.cam.y = w.dexterity_focus()
         v._update_camera(dt if igm.time_scale > 0.0 else 0.0)

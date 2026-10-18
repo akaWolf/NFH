@@ -99,7 +99,7 @@
     "PCFixSeconds": 0,
     "PCUseSecondsTricked": 5.333,
     "PCRunTo": true,
-    "PCGrabSeconds": 0.417,
+    "PCGrabSeconds": 0.583,
     "PCToolUseSeconds": 0.0,
     "PCReturnSeconds": 0.0,
     "PCCaseGoto": [
@@ -122,11 +122,11 @@
    "object": "Radiator",
    "component": "TrickItem",
    "set": {
-    "PCUseSeconds": 4.67,
+    "PCUseSeconds": 4.58,
     "PCCaseGoto": true,
     "PCNextAnim": "ms1"
    },
-   "source": "the PC station's DoActions at 12 ticks a second (level_DIY's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): Radiator <- heater#0 4.7 s"
+   "source": "the PC station's DoActions at 12 ticks a second (level_DIY's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): Radiator <- heater#0 4.6 s"
   },
   {
    "object": "Sink",
@@ -154,7 +154,7 @@
     ],
     "PCShoutIndex": 1,
     "PCFixSeconds": 0,
-    "PCUseSecondsTricked": 8.583,
+    "PCUseSecondsTricked": 8.667,
     "PCCaseGoto": [
      true,
      true
@@ -194,7 +194,10 @@
      "PCFixSeconds": "ms0"
     },
     "PCAfterShout": 2.75,
-    "PCAfterShoutFirst": true
+    "PCAfterShoutFirst": true,
+    "PCWoodyNext": {
+     "IT_Painbook": "smile"
+    }
    },
    "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Painbook <- lir/stoolkit painbook 25 ticks"
   },
@@ -204,6 +207,9 @@
    "set": {
     "PCWoodySeconds": {
      "use": 2.083
+    },
+    "PCWoodyNext": {
+     "use": "smile"
     }
    },
    "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bal/anglegrinder 25 ticks"
@@ -214,6 +220,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Honey": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Honey": "smile"
     }
    },
    "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Honey <- lir/stoolkit painbook 25 ticks"
@@ -224,6 +233,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Fuse": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Fuse": "smile"
     }
    },
    "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Fuse <- anc/no_fuse fuse 25 ticks"
@@ -236,7 +248,7 @@
      "IT_Tongs": 2.083
     },
     "PCFixSeconds": 1.083,
-    "PCUseSecondsTricked": 5.833,
+    "PCUseSecondsTricked": 6.0,
     "PCFixPoint": [
      465,
      420,
@@ -247,7 +259,10 @@
      "PCUseSecondsTricked": "ms0",
      "PCFixSeconds": "ms0"
     },
-    "PCRedoShout": true
+    "PCRedoShout": true,
+    "PCWoodyNext": {
+     "IT_Tongs": "smile"
+    }
    },
    "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Tongs <- wor/ladder tongs 25 ticks"
   },
@@ -256,40 +271,60 @@
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark take 20 ticks"
+   "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "BasementDrawer",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bas/workbench take 20 ticks"
+   "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bas/workbench open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "BedDrawer",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bed/bedbox take 20 ticks"
+   "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bed/bedbox open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "RubbishBinCable",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.083
+     "use": 1.333,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/trashcan take 13 ticks"
+   "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/trashcan open 2 + take 13 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Bed",
@@ -298,6 +333,10 @@
     "PCWoodySeconds": {
      "enter": 0.5,
      "leave": 0.5
+    },
+    "PCWoodyNext": {
+     "enter": "inv",
+     "leave": "ms2"
     }
    },
    "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): enter <- bed/bed 0.5; leave <- bed/bed 0.5"
@@ -309,6 +348,10 @@
     "PCWoodySeconds": {
      "enter": 1.75,
      "leave": 1.75
+    },
+    "PCWoodyNext": {
+     "enter": "inv",
+     "leave": "ms2"
     }
    },
    "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): enter <- anc/wardrobe 1.75; leave <- anc/wardrobe 1.75"
@@ -319,6 +362,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Marbles": 0.417
+    },
+    "PCWoodyNext": {
+     "IT_Marbles": "smile"
     }
    },
    "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Marbles <- woody laydown 5 ticks"
@@ -341,7 +387,8 @@
     "PCIconLead": 0.083,
     "PCCaseGoto": false,
     "PCNextAnim": "ms0",
-    "PCNoIcon": true
+    "PCNoIcon": true,
+    "PCLeaveTricked": 0.083
    },
    "source": "the PC station's DoActions at 12 ticks a second (level_DIY's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): LadderDrill <- ladder#0 drill+touch+climb_down+leave 4.08 s"
   },
@@ -376,7 +423,7 @@
     "PCFixSeconds": 0,
     "PCUseSecondsTricked": 3.417,
     "PCRunTo": true,
-    "PCGrabSeconds": 0.417,
+    "PCGrabSeconds": 0.583,
     "PCToolUseSeconds": 0.0,
     "PCReturnSeconds": 0.0,
     "PCPoseAfter": {
@@ -410,10 +457,10 @@
    "object": "Radiator",
    "component": "TrickItem",
    "set": {
-    "PCUseSecondsTricked": 3.5,
+    "PCUseSecondsTricked": 3.417,
     "PCShoutIndex": 1
    },
-   "source": "Level_DIY's heater case 8 with the heater hot (game.exe 0x4523b6): the list's first update and kit/heater_hot's vent (its own vent, auto 39, 41 ticks — the plain heater's is 55), then OBJ2 kit/heater_hot at index 2 — the radiator the valve heated is the trick that pays (the ValveHot's tricked values stand for the dependency's case)"
+   "source": "Level_DIY's heater case 8 with the heater hot (game.exe 0x4523b6): the list's first update, its StopMsg and kit/heater_hot's vent (its own vent, auto 37, 39 ticks — the plain heater's is 55): 41 ticks, the original's run of the hot heater calling the vent in 2887 and the fire's shout in 2929, then OBJ2 kit/heater_hot at index 2 — the radiator the valve heated is the trick that pays (the ValveHot's tricked values stand for the dependency's case)"
   },
   {
    "object": "Zone01",
@@ -1238,6 +1285,11 @@
       465,
       420,
       "wor"
+     ],
+     "Woody": [
+      465,
+      420,
+      "wor"
      ]
     }
    },
@@ -1249,6 +1301,11 @@
    "set": {
     "PCWalkPoint": {
      "Rottweiler": [
+      660,
+      420,
+      "kit"
+     ],
+     "Woody": [
       660,
       420,
       "kit"
@@ -1280,6 +1337,11 @@
       421,
       420,
       "toi"
+     ],
+     "Woody": [
+      421,
+      420,
+      "toi"
      ]
     }
    },
@@ -1291,6 +1353,11 @@
    "set": {
     "PCWalkPoint": {
      "Rottweiler": [
+      475,
+      390,
+      "bas"
+     ],
+     "Woody": [
       475,
       390,
       "bas"
@@ -1308,6 +1375,11 @@
       625,
       390,
       "bas"
+     ],
+     "Woody": [
+      625,
+      390,
+      "bas"
      ]
     }
    },
@@ -1322,6 +1394,76 @@
       386,
       387,
       "anc"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "DeskDrawer",
+   "component": "SearchItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      340,
+      400,
+      "wor"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "ElectricTrap",
+   "component": "ItemAnimationController",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      625,
+      390,
+      "bas"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "ElectricTrapTatter",
+   "component": "TrickItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      625,
+      390,
+      "bas"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "FirstAid",
+   "component": "SearchItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      405,
+      420,
+      "toi"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "Fridge",
+   "component": "SearchItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      640,
+      390,
+      "kit"
      ]
     }
    },
@@ -1353,6 +1495,116 @@
     }
    },
    "source": "Woody's start (tools/pcref/pc_walks_s1.py woody_start: level.xml's position, game.exe's start job fcn.004718b0 — the walk to `anc`, then `start`, a job of its time + 2)"
+  },
+  {
+   "object": "DeskDrawer",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
+    }
+   },
+   "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- wor/ark open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
+  },
+  {
+   "object": "ElectricTrap",
+   "component": "ItemAnimationController",
+   "set": {
+    "PCWoodySeconds": {
+     "IT_Cable": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Cable": "smile"
+    }
+   },
+   "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Cable <- bas/outlet cable 25 ticks"
+  },
+  {
+   "object": "ElectricTrapTatter",
+   "component": "TrickItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 2.083
+    },
+    "PCWoodyNext": {
+     "use": "smile"
+    }
+   },
+   "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bas/tatter use 25 ticks"
+  },
+  {
+   "object": "FirstAid",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
+    }
+   },
+   "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/firstaid open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
+  },
+  {
+   "object": "Fridge",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
+    }
+   },
+   "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
+  },
+  {
+   "object": "LadderDrill",
+   "component": "TrickItem",
+   "set": {
+    "PCWoodySeconds": {
+     "IT_Glue": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Glue": "smile"
+    }
+   },
+   "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Glue <- wor/ladder tongs 25 ticks"
+  },
+  {
+   "object": "ValveHot",
+   "component": "TrickItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 2.083
+    },
+    "PCWoodyNext": {
+     "use": "smile"
+    }
+   },
+   "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bas/heatvalve_off use 25 ticks"
+  },
+  {
+   "object": "ValveMain",
+   "component": "TrickItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 2.083
+    },
+    "PCWoodyNext": {
+     "use": "smile"
+    }
+   },
+   "source": "Woody's trick action (level_DIY's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bas/valve_off use 25 ticks"
   }
  ]
 }

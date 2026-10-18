@@ -33,13 +33,14 @@
     "PCShoutSkip": true,
     "PCFixSeconds": 0,
     "PCUseSecondsTricked": 8.5,
-    "PCFireAt": 6.75,
+    "PCFireAt": 6.667,
     "PCFireLead": true,
     "PCCaseGoto": true,
     "PCNextAnim": "ms3",
     "PCPoseAfter": {
      "PCUseSecondsTricked": "ms3"
-    }
+    },
+    "PCCaseTail": 1
    },
    "source": "the PC station's DoActions at 12 ticks a second (level_suntan's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): CoffeeMaker <- coffee#0 6.6 s"
   },
@@ -63,6 +64,7 @@
      "PCFixSeconds": "ms0"
     },
     "PCRedoShout": true,
+    "PCRedoCut": 1,
     "PCWhenTricked": {
      "SunShade": {
       "PCUseSeconds": 4.0,
@@ -116,9 +118,13 @@
     },
     "PCShoutIndex": 1,
     "PCFixSeconds": 0,
-    "PCUseSecondsTricked": 8.0,
+    "PCUseSecondsTricked": 8.167,
     "PCPoseAfter": {
      "PCUseSecondsTricked": "ms2"
+    },
+    "PCCaseTail": 1,
+    "PCWoodyNext": {
+     "IT_Honey": "smile"
     }
    },
    "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Honey <- bal/suncream honey 25 ticks"
@@ -129,6 +135,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Soil_only": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Soil_only": "smile"
     }
    },
    "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Soil_only <- kit/coffeebox soil 25 ticks"
@@ -139,6 +148,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Pins": 1.083
+    },
+    "PCWoodyNext": {
+     "IT_Pins": "smile"
     }
    },
    "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Pins <- bal/foldingchair pins 13 ticks"
@@ -152,7 +164,7 @@
     },
     "PCShoutIndex": 1,
     "PCFixSeconds": 0,
-    "PCUseSecondsTricked": 7.167,
+    "PCUseSecondsTricked": 7.25,
     "PCFireAt": 2.333,
     "PCFireLead": true,
     "PCRedoSeconds": 3.917,
@@ -161,7 +173,10 @@
      "PCRedoSeconds": "ms3"
     },
     "PCRedoShout": true,
-    "PCRushNext": "CoffeeMaker"
+    "PCRushNext": "CoffeeMaker",
+    "PCWoodyNext": {
+     "IT_Brush": "smile"
+    }
    },
    "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Brush <- toi/toothbrushset brush 25 ticks"
   },
@@ -170,50 +185,75 @@
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/pinboard take 20 ticks"
+   "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/pinboard open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "RubbishBinBanana2",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.083
+     "use": 1.333,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/trashcan take 13 ticks"
+   "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/trashcan open 2 + take 13 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Drawer",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark take 20 ticks"
+   "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "BedDrawer",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bed/bedbox take 20 ticks"
+   "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bed/bedbox open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Fridge",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge take 20 ticks"
+   "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Bed",
@@ -222,6 +262,10 @@
     "PCWoodySeconds": {
      "enter": 0.5,
      "leave": 0.5
+    },
+    "PCWoodyNext": {
+     "enter": "inv",
+     "leave": "ms2"
     }
    },
    "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): enter <- bed/bed 0.5; leave <- bed/bed 0.5"
@@ -233,6 +277,10 @@
     "PCWoodySeconds": {
      "enter": 1.75,
      "leave": 1.75
+    },
+    "PCWoodyNext": {
+     "enter": "inv",
+     "leave": "ms2"
     }
    },
    "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): enter <- anc/wardrobe 1.75; leave <- anc/wardrobe 1.75"
@@ -243,6 +291,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Banana": 0.417
+    },
+    "PCWoodyNext": {
+     "IT_Banana": "smile"
     }
    },
    "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Banana <- woody laydown 5 ticks"
@@ -877,6 +928,11 @@
       285,
       380,
       "anc"
+     ],
+     "Woody": [
+      285,
+      380,
+      "anc"
      ]
     }
    },
@@ -971,6 +1027,11 @@
       445,
       420,
       "bal"
+     ],
+     "Woody": [
+      445,
+      420,
+      "bal"
      ]
     }
    },
@@ -1016,6 +1077,120 @@
     }
    },
    "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots): the alarm's GoTo to the pet (fcn.0047a690: fcn.0044ac80 at 0x47a82f), its level.xml place and `neighbor` hotspot"
+  },
+  {
+   "object": "SoilBag",
+   "component": "SearchItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      560,
+      420,
+      "bal"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "BeeHive",
+   "component": "TrickItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      405,
+      415,
+      "bal"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "FirstAid",
+   "component": "SearchItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      405,
+      420,
+      "toi"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "SunShade",
+   "component": "TrickItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      555,
+      390,
+      "bal"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "SoilBag",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.333,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
+    }
+   },
+   "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bal/soil open 2 + take 13 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
+  },
+  {
+   "object": "FirstAid",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.583,
+     "empty": 1.417,
+     "IT_Key": 1.75
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2",
+     "IT_Key": "ms3"
+    }
+   },
+   "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/firstaid open 2 + take 16 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks; IT_Key <- toi/firstaid_locked key 2 ticks, then toi/firstaid open 2 + take 16 + the pick 1 ticks"
+  },
+  {
+   "object": "SunShade",
+   "component": "TrickItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.083
+    },
+    "PCWoodyNext": {
+     "use": "ms0"
+    }
+   },
+   "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bal/sunshade use 13 ticks"
+  },
+  {
+   "object": "WateringCan",
+   "component": "TrickItem",
+   "set": {
+    "PCWoodySeconds": {
+     "IT_Poison": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Poison": "smile"
+    }
+   },
+   "source": "Woody's trick action (level_suntan's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Poison <- bal/ewer poison 25 ticks"
   }
  ]
 }

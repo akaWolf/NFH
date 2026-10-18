@@ -175,6 +175,11 @@ def pc_branch_of(items, it):
         # (the overlay names the item; the level keys them by pid)
         o = next((x for x in items.values() if x.name == name), None) \
             if items is not None else None
+        if keys.get('PCWhile') and not (o is not None and o.tricked):
+            # (an arm of the trick laid, not of the trick fired: 103's candle
+            # box while the cracker is in it — its take switches the box
+            # back)
+            continue
         if o is not None and (o.tricked or o.got_tricked or o.already_tricked):
             return name, keys
     # the arm while another item stands primed (Item.pc_when_primed: 210's
@@ -291,6 +296,7 @@ class AnimPlayer:
         self.frame = 0
         self.slow_factor = None          # Owner.ShouldSlowAnimations hook
         self._refreshing = False         # inside a Refresh's advance (its tail resets the time)
+        self._tick_frame = None          # the frame (pcprofile.FRAME) of the last update
         self.time_scale = 1.0            # the PC profile's station pace (RoutineAction._pc_use_seconds)
         self.clip_pace = None            # the profile's per-clip seconds of a use (PCClipSeconds)
         self.skip_clip = False           # the profile's clip of 0 seconds: ended on the next tick
@@ -323,6 +329,16 @@ class AnimPlayer:
 
     # -- state -------------------------------------------------------------
     @property
+    def paced(self):
+        """the profile paces the clips to a PC action's ticks: a time_scale
+        set as a pace (pcprofile.Paced) — a pace of 1 too, a clip the
+        remaster made as long as the PC's action (102's beer: TakeInventory
+        1.5 s for `take`'s 18 ticks). Read as no pace, it played as the
+        mobile's own — its first frame an app frame — and the stay ended 6
+        frames short of its ticks"""
+        return self.time_scale != 1.0 or isinstance(self.time_scale, pcprofile.Paced)
+
+    @property
     def anim(self):
         """CurrentAnimation — None before the first SetAnimation
         (AnimationControllerBase.cs:13, 350-371)"""
@@ -347,7 +363,7 @@ class AnimPlayer:
             self.frame = 0
         else:
             self.frame = a.pattern[0] if a.pattern else a.start
-        if pcprofile.is_pc() and self._refreshing and self.time_scale != 1.0 and self.acc < 0.0:
+        if pcprofile.is_pc() and self._refreshing and self.paced and self.acc < 0.0:
             # a paced sequence's next clip (the profile's time_scale): the
             # last frame's overrun carries into its first frame — the PC
             # stay is one count of ticks, where dropping it at each clip
@@ -367,7 +383,17 @@ class AnimPlayer:
             fps = a.fps or 10.0
             frames = len(a.pattern) if a.pattern else (a.end - a.start + 1)
             eff = pcprofile.clip_fps(a.name, fps, frames)
-            if self.time_scale != 1.0 or eff != fps:
+            if self.paced:
+                self.acc = 1.0 / eff             # (in doubles, tick)
+                if self._tick_frame != pcprofile.FRAME:
+                    # started before the controller's update of the frame (a
+                    # timer's callback, a click between frames): that update
+                    # is not the clip's — a clip started in a pawn's or a
+                    # routine's update gets its first a frame on, and both
+                    # last their ticks from the same frame (104's shout
+                    # after the fire's stand: 134 frames for its 27 ticks)
+                    self.acc += pcprofile.FRAME_DT * self.time_scale
+            elif eff != fps:
                 self.acc = _f32(1.0 / _f32(eff))
         self.sprite.cur_frame = self.frame
 
@@ -397,7 +423,7 @@ class AnimPlayer:
             # clip of 0 the PC does not play — it ends on the next tick
             secs = self.clip_pace.get(name)
             mobile = self.sequence_seconds([name]) if secs else 0.0
-            self.time_scale = mobile / secs if (secs and mobile > 0.0) else 1.0
+            self.time_scale = pcprofile.Paced(mobile / secs) if (secs and mobile > 0.0) else 1.0
             self.skip_clip = secs is not None and secs <= 0.0
         self._set_start()
         # InitializeCurrentAnimation -> Owner.BehaviorPlayAnimation(name)
@@ -622,6 +648,7 @@ class AnimPlayer:
         PawnToHideDuringUse resumes where it stopped. A controller with no
         CurrentAnimation refreshes nothing either (cs:179-185: both Refresh
         arms need `CurrentAnimation != null`)."""
+        self._tick_frame = pcprofile.FRAME
         if self.sprite.hidden or self.sprite.current is None:
             return
         if self.pc_paused:
@@ -642,9 +669,15 @@ class AnimPlayer:
         # the 30th tick, where the same sums in doubles leave +1e-17 and
         # cost a 31st — one frame per sheet frame, 61 ticks for a 60-tick
         # BedSleep, 49 for a 48-tick use element (tools/livediff/README.md)
-        if self.time_scale != 1.0:
-            dt = dt * self.time_scale     # the profile only; the mobile path keeps its floats
-        self.acc = _f32(self.acc - _f32(dt))
+        if self.paced:
+            # the profile only; the mobile path keeps its floats. A paced
+            # clip counts in doubles: the stay is whole PC ticks, and the
+            # floats' rounding of each step — one way all along, 6e-8 of
+            # the stay — passed TIMER_EPS on a long one (101's sofa, 14 s:
+            # 841 frames for its 840)
+            self.acc = self.acc - dt * self.time_scale
+        else:
+            self.acc = _f32(self.acc - _f32(dt))
         eps = pcprofile.TIMER_EPS if pcprofile.is_pc() else 0.0
         if self.acc > eps:
             # (the PC profile: a frame paced to whole PC ticks ends on the
@@ -658,7 +691,7 @@ class AnimPlayer:
             # — 107's drawing, 50 frames in 2 ticks) takes the frames its
             # time covers in the same update, where Refresh's one frame an
             # update had stretched it (0.83 s for 0.17)
-            if not (pcprofile.is_pc() and self.time_scale != 1.0) or self.acc > eps \
+            if not (pcprofile.is_pc() and self.paced) or self.acc > eps \
                     or self.anim is not a0 or self.sprite.hidden or self.sprite.current is None \
                     or self.skip_clip:
                 return
@@ -708,7 +741,10 @@ class AnimPlayer:
             fps = pcprofile.clip_fps(a.name, fps, frames)
         # ResetAnimationTime (cs:144-150): `1f / FrameRate` in single
         # precision, the slow factor likewise
-        self.acc = _f32(self.acc + _f32(1.0 / _f32(fps)))
+        if pcprofile.is_pc() and self.paced:
+            self.acc = self.acc + 1.0 / fps      # (a paced clip: in doubles, tick)
+        else:
+            self.acc = _f32(self.acc + _f32(1.0 / _f32(fps)))
         if self.slow_factor:
             self.acc = _f32(self.acc * _f32(self.slow_factor))
         self._refreshing = False
@@ -826,6 +862,7 @@ class Pawn:
         # noise wake's leave running (RoutineState.pc_wake_from_bed)
         self.pc_bed = False
         self.pc_bed_waking = False
+        self.pc_bed_noise = False        # a noise's `wakeup` is on its way (World._pc_bed_noise)
         self._pc_use = None
         self._pc_keep = False
         self._pc_clip = None
@@ -844,13 +881,20 @@ class Pawn:
         # last move's facing as it arrives, a door pass's or an action's next
         # — a mover's first move takes its `start` px from ms1 / ms3 alone
         # (pcprofile.s1_start_ok); None where the profile does not know it.
-        # Woody's is not kept (None: his movers take it as before)
-        self._pc1_posed = pcprofile.is_pc() and not self.nfh2 and role == 'Rottweiler'
-        self.pc1_anim = 'ms' if self._pc1_posed else None
-        # a walk the profile resumes after a reaction that stopped it: the
-        # PC's mover goes on under the reaction's list (pushed on top,
-        # fcn.00444d30), its first move long done (Pawn._pc1_marks)
-        self._pc1_resume = False
+        # Woody's too: `start` as the level opens (his entrance's action,
+        # 0x471503), then his actions' next animations (Item.pc_woody_next:
+        # `smile` after a trick, the object's own ms0 / ms3 / ms1 after a
+        # take, `inv` in a hideout and ms2 out of it) and ms2 after an idle
+        # clip — the originals' runs: his first move from ms3 leftwards 29
+        # px (the walk's 17 and the 12), from ms0, ms2, smile, inv, start
+        # and against the facing 17
+        self._pc1_posed = pcprofile.is_pc() and not self.nfh2 and not pcprofile.SEASON2 \
+            and role in ('Rottweiler', 'Woody')
+        self.pc1_anim = ('ms' if role == 'Rottweiler' else 'start') if self._pc1_posed else None
+        self._move_frame = None          # the frame (pcprofile.FRAME) whose movement step has run
+        self.pc_replay = False           # the route being laid is a held-back click's replay (the frame loops)
+        self.pc_acting = None            # Woody's action under way: its clips' names (World._woody_try_use)
+        self._pc_unlock = None           # the unlock a use follows in one click (World.woody_prime)
         # the walk under way is a Season 1 reaction's GOTO step (goto_item)
         self._pc1_reaction_goto = False
         self.adjacent_zones = spec.get('adjacent_zones') or False
@@ -972,6 +1016,8 @@ class Pawn:
         self._step_sign = None
         self._step_sign_y = None
         self._exit_door = None
+        self._pc1_pass_end = None        # the PC profile's Season 1 pass: World.time of its end
+        self._pc1_pass_after = []        # strips of the pass begun in its last tick (_transit_animations)
         self.world = None                # set by World, for zone reactions
         self.anim.stand_hook = self._switch_to_stand
         self.anim.busy_hook = lambda: self.state != self.IDLE
@@ -1251,6 +1297,7 @@ class Pawn:
         self.hiding_item = item
         self.last_hiding_item = item     # LastHidingItem = HidingItem
         self._pc_leave_anim = None
+        self.pc1_pose((getattr(item, 'pc_woody_next', None) or {}).get('enter') or 'inv')
         if item.hide_woody:
             self.sprite.hidden = True
         p = self.world.players.get(id(item.sprite)) \
@@ -1268,6 +1315,8 @@ class Pawn:
         self.was_hiding = True           # Woody.cs:1101
         item, self.hiding_item = self.hiding_item, None
         self.last_hiding_item = item     # LastHidingItem = HidingItem
+        # (the hideout's `leave` leaves him in its next animation, ms2)
+        self.pc1_pose((getattr(item, 'pc_woody_next', None) or {}).get('leave') or 'ms2')
         if item is None or self.world is None:
             return
         if item.hide_during_woody_anim:
@@ -1287,14 +1336,29 @@ class Pawn:
             # step's second update, 0x473ccc — Pawn.pc_leaving_hideout)
             pcw = getattr(item, 'pc_woody_secs', None) \
                 if pcprofile.is_pc() and pcprofile.rule('durations') else None
-            self.anim.clip_pace = {item.leave_animation: pcw['leave']} \
-                if pcw and pcw.get('leave') else None
+            lv = pcw.get('leave') if pcw else None
+            if lv and not self.nfh2 and not pcprofile.SEASON2:
+                # Season 1: the LEAVE is the walk job's of the click that
+                # takes him out (game.exe 0x475ce6), its last tick the first
+                # move's — 108's bed on the original: the click at 1562, the
+                # `leave` called at 1563 (6 ticks), the first move in 1568
+                lv = max(lv - 1.0 / pcprofile.TICKS_PER_SECOND, 1.0 / pcprofile.TICKS_PER_SECOND)
+            self.anim.clip_pace = {item.leave_animation: lv} if lv else None
             self.anim.time_scale = 1.0
             self.anim.play_single(item.leave_animation)
             # the PC's leave step clears flag 4 once its `leave` has played
             # (GameLogic.dll 0x10006ab7): hidden to the Season 2 catch for
             # the clip (World._pc_s2_sees)
             self._pc_leave_anim = item.leave_animation
+
+    def pc_acts(self):
+        """Woody is in an action of his under the PC profile's Season 1 — one
+        of its clips plays: a click made now is kept and walks him as the
+        action ends (game.exe queues the click's GOTO behind the action's
+        job: 111 on the original, the flower's take from 1774, a click at
+        1779, the walk from 1795)"""
+        a = self.pc_acting
+        return bool(a) and self.anim.anim is not None and self.anim.anim.name in a
 
     def pc_leaving_hideout(self):
         """Woody in his hideout's `leave` clip, still flag 4 to the PC's catch:
@@ -1331,14 +1395,19 @@ class Pawn:
                                   'x': min(max(x, dest.left), dest.right)},
                            on_arrive)
 
-    def goto_zone(self, dest, x, on_arrive=None):
+    def goto_zone(self, dest, x, on_arrive=None, pc1_to=None):
         """Pawn.MoveToGoal(Pawn/Item, Zone, Vector3) with a bare zone target
         (Pawn.cs:428-454) -> InternalMoveToGoal (cs:475-486) ->
-        ConstructLocationPath (cs:545-552) -> BuildPathToTarget (cs:729)"""
+        ConstructLocationPath (cs:545-552) -> BuildPathToTarget (cs:729).
+        `pc1_to`: the PC point the walk is a Season 1 list's GoTo to ([x, y,
+        room]: Pawn._pc1_marks ends its last leg there, a GOTO's)"""
         if dest is None:
             return False
         self._capture_click(dest)
-        return self._route(dest, {'kind': 'point', 'x': x}, on_arrive)
+        final = {'kind': 'point', 'x': x}
+        if pc1_to:
+            final['pc1_to'] = tuple(pc1_to[:2])
+        return self._route(dest, final, on_arrive)
 
     def goto_item(self, it, on_arrive=None, pc1_goto=False):
         """BuildPathToItem (Pawn.cs:811-825): route to the zone, then a
@@ -1629,6 +1698,13 @@ class Pawn:
                 leg = prev.get('pc1_out') if prev.get('kind') == 'door' else prev.get('pc1')
                 if leg is not None and 'to' in leg:
                     self.pc1_pose(self._pc1_leg_end(leg))
+                    if prev.get('kind') == 'point' and self.zone is not None:
+                        # a walk to a floor point: the mover's own target is
+                        # where he stands — the step machine stops within its
+                        # arrival test, 0.03 u short, which maps 3 px off
+                        # (109: Woody on 137/420 after `walk -2.6`, mapped
+                        # back as 140 — the next leg a move short)
+                        self._pc1_at = (tuple(leg['to']), self.zone.pid, self.sprite.x, self.sprite.y)
             self.state = self.IDLE
             # OnPathFinished: the stand switch (Woody.cs:366; the base
             # TakeNextStep's, Pawn.cs:1070) with its Woody clears
@@ -2315,12 +2391,10 @@ class Pawn:
         inside a case keeps the earlier count — the GOTO done in the tick of
         its last move, two ticks with no move (_pc1_close). Each leg's mover
         starts from the neighbour's animation (`anim`, Pawn.pc1_anim): the
-        walk's first from his own — a walk resumed after a reaction from none
-        that takes the `start` px, its mover's first move long done —, a leg
-        after a via from the via's arrival, after a door from the pass's
-        (PCWalkDoor `next`)"""
+        walk's first from his own — after a reaction the one its list left
+        him in —, a leg after a via from the via's arrival, after a door
+        from the pass's (PCWalkDoor `next`)"""
         pre = self.pc1_anim
-        resume, self._pc1_resume = self._pc1_resume, False
         # a walk whose legs the profile cannot lay walks at the mobile's pace:
         # where it leaves him standing is not known
         self.pc1_pose(None)
@@ -2343,8 +2417,14 @@ class Pawn:
         x, y = self.sprite.x, self.sprite.y
         zone = z
         speeds = (v_floor, v_vert)
+        # (a walk after a walk-by's or a slip's handler is the class's case
+        # run again — its ICON, a new GOTO and a new mover: from the
+        # animation the handler's list left, the `start` px with it. 106 on
+        # the original: the soap's slip and shout2_extra's ms3, ICON bath at
+        # 3136, the first move 525 -> 507 — 18 px; taken as the stopped
+        # walk's own mover going on, with none, the walk was a move long)
         leg = {'from': start, 'nat': 0.0, 'after': False, 'floor': floor0, 'v': speeds,
-               'anim': 'mg' if resume else pre}
+               'anim': pre}
         legs = [leg]
         n = len(steps)
         # the station's room GoTo (PCCaseRoom): its case ends as the pass into
@@ -2391,11 +2471,15 @@ class Pawn:
                     legs.append(leg)
                     continue
                 if last:
-                    end = self._pc1_map(zone, tx, ty)
+                    # (a list's GoTo to an object of the PC scene — the skate
+                    # list's anc/inside, fcn.0044ac80 at 0x4633c1: its point
+                    # and a GOTO's ticks after the arrival)
+                    to = st.get('pc1_to')
+                    end = tuple(to) if to else self._pc1_map(zone, tx, ty)
                     if end is None:
                         self._pc1_unmark(steps)
                         return
-                    self._pc1_close(leg, end, gait, True, self._pc1_kind('room', 'walk'))
+                    self._pc1_close(leg, end, gait, True, self._pc1_kind('goto' if to else 'room', 'walk'))
             elif kind == 'door':
                 d = st['door']
                 other = self.level.door_by_pid(d.link_to)
@@ -2477,6 +2561,18 @@ class Pawn:
         moves = any('to' in lg and not lg.get('list') and tuple(lg['from']) != tuple(lg['to'])
                     for lg in legs)
         self.pc1_pose('mg' if moves else pre)
+        # a walk laid once the pawn's movement of the frame has run (a
+        # routine's update after the pawns', the pawn's own arrival): its
+        # first move comes a frame on — that frame is the leg's first. The
+        # PC's job runs in the tick it is pushed in or the next, never a
+        # frame of the port's on: each such walk ran a frame over its ticks,
+        # 101's lap 3 frames in 2445 — 489.6 ticks for the original's 489
+        if self._move_frame == pcprofile.FRAME or self.pc_replay:
+            # (and a click held back while a blocking clip ran — the
+            # entrance's `start`, a hideout's leave — replayed after the
+            # frame that ended it: the PC had queued its GOTO behind that
+            # job, its first update the tick the job ends in)
+            legs[0]['el'] = pcprofile.FRAME_DT
 
     def pc1_pose(self, anim):
         """the Season 1 neighbour's animation is now `anim` (pc1_anim; None:
@@ -2644,8 +2740,23 @@ class Pawn:
         """the ticks of the job-less cases before the neighbour's PC case for
         the coming visit to `it` (PCCaseEmpty, per visit)"""
         v = getattr(it, 'pc_case_empty', None) if (it is not None and self.role != 'Woody') else None
+        if v is not None and getattr(it, 'pc_case_empty_tricked', None) is not None \
+                and it.is_tricked(self.level.items):
+            v = it.pc_case_empty_tricked  # (the tricked arm's list sits in a case the plain visit passes)
         if self._pc1_broken(it):
             v = 0                         # (the broken arm is the GOTO's own next case)
+        if it is not None and self.zone is not None and it.zone == self.zone.pid:
+            # a station whose case follows its room's GoTo (PCCaseRoom),
+            # walked to inside that room: the class is in the station's own
+            # case — the level's first (101's sofa: case 0 the sofa's ICON
+            # and GOTOENTER, 0x4708df, the ENTER 25 ticks after the ICON at
+            # 38, as 102's), or after a reaction there (the antenna's
+            # repair, then the sofa's case: the oracle's 101, the first move
+            # at 1854 and the ENTER on its 21st at 1874) — the room's GoTo
+            # is the window's case's, and the case between them with it
+            cr = it.pc_case_room
+            if (cr[pc_visit_ix(it, len(cr))] if cr else False) if isinstance(cr, list) else bool(cr):
+                v = 0
         if isinstance(v, list):
             v = v[pc_visit_ix(it, len(v))] if v else 0
         return int(v or 0)
@@ -2686,6 +2797,7 @@ class Pawn:
             # update, the GOTO on its second — the next step two ticks on
             t = 2
         leg['to'] = tuple(end)
+        leg['last'] = bool(last)
         leg['secs'] = t / pcprofile.TICKS_PER_SECOND
         leg['scale'] = leg['nat'] / leg['secs'] if leg['secs'] > 0.0 and leg['nat'] > 0.0 \
             else (None if leg['nat'] > 0.0 else 1.0)
@@ -2861,12 +2973,48 @@ class Pawn:
         """MoveToDoor's head (Pawn.cs:1359-1364, MoveToAdjacentZone's
         1271-1276): a pair held by another pawn parks this one standing —
         every frame, so the retry rides the state that called"""
-        if (door.passing is not None and door.passing is not self) or \
-                (other.passing is not None and other.passing is not self):
+        holder = next((p for p in (door.passing, other.passing) if p is not None and p is not self), None)
+        if holder is not None and not self._pc1_pair_free(holder):
             self.velocity = (0.0, 0.0)   # Velocity = zero, then the stand
             self._stand()
             return True
         return False
+
+    def _pc1_doors(self):
+        """the PC profile's Season 1 door step (pcprofile.doors_concurrent)"""
+        return pcprofile.is_pc() and pcprofile.doors_concurrent() and not self.nfh2
+
+    def _pc1_pair_free(self, holder):
+        """game.exe's door step (update 0x474590) waits on its door's
+        standing point while the door's flag 8 is up (fcn.0043c2b0 at
+        0x474723) — raised on both doors of the pair by the pass that holds
+        them (fcn.004741e0: fcn.0043c280 at 0x474212 and 0x474221) and
+        dropped in that door step's last update (0x4749d7, 0x4749e4), the
+        tick its ACTION is done in: the pass's last tick here. Woody's jobs
+        run before the neighbour's in a tick — the neighbour's step finds
+        the pair free in that very tick, Woody's the tick after the
+        neighbour's pass (the original's runs: 108, Woody out of the
+        bedroom's back door in update 1233 and the neighbour, on 572/370
+        since 1229, into it in 1233; 109's 1734 and 1818, 107's 3408 the
+        same; 113's 4508 — the neighbour out, Woody in at 4509 — 110's 2226,
+        112's 1108 and 1731, 114's 1736)"""
+        end = holder._pc1_pass_end
+        w = self.world
+        return self._pc1_doors() and self.role == 'Rottweiler' and holder.role == 'Woody' \
+            and end is not None and w is not None \
+            and w.time >= end - 1.0 / pcprofile.TICKS_PER_SECOND - pcprofile.TIMER_EPS
+
+    def _pc1_strip_ticks(self, door, name, key):
+        """the ticks a Season 1 door strip of this pawn's lasts: the door's
+        own record (Door.pc_door_ticks), else its type's (pcprofile.DOOR_TICKS
+        — the near door's `enter` for a Leave strip, the far door's `leave`
+        for an Enter one); 0 when not known"""
+        t = door.pc_door_ticks.get(self.role, {}).get(key)
+        if t:
+            return t
+        m = pcprofile.DOOR_CLIP.match(name or '')
+        tt = pcprofile.door_ticks(m.group(1), m.group(2), self.nfh2) if m else None
+        return tt[0 if m.group(3) == 'Leave' else 1] if tt else 0
 
     def _begin_transit(self, door):
         """MoveToDoor's portal branch. A flat door fires both sides at once; a
@@ -2879,9 +3027,12 @@ class Pawn:
             self.state = self.IDLE
             return
         if not (pcprofile.is_pc() and door.pc_pass.get(self.role)) \
+                and not (self._pc1_doors() and door.should_walk_up) \
                 and self._wait_for_passing(door, other):
             return                        # IsOtherPawnPassing: wait standing
-                                          # (the PC's claim otherwise, _pc_claim_marks)
+                                          # (the PC's claim otherwise, _pc_claim_marks;
+                                          # Season 1's door step waits on the door's
+                                          # standing point, up the climb: _pc1_pair_free)
         self.portal_move = False          # the pre-arm is consumed
         if door.should_walk_up:
             # MoveToDoor's first call raises PortalMove and MovingUp and
@@ -2962,6 +3113,12 @@ class Pawn:
             # builds a second route through the same door and the pass
             # animation plays twice
             self.input_locked = True
+        # (a pass begun in the last tick of Woody's — _pc1_pair_free: the
+        # door his far strip still runs on takes this pawn's own once it ends)
+        held = next((p for p in (door.passing, other.passing)
+                     if p is not None and p is not self and p._exit_door is not None), None) \
+            if self._pc1_doors() else None
+        held_door = held._exit_door if held is not None else None
         self._exit_door = other
         door.passing = other.passing = self
         if self.world:
@@ -2970,6 +3127,26 @@ class Pawn:
                 self.world.zone_reaction(other.zone, 'enter')
         leave_anim, _ = self._door_anims(door)
         _, enter_anim = self._door_anims(other)
+        self._pc1_pass_end = None
+        t0 = self.world.time if self.world is not None else 0.0
+        if self._pc1_doors() and self.world is not None:
+            # the pass lasts its ACTION step, the longer of its two entries
+            # (pcprofile.DOOR_TICKS)
+            n = max(self._pc1_strip_ticks(door, leave_anim, 'enter'),
+                    self._pc1_strip_ticks(other, enter_anim, 'leave'))
+            if n:
+                self._pc1_pass_end = t0 + n / pcprofile.TICKS_PER_SECOND
+
+        def late(d, name, key, play):
+            # the strip on a door whose sprite the pass before still holds:
+            # from that pass's end, at the pace that ends it on its tick
+            def go():
+                left = self._pc1_strip_ticks(d, name, key) \
+                    - (self.world.time - t0) * pcprofile.TICKS_PER_SECOND
+                if left > 0.5:
+                    self._pc_clip_pace(d.sprite, name, left)
+                play()
+            held._pc1_pass_after.append(go)
         # the PC profile: a Season 2 back door's strips last the near door's
         # `enter` and the far door's `leave` (Door.pc_pass)
         pcp = door.pc_pass.get(self.role) if pcprofile.is_pc() else None
@@ -3016,21 +3193,29 @@ class Pawn:
             else:
                 leave_done()              # Door.PlayAnimation's null branch
         else:
-            if door.sprite is not None and leave_anim:
-                if door.ignore_idle:
-                    door.sprite.sprite.hidden = False
-                door.sprite.play_sequence(
-                    [leave_anim], on_end=lambda: self._leave_played(door),
-                    as_sequence=False)
+            def play_leave():
+                if door.sprite is not None and leave_anim:
+                    if door.ignore_idle:
+                        door.sprite.sprite.hidden = False
+                    door.sprite.play_sequence(
+                        [leave_anim], on_end=lambda: self._leave_played(door),
+                        as_sequence=False)
+                elif door.passing is self:
+                    door.passing = None
+            if held_door is door and door.sprite is not None and leave_anim:
+                late(door, leave_anim, 'enter', play_leave)
             else:
-                door.passing = None
+                play_leave()
             if pcprofile.is_pc() and pcprofile.doors_concurrent():
                 # the PC's door step places the pawn at the far door before
                 # its ACTION step and the room pointer follows the placement:
                 # the zone flips as the pass starts (pcprofile.door_warp_early);
                 # the zone-change hooks still run at its end, in _enter_played
                 self._warp_through(other)
-            self._play_enter(other, enter_anim)
+            if held_door is other and other.sprite is not None and enter_anim:
+                late(other, enter_anim, 'leave', lambda: self._play_enter(other, enter_anim))
+            else:
+                self._play_enter(other, enter_anim)
 
     def _pc_clip_pace(self, player, name, ticks):
         """a door strip at the rate that lasts `ticks` of the 12 Hz tick (the
@@ -3041,7 +3226,7 @@ class Pawn:
         a = player.sprite.anims[player.by_name[name]]
         frames = len(a.pattern) if a.pattern else (a.end - a.start + 1)
         fps = pcprofile.clip_fps(a.name, a.fps or 10.0, frames)
-        player.time_scale = (frames / fps) * pcprofile.TICKS_PER_SECOND / ticks
+        player.time_scale = pcprofile.Paced((frames / fps) * pcprofile.TICKS_PER_SECOND / ticks)
 
     def _door_idle(self, door):
         """Door.OnAnimationEnded ends every pass animation with
@@ -3071,7 +3256,8 @@ class Pawn:
         PassingPawn.OnDoorLeaveAnimationFinished (Pawn.cs:1682-1688 — only
         a ShouldWalkUp door does anything there, handled by leave_done
         above), ReturnToIdleAnimation, PassingPawn = null"""
-        door.passing = None
+        if door.passing is self or not self._pc1_doors():
+            door.passing = None
         if door.sprite is not None:
             door.sprite.time_scale = 1.0  # the PC pass's strip pace (_pc_clip_pace)
         self._door_idle(door)
@@ -3114,10 +3300,15 @@ class Pawn:
         d = self._exit_door
         if d is None:
             return
-        d.passing = None
+        if d.passing is self or not self._pc1_doors():
+            d.passing = None
         if d.sprite is not None:
             d.sprite.time_scale = 1.0     # the PC pass's strip pace (_pc_clip_pace)
         self._door_idle(d)
+        self._pc1_pass_end = None
+        after, self._pc1_pass_after = self._pc1_pass_after, []
+        for go in after:
+            go()                          # (the next pass's strip on this door: _transit_animations)
         if self._warped:
             old_zone = self._warp_old      # placed at the far clip's start (PC)
         else:
@@ -3161,6 +3352,14 @@ class Pawn:
                 if self.world is not None:
                     self.world.door_exit_catch()
                 return
+        if self.role == 'Woody' and not self.finished_entrance and far_at is not None \
+                and self.world is not None and self.world._pc_s1_entrance is not None:
+            # the PC's entrance is the front door's pass alone — his `start`
+            # ACTION in the tick it ends (game.exe 0x471503: the call at 46,
+            # the animation from 47, the first click's move at 57 in 101's
+            # run) — where the remaster walks on to its EntranceLocation, a
+            # step of 0.07 u and a frame
+            self.steps = []
         if far_at is not None and self.steps and self._pc1_at is far_at:
             # the pass goes on with its path, whose legs leave the far point
             # already: a walk begun later (after a slip on the way) is
@@ -3382,7 +3581,44 @@ class Pawn:
                 pc['el'] = pc.get('el', 0.0) + dt
         # the PC profile's Season 1 leg the frame runs in (Pawn._pc1_pace)
         leg = self._pc1_leg() if self.state in self.MOVING else None
+        self._move_frame = pcprofile.FRAME
+        key0 = (id(self._step), self.state)
         self._walk_on_path()
+        if leg is not None and pcprofile.is_pc() and not self.nfh2:
+            # a leg's steps with nothing left to move — a waypoint and the
+            # item on it, a climb of no height — are taken in the frame the
+            # step before them ends: the PC's mover stands on the point
+            # already, and each such step cost the leg a frame its pace had
+            # no path left to make up (105's flower: the floor point under
+            # it, the item, its climb of nothing — the stay two frames late).
+            # And a step of the leg begun in this frame — the one before it
+            # just reached, or the item's climb after its floor walk — moves
+            # in it: the PC's mover has no frame without a move, and where
+            # the leg's path ends in such steps the pace had nothing left to
+            # make their frames up with (109's baby bottle: 0.03 u of floor
+            # and 0.01 u of climb after the waypoint under it, the take two
+            # frames late)
+            for _ in range(4):
+                st = self._step
+                if st is None or self.state not in (self.WALK, self.ITEM_CLIMB) \
+                        or self._pc1_leg() is not leg:
+                    break
+                key = (id(st), self.state)
+                if key == key0:
+                    if not self._pc1_step_done():
+                        break
+                elif self.state == self.WALK and (
+                        'pc_secs' in st or 'pc_prehold' in st or st.get('pc_holding')
+                        or st.get('pc_claim') is not None or st.get('pc_hold_run') is not None):
+                    break
+                key0 = key
+                self._walk_on_path()
+            # a leg that begins as the one before it ends here (a via's
+            # arrival: the next GOTO's mover) has this frame for its first,
+            # as a walk laid after the movement has (_pc1_marks)
+            nxt = self._pc1_leg() if self.state in self.MOVING else None
+            if nxt is not None and nxt is not leg and 'el' not in nxt:
+                nxt['el'] = dt
         vx, vy = self.velocity
         if self.state in self.MOVING and (vx or vy):
             # MinimumVelocitySquared is 0 on all 84 shipped pawns
@@ -3391,6 +3627,21 @@ class Pawn:
             self.sprite.y += vy * scale
         if leg is not None:
             leg['el'] = leg.get('el', 0.0) + dt
+
+    def _pc1_step_done(self):
+        """the Season 1 leg's step under way has no move left: its walk is
+        within the arrival test (and it holds for no timed run), its climb at
+        the use height"""
+        st = self._step
+        if self.state == self.WALK:
+            if 'pc_secs' in st or 'pc_prehold' in st or st.get('pc_holding') or st.get('pc_claim') is not None \
+                    or st.get('pc_hold_run') is not None:
+                return False
+            tx, ty = self._step_target()
+            return ((tx - self.sprite.x) ** 2 + (ty - self.sprite.y) ** 2) ** 0.5 <= self._min_dist()
+        if self.state == self.ITEM_CLIMB:
+            return self.at_use_location(st['item'])
+        return False
 
     def _walk_on_path(self):
         """WalkOnPath with MoveToItem and MoveToDoor as the port's states:
@@ -3603,7 +3854,7 @@ class Pawn:
             if other is None:
                 self.state = self.IDLE
                 return
-            if self._wait_for_passing(d, other):
+            if not self._pc1_doors() and self._wait_for_passing(d, other):
                 return                    # MoveToDoor's head, Pawn.cs:1359
             s = self._step
             if s.get('pc_claim_up') and not s.get('pc_claimed'):
@@ -3632,6 +3883,8 @@ class Pawn:
             self.velocity = (0.0, self.run_door_force if self.in_urgent
                              else self.door_force)
             if self.at_use_location(d) or self.use_door_at_once:
+                if self._pc1_doors() and self._wait_for_passing(d, other):
+                    return                # (the PC's door step, on the door's point)
                 self.use_door_at_once = False           # Pawn.cs:1414
                 # the mobile runs a walk-up door's strips one after the
                 # other; the PC's door step starts its two ACTION entries
@@ -3736,7 +3989,7 @@ class AlerterFSM:
             if ticks:
                 mobile = self.player.sequence_seconds(names)
                 if mobile > 0.0:
-                    scale = mobile / (ticks / float(pcprofile.S1_TICK_HZ))
+                    scale = pcprofile.Paced(mobile / (ticks / float(pcprofile.S1_TICK_HZ)))
             self.player.time_scale = scale
             # a PC action ends with its timer whatever the clip's loop flag
             # (the whine's: the PC's poor1 is a loop its 25 ticks cut, the
@@ -4338,9 +4591,14 @@ class Routine:
         self.stop_dog_action = False     # ActionManager.StopDogAction
         self.state = self.IDLE
         self.timer = 0.0
+        self._pc_hold = 0.0
+        self._pc_hold_frame = -1         # the frame a hold was set in (the pc_hold property)
+        self._pc_hold_now = False        # its callback acts in the frame it is called in (a walk, a use, a clip)
         self.pc_hold = 0.0               # the PC profile's stand at a walk-by station (_pc_use_seconds)
         self.pc_zero_visit = False       # this visit's PCUseSeconds is 0: the PC plays nothing
         self._pc_redo = None             # the ReuseAfterFix redo's item (PCRedoSeconds)
+        self._pc_redo_cut = 0.0          # the seconds the redo under way starts later than a visit (PCRedoCut)
+        self._pc_stand_tricked = False   # the stand under way is a PC tricked stand (_pc_use_seconds)
         self._pc_rush_from = None        # the item whose trick started the rush under way (move_to_toilet)
         self._pc_redo_pose = None        # ... and the animation it leaves (PCPoseAfter)
         self._pc_alarm_listed = False    # the PC alarm's list begun (the pet's icon up)
@@ -4355,9 +4613,15 @@ class Routine:
         self._pc_scene_defer = None      # a scene held until the visit's poll clip is over
         self.pc_run_next = False         # the next urgent runs: a lost PC game's `run` (_dex_surprise)
         self.pc_fire_at = 0.0            # the PC fire due so many seconds into a tricked use (PCFireAt)
+        self._pc_fire_frame = -1         # the frame that fire was armed in (Routine._use)
         # the PC profile's next icon: up so many seconds into the use (the
         # stay less its PCIconLead), and the icon the bubble shows from then
         self.pc_icon_at = 0.0
+        self.pc_icon_due = None          # Season 1: the level clock's second the next case's ICON is up at
+        self._pc_rush_icon = None        # ... the rush's, where the stand ends in one (_use)
+        self._pc_icon_peek = None        # ... a silent tricked stand's: the item whose flow ends (_use)
+        self._pc_rush_cause = None       # the trick whose reaction ends in a rush (World.play_angry -> _angry_done)
+        self._pc_rush_held = False       # ... and _angry_done holds the rush for the leave before it
         self.pc_bubble_next = None
         self._pc_icon_sched = None       # the visit's icon changes to come (PCIconAt): [(t, icon)]
         self.pc_hurt = None              # a fight's bubble after a trick: (item, 'wait' | 'shout')
@@ -4375,6 +4639,8 @@ class Routine:
         self.pc_fire_item = None
         self.delay_start = 1.5           # Rottweiler/Mother/Olga DelayStart
         self._pc_start_job = False       # the PC's Season 1 start job has run its first step
+        self._pc_start_s1 = False        # ... the Season 1 neighbour's: his first case's ICON a tick before its walk
+        self.pc_start_icon = None        # that ICON, up before the first action starts (Hud.think_icon)
         self.started = False             # ActionManager.CurrentAction != null
         self.on_use = None
         self.log = []
@@ -4559,13 +4825,127 @@ class Routine:
                 index = 0
         return index
 
+    @property
+    def pc_hold(self):
+        return self._pc_hold
+
+    @pc_hold.setter
+    def pc_hold(self, v):
+        if v > 0.0 and not self._pc_hold > 0.0:
+            self._pc_hold_frame = pcprofile.FRAME      # (a new hold: Routine.tick's countdown)
+            self._pc_hold_now = False
+        self._pc_hold = v
+
+    def _pc1_icon_lead(self, it, pc, off=False):
+        """Season 1: the level class sets the next case's ICON in the update
+        its job runs the case in (fcn.00437f70 inside `run`) and pushes the
+        case's GOTO behind it, whose first update — the first move, the
+        stay's end here — is the tick after; a GOTO out of an object he
+        entered pushes the LEAVE first (game.exe 0x475ce6), its ticks the
+        stay's last (PCIconLead). The bubble takes the next station's icon
+        a tick and that leave before the stay's end, on the level clock
+        (101's sofa: ICON at 224, the leave from 225, the first move at 231;
+        its window: ICON at 427, the first move at 428 — the bubble came
+        with the move). False where the stay is not such a one (`off`: a
+        tricked stand, a visit the PC plays nothing at), another season's
+        or another pawn's"""
+        if off or not pcprofile.is_pc() or self.pawn.nfh2 or pcprofile.SEASON2 or self.role != 'Rottweiler':
+            return False
+        lead = it.pc_icon_lead[pc_visit_ix(it, len(it.pc_icon_lead), max(it.pc_use_visit, 1) - 1)] \
+            if it.pc_icon_lead else 0.0
+        lead += 1.0 / pcprofile.TICKS_PER_SECOND
+        w0 = self.pawn.world
+        if 0.0 < lead < pc and w0 is not None:
+            self.pc_icon_due = w0.time + pc - lead
+        return True
+
+    def _pc_peek_icon(self, target):
+        """the icon of the action a finished tricked visit goes on to — what
+        _angry_done's advance will land on (_advance's own skips: a visit
+        its case gates by his inventory, the unprime visit a tricked
+        three-phase station passes over), its PCIcon for the visit to come;
+        None where it has none to show"""
+        if not self.actions:
+            return None
+        items = self.level.items
+        idx = self._next_index(self.index)
+        if target is not None and target is self.item and target.pc_station_ends_on_trick \
+                and self.actions[idx].get('item') == target.pid:
+            idx = self._next_index(idx)             # (_end_pc_station)
+        a = self.actions[idx]
+        it = items.get(a.get('item')) if a and a.get('item') is not None else None
+        flags = getattr(it, 'pc_visit_needs_held', None) if it is not None else None
+        if flags and flags[pc_visit_ix(it, len(flags))] and it.is_tricked(items):
+            idx = self._next_index(idx)             # (_advance: PCVisitNeedsHeld)
+            a = self.actions[idx]
+            it = items.get(a.get('item')) if a and a.get('item') is not None else None
+        if it is None or self._pc_keeps_shout(it):
+            # (a visit that sets no ICON — a later share of its case: 104's
+            # deodorant at the basin after the aftershave's fire, the shout's
+            # icon up to the basin's ICON after both)
+            return None
+        ic = self._pc_visit_icon(it, it.pc_use_visit)
+        return ic if ic is not None else (it.bubble_icon_active or it.bubble_icon)
+
+    def _pc_peek_after_rush(self):
+        """the item the routine goes on with once the running rush's use is
+        over — _urgent_finished's choice, read ahead: the action the rush
+        interrupted (the toilet's ContinueToNextAfterFinished under the
+        profile; the replay), the case the rush's use hands the class
+        (PCRushNext), the next action where the routine still stands on the
+        rush's cause or the interrupted item skips; None where another
+        urgent waits"""
+        ua = self._urgent_action or {}
+        if ua.get('kind') != 'use' or ua.get('name') != 'toilet' or self._urgent_stack or not self.actions:
+            return None
+        items = self.level.items
+        if bool(self.pawn.toilet_action.get('continue_to_next')):
+            return self.item
+        orig = self._original_action
+        it = items.get(orig['item']) if orig is not None and orig.get('item') else self.item
+        fin = self.urgent_item
+        rn = fin.pc_rush_next if fin is not None else None
+        if rn:
+            return next((x for x in items.values() if x.name == rn), None)
+        if it is not None and (it.skip_action or it is self._pc_rush_from
+                               or (it.go_next_action and not self.marbles_next)):
+            a = self.actions[self._next_index(self.index)]
+            return items.get(a.get('item')) if a and a.get('item') is not None else None
+        return it
+
+    def _pc_rush_lead(self, done=None):
+        """Season 1: the icon of the case after a rush's use, up in the
+        use's last tick (the class sets it in the tick its last step is
+        done in, the GOTO's first move a tick on — 102's toilet: the bowl's
+        clean ends at 1763, ICON beer 1764, the first move 1765). `done`:
+        the trick whose reaction is ending — not the last where the visit's
+        case goes on with the stuffed bowl's look (_pc_case_visit_end)"""
+        u = self.urgent_item
+        if done is not None and u is not None and u.pc_case_handler and done is not u \
+                and u.tricked and not u.pc_fired:
+            return
+        x = self._pc_peek_after_rush()
+        if x is None or self._pc_keeps_shout(x):
+            return
+        ic = self._pc_visit_icon(x, x.pc_use_visit)
+        self.pc_shout_icon = ic if ic is not None else (x.bubble_icon_active or x.bubble_icon)
+
     def _pc_next_icon(self):
         """the icon of the routine's next action's item (the bubble's, under
         the profile's PCIconLead) — its PCIcon for the visit to come where it
         has one; None for a move or no item"""
         if not self.actions:
             return None
-        name = self.actions[self._next_index(self.index)]['item']
+        ni = self._next_index(self.index)
+        if self.role == 'Rottweiler' and not pcprofile.SEASON2 and self.remove_watering_can \
+                and len(self.actions) > 2 and ni % len(self.actions) == 1:
+            # (the parked can's round shows the deck chair's icon from the
+            # coffee's end: pc_think_icon — 108's case 7, ICON foldingchair
+            # at 3363 on the original, the walk to the can from 3364)
+            n2 = self.level.items.get(self.actions[2].get('item'))
+            if n2 is not None:
+                return n2.bubble_icon_active or n2.bubble_icon
+        name = self.actions[ni]['item']
         nxt = self.level.items.get(name) if name else None
         if nxt is None:
             return None
@@ -4707,6 +5087,17 @@ class Routine:
                     return it.pc_icon_clips[cur]
             # the visit is counted as its stay starts (_pc_visit_seconds)
             return self._pc_visit_icon(it, max(it.pc_use_visit - 1, 0))
+        if it.pc_icon_arrive and not pcprofile.SEASON2 and not self.pawn.nfh2 and self.state == self.MOVING \
+                and not it.is_tricked(self.level.items):
+            # the stay's own case sets an ICON in its run — the tick before
+            # its jobs' first update, the walk's last here (PCIconArrive:
+            # 109's bed, case 5's ICON bed over the GOTO and case 7's ICON
+            # sleep; the original's run: ICON bed 70, ICON sleep 74 with the
+            # sleep's calls, its ENTER's GOTO from 75)
+            lg = self.pawn._pc1_leg() if self.pawn.state in self.pawn.MOVING else None
+            if lg is not None and lg.get('last') and lg.get('secs') is not None \
+                    and lg['secs'] - lg.get('el', 0.0) < 1.0 / pcprofile.TICKS_PER_SECOND - pcprofile.TIMER_EPS:
+                return it.pc_icon_arrive
         return self._pc_visit_icon(it, it.pc_use_visit)
 
     def _pc_shown_icon(self):
@@ -4727,6 +5118,7 @@ class Routine:
         self._active = None
         self._pc_wait_spent = None
         self.pc_icon_at = 0.0
+        self.pc_icon_due = None
         self.pc_bubble_next = None
         self._pc_icon_sched = None
         self.pc_fix_icon = None
@@ -4774,12 +5166,30 @@ class Routine:
         secs = getattr(self.item, 'pc_leave_secs', None) if self.item is not None else None
         if not secs:
             secs = frames / pcprofile.TICKS_PER_SECOND
-        anim.time_scale = (frames / (ba.fps or 10.0)) / secs if frames else 1.0
+        anim.time_scale = pcprofile.Paced((frames / (ba.fps or 10.0)) / secs) if frames else 1.0
 
         def left():
             self.pawn.pc_bed = False
             self.pawn.pc_bed_waking = False
-            self._finish()
+            # the list's last step, the switch back to bed/bed, takes the
+            # tick after the LEAVE and the class runs case 10 in it — its
+            # ICON; the case's GOTO a tick on (the original's run: the
+            # `leave` called at 1550, ICON teeth at 1568, the teeth's GOTO
+            # from 1569 and their `take` called at 1571)
+            anim.time_scale = 1.0
+            idx = self._next_index(self.index)
+            nit = self.level.items.get(self.actions[idx].get('item')) if self.actions else None
+            if nit is not None and nit.name == self._pc_skip_item:
+                idx = self._next_index(idx)
+                nit = self.level.items.get(self.actions[idx].get('item'))
+            if nit is not None and pcprofile.is_pc() and not self.pawn.nfh2:
+                ic = self._pc_visit_icon(nit, nit.pc_use_visit)
+                self.pc_bubble_next = ic if ic is not None else (nit.bubble_icon_active or nit.bubble_icon)
+                self.pc_shout_icon = None
+                self.pawn._stand()
+                self.pawn.world.call_later(1.0 / pcprofile.TICKS_PER_SECOND, self._finish, owner=self.pawn)
+            else:
+                self._finish()
         if frames:
             anim.play_sequence(['BedOut'], on_end=left)
         else:
@@ -5191,7 +5601,12 @@ class Routine:
         anc/pig, from the pig let out to its pen). True when held"""
         p = self.pawn
         if self.log and self.log[-1][0] == it.name \
-                and not (it.pc_redo_goto and self._pc_redo is it):
+                and not (it.pc_redo_goto and self._pc_redo is it) \
+                and it.pc_next_tricked != it.name:
+            # (a station whose tricked case hands the class its own case
+            # again — PCNextTricked itself: 101's sofa after the fart bag,
+            # case 2 to case 1's ICON and GOTOENTER — walks that GOTO: from
+            # the tricked object's leave point up to the sofa, four moves)
             return False
         kind = p._pc1_case(it)
         if kind is None or kind == 'list':
@@ -5219,6 +5634,7 @@ class Routine:
             self._use()
         self.pc_hold = ticks / pcprofile.TICKS_PER_SECOND
         self.pc_hold_cb = go
+        self._pc_hold_now = True
         return True
 
     def _use(self):
@@ -5415,7 +5831,9 @@ class Routine:
                     if pc:
                         mobile = self.pawn.anim.sequence_seconds(seq)
                         if mobile > 0.0:
-                            self.pawn.anim.time_scale = mobile / pc
+                            self.pawn.anim.time_scale = pcprofile.Paced(mobile / pc)
+                        self.pc_icon_due = None
+                        self._pc1_icon_lead(it, pc)   # (104's pie taken: the microwave's ICON a tick on)
                     elif it.pc_clip_secs:
                         # a stay timed per clip: the prime leg's clips at
                         # their PC seconds too (202's mat: its lay-down,
@@ -5554,7 +5972,7 @@ class Routine:
                 self.timer = 0.0
                 mobile = self.pawn.anim.sequence_seconds([clip])
                 if mobile > 0.0 and plain.get('stand'):
-                    self.pawn.anim.time_scale = mobile / float(plain['stand'])
+                    self.pawn.anim.time_scale = pcprofile.Paced(mobile / float(plain['stand']))
                 self.pawn.anim.play_sequence([clip], on_end=self._finish)
                 return
             self._finish()
@@ -5665,6 +6083,9 @@ class Routine:
             # `leave`), their last's next as it ends (PCNextAnim, _finish)
             self.pawn.pc1_pose('action')
         self.pc_icon_at = 0.0
+        self.pc_icon_due = None
+        self._pc_rush_icon = None
+        self._pc_icon_peek = None
         self.pc_bubble_next = None
         self._pc_icon_sched = None
         self._pc_icon_t = 0.0
@@ -5676,6 +6097,12 @@ class Routine:
             # stay): the icon changes so far into the stay (PCIconAt)
             self._pc_icon_sched = [(float(t), ic) for t, ic in sched]
             self._pc_icon_tick(0.0)
+        elif pc and self._pc1_icon_lead(it, pc, ((self._pc_use_tricked or self._pc_stand_tricked)
+                                                 and it.kind in TRICK_KINDS) or self.pc_zero_visit):
+            # (a container found emptied is its case's other arm and no
+            # trick's stand: the next case's ICON as after any stay — 109's
+            # key board, the bottle's ICON at 1650, its walk from 1651)
+            pass
         elif pc and it.pc_icon_lead and not self._pc_use_tricked and not self.pc_zero_visit:
             # the next case's ICON comes before the leave its walk job plays
             # (game.exe 0x475ce6: the GOTO pushes the LEAVE after the case's
@@ -5705,6 +6132,46 @@ class Routine:
                     olga.anim.play_sequence(oseq)
         ft = self._pc_trick_item(it)
         fire_at = self._pc_fire_at(ft, it)
+        if pc and pcprofile.is_pc() and not pcprofile.SEASON2 and not self.pawn.nfh2 \
+                and self.role == 'Rottweiler' and self._pc_use_tricked and ft is not None and w is not None \
+                and ft.pc_shout_skip and ft.angry_without_animations \
+                and ft.kind in TRICK_KINDS and ft.cause_rush_to_toilet(self.level.items) \
+                and not ft.pc_fired and pc > 1.0 / pcprofile.TICKS_PER_SECOND:
+            # a tricked stand whose step shouts nothing and sends him to the
+            # toilet (102's laxative beer, flags 3: the fire inside the
+            # stand, the LEAVE, `spit`, then the class's rush case — ICON
+            # toilet at 1432, the run's first move at 1433; 105's cheese:
+            # the fire as `sniff` ends, the step's two ticks, the flower's
+            # message, ICON toilet in that tick): the rush's icon in the last
+            # tick before the run — the stand's, or the fire step's own
+            # and the case's instants after it (_s1_fire_stands, PCCaseTail)
+            rush_it = self.level.items.get(self.pawn.toilet_action.get('item')) \
+                if self.pawn.toilet_action.get('item') else None
+            if rush_it is not None:
+                early = fire_at is not None and ft.pc_fire_lead
+                pays = w._would_pay(ft) > 0
+                after = (0 if early else pcprofile.S1_FIRE_LEAD_TICKS) \
+                    + (pcprofile.S1_FIRE_STOP_TICKS if (pays or early) and not ft.pc_stop_skip else 0) \
+                    + (ft.pc_case_tail or 0)
+                self._pc_rush_icon = rush_it.bubble_icon_active or rush_it.bubble_icon
+                self.pc_icon_due = w.time + pc + (after - 1) / pcprofile.TICKS_PER_SECOND
+        elif pc and pcprofile.is_pc() and not pcprofile.SEASON2 and not self.pawn.nfh2 \
+                and self.role == 'Rottweiler' and self._pc_use_tricked and ft is not None and w is not None \
+                and ft.pc_shout_skip and not ft.reuse_after_fix and ft.fixing_item is None \
+                and not ft.pc_fix_secs and not ft.pc_after_shout and not ft.pc_react_tail and not ft.pc_redo_secs \
+                and not ft.pc_fired and pc > 1.0 / pcprofile.TICKS_PER_SECOND:
+            # a tricked stand whose step shouts nothing and has nothing after
+            # it: the next case's ICON in the last tick of the stand — or of
+            # the fire step's own ticks and the case's instants after it
+            # (106's tub and towel: ICON towel at 3248, a tick before the
+            # tub's stand ends; ICON photo_album at 3322, the LEAVE from 3323)
+            early = fire_at is not None and ft.pc_fire_lead
+            pays = w._would_pay(ft) > 0
+            after = (0 if early else pcprofile.S1_FIRE_LEAD_TICKS) \
+                + (pcprofile.S1_FIRE_STOP_TICKS if (pays or early) and not ft.pc_stop_skip else 0) \
+                + (ft.pc_case_tail or 0)
+            self._pc_icon_peek = it
+            self.pc_icon_due = w.time + pc + (after - 1) / pcprofile.TICKS_PER_SECOND
         if pcprofile.is_pc() and self.role == 'Rottweiler' and it is not None \
                 and fire_at is not None \
                 and it.is_tricked(self.level.items) and not ft.pc_fired:
@@ -5716,6 +6183,7 @@ class Routine:
             if fire_at > 0.0:
                 self.pc_fire_at = fire_at
                 self.pc_fire_item = ft
+                self._pc_fire_frame = pcprofile.FRAME
             elif w is not None:
                 w.s1_fire(self.pawn, ft)
         if pcprofile.is_pc() and pcprofile.SEASON2 and self.role == 'Rottweiler' \
@@ -5731,7 +6199,7 @@ class Routine:
                 # PCUseSeconds): the mobile clips play at the pace that lasts them
                 mobile = self.pawn.anim.sequence_seconds(seq)
                 if mobile > 0.0:
-                    self.pawn.anim.time_scale = mobile / pc
+                    self.pawn.anim.time_scale = pcprofile.Paced(mobile / pc)
             elif pcprofile.is_pc():
                 self._pc_clip_use(it)
             if pcprofile.is_pc() and it.pc_credit_in_clip and it.is_tricked(self.level.items):
@@ -6383,7 +6851,8 @@ class Routine:
         v = getattr(ft, 'pc_fire_at_compound', None) if self._pc_compound(it) else None
         if v is None:
             v = getattr(ft, 'pc_fire_at', None)
-        return None if v is None else float(v)
+        # (a redo's stand starts its cut later: _pc_use_seconds, PCRedoCut)
+        return None if v is None else max(float(v) - self._pc_redo_cut, 0.0)
 
     def _pc_clip_end(self):
         """the per-clip timing, the hold and the credit watch end with the use"""
@@ -6556,6 +7025,25 @@ class Routine:
     def _pc_use_seconds(self, it):
         """the PC station's seconds for this visit of the neighbour's routine under the
         profile (the item's PCUseSeconds, one value or one per visit, cycling); 0 = none"""
+        redo = self._pc_redo
+        self._pc_redo_cut = 0.0
+        self._pc_stand_tricked = False
+        v = self._pc_use_seconds0(it)
+        cut = getattr(it, 'pc_redo_cut', 0) if it is not None else 0
+        if v and cut and redo is it and self.role == 'Rottweiler' and getattr(it, 'pc_redo_secs', None) is None:
+            # the redo after the repair is the class's cases after the
+            # tricked one: of the station's stand — counted from the tick
+            # after its first case's run — the ticks that case passed in
+            # are not the redo's (PCRedoCut). 108's deck chair: case 10's
+            # pins, the empty case 11 run in the tick the repair's message
+            # ends in, case 12's list the tick after — on the original the
+            # repair's switch at 1989, `sunbath` called at 1990 and the
+            # can's ICON at 2018, a tick sooner than a visit's 30 from here
+            self._pc_redo_cut = cut / pcprofile.TICKS_PER_SECOND
+            v = max(v - self._pc_redo_cut, 0.0)
+        return v
+
+    def _pc_use_seconds0(self, it):
         self.pc_zero_visit = False
         self._pc_redo_pose = None
         redo, self._pc_redo = self._pc_redo, None
@@ -6589,6 +7077,16 @@ class Routine:
             it.pc_use_visit_role[self.role] = k + 1
             return float(vals[k % len(vals)])
         t = self._pc_trick_item(it)
+        if t is not it and t is not None and getattr(t, 'pc_use_secs_tricked', None) is None \
+                and getattr(it, 'pc_use_secs_tricked', None) is not None \
+                and not pcprofile.SEASON2 and not self.pawn.nfh2:
+            # the PC trick is the station's own case — the item tricked its
+            # dependency, with no case of its own: the stand is the host's
+            # (108's flower: the poison is in the can, the class's case 16
+            # plays water_to_death at anc/flower — the original's run: the
+            # calls at 2453, the fire at 2484, where the plain watering's
+            # 28 ticks put it at 2482)
+            t = it
         linked = self.level.items.get(it.linked_item_trick) if it.linked_item_trick else None
         usl = pc_branch_key(self.level.items, it, 'PCUseSecondsLinked',
                             getattr(it, 'pc_use_secs_linked', None))
@@ -6621,6 +7119,7 @@ class Routine:
             # visit of the PC station order all the same — the case's other
             # branch, then the chain's next case — so its slot passes
             self._pc_visit_seconds(it)
+            self._pc_stand_tricked = True     # (a tricked stand, whatever set the mobile picked: no icon lead)
             it.pc_after_fire = True       # (the station's next visit follows its fire: PCUseSecondsAfterFire)
             if it.pc_visit_reset_on_fire:
                 # the class's own count of the station's visits starts again
@@ -6631,7 +7130,22 @@ class Routine:
                 # the clean — the original's run past the smear: 235.83,
                 # 289.92, 343.92, 397.92)
                 it.pc_use_visit = 0
-            return float(t.pc_use_secs_tricked)
+            secs = float(t.pc_use_secs_tricked)
+            w0 = self.pawn.world
+            if t.pc_fire_lead and not pcprofile.SEASON2 and not self.pawn.nfh2 and w0 is not None \
+                    and self._pc_fire_at(t, it) is not None and secs > 1.0 / pcprofile.TICKS_PER_SECOND \
+                    and w0._would_pay(t) <= 0:
+                # the step's fire scores nothing a second time: it builds no
+                # list and pushes its own clip itself (game.exe 0x47c04a-
+                # 0x47c06c, the job at +0x18 through fcn.00444d30), a list's
+                # first update sooner than the scoring fire whose list holds
+                # the clip — one tick of the two the stand carries after its
+                # fire (PCFireLead). 102's laxative beer on the original: the
+                # LEAVE 14 ticks after the case's calls on the lap it fires,
+                # 13 on every lap after, the run to the toilet 80 and 79
+                # after the ENTER
+                secs -= 1.0 / pcprofile.TICKS_PER_SECOND
+            return secs
         br = pc_branch(self.level.items, it)
         if br is not None and br.get('PCUseSeconds') is not None \
                 and not isinstance(br['PCUseSeconds'], list):
@@ -6902,6 +7416,7 @@ class Routine:
         if pant > 0.0:
             self.pc_hold = pant
             self.pc_hold_cb = shout
+            self._pc_hold_now = True
         else:
             shout()
 
@@ -6935,7 +7450,42 @@ class Routine:
         s1 = pcprofile.is_pc() and not pcprofile.SEASON2 and self.role == 'Rottweiler' \
             and target is not None and target is it
         lead = target.pc_leave_tricked if s1 else 0.0
+        if not s1 and pcprofile.is_pc() and not pcprofile.SEASON2 and self.role == 'Rottweiler' \
+                and target is not None and it is not None and it.depends_on is not None \
+                and self.level.items.get(it.depends_on) is target:
+            # the trick of the item this station depends on, fired at the
+            # station — inside the object the station's case entered: the
+            # leave is the station's (113's drill on the ladder with the fuse
+            # out: ICON fuse in 3974 on the original, wor/ladder leave called
+            # in 3975, the first move in 3976)
+            lead = it.pc_leave_tricked or 0.0
         nxt = (target.pc_next_case_secs or 0.0) if s1 else 0.0
+        rush = self._pc_rush_cause if s1 else None
+        if rush is not None and lead > 0.0 and self._urgent_action is None:
+            # the case after the trick is the class's rush (103's letter box:
+            # case 7, ICON first_aid and the run to toi/firstaid): its GOTO
+            # plays the LEAVE of the object he is in first — the rush's icon
+            # up, he stands the leave, then runs (World.play_angry's
+            # after_run starts the rush here, not at the reaction's end)
+            pend = self._pending
+            self._pending = None
+            self.state = self.USING
+            self.timer = 0.0
+            self.pawn._stand()
+            pid = self.pawn.toilet_action.get('item')
+            rit = self.level.items.get(pid) if pid else None
+            self.pc_shout_icon = None
+            self.pc_bubble_next = (rit.bubble_icon_active or rit.bubble_icon) if rit is not None else None
+
+            def run(cause=rush, pend=pend):
+                self._pending = pend
+                self.pawn.can_decrease_angry = False
+                self.move_to_toilet(cause.cause_sickness, cause=cause)
+            self.pc_hold = lead
+            self.pc_hold_cb = run
+            self._pc_hold_now = True
+            self._pc_rush_held = True
+            return
         if lead + nxt > 0.0 and self._pending == 'advance' and self._urgent_action is None:
             # the tricked case ends inside the object it entered: the next
             # case's walk job plays the LEAVE first, after the case's ICON
@@ -7497,6 +8047,7 @@ class Routine:
                 if fire_at > 0.0:
                     self.pc_fire_at = fire_at
                     self.pc_fire_item = ft
+                    self._pc_fire_frame = pcprofile.FRAME
                 elif w is not None:
                     w.s1_fire(self.pawn, ft)
             if pcprofile.is_pc() and pcprofile.SEASON2 and self.role == 'Rottweiler' \
@@ -7516,7 +8067,35 @@ class Routine:
                 if pc:
                     mobile = self.pawn.anim.sequence_seconds(seq)
                     if mobile > 0.0:
-                        self.pawn.anim.time_scale = mobile / pc
+                        self.pawn.anim.time_scale = pcprofile.Paced(mobile / pc)
+                        tick = 1.0 / pcprofile.TICKS_PER_SECOND
+                        if (self._urgent_action or {}).get('name') == 'toilet' and not self.pawn.nfh2 \
+                                and not pcprofile.SEASON2 \
+                                and self.role == 'Rottweiler' and pc > tick and self.pawn.world is not None:
+                            # the rush's stay with no shout to come: the next
+                            # case's ICON in the last tick of what it plays
+                            # (_pc_rush_lead) — the stay's, or the silent
+                            # fire's own ticks after it (_s1_fire_stands)
+                            items = self.level.items
+                            if it.pc_case_handler:
+                                dep = items.get(it.depends_on) if it.depends_on is not None else None
+                                trick = dep if (dep is not None and dep.tricked) else None
+                                more = it.tricked and not it.pc_fired      # (the bowl's look: _pc_case_visit_end)
+                            else:
+                                trick = self._tricked_item(it) if (it.kind in TRICK_KINDS
+                                                                   and it.is_tricked(items)) else None
+                                more = False
+                            after = 0
+                            if trick is not None and trick.pc_shout_skip and not more:
+                                early = self._pc_fire_at(trick, it) is not None and trick.pc_fire_lead
+                                pays = self.pawn.world._would_pay(trick) > 0
+                                after = (0 if early else pcprofile.S1_FIRE_LEAD_TICKS) \
+                                    + (pcprofile.S1_FIRE_STOP_TICKS if (pays or early) and not trick.pc_stop_skip
+                                       else 0)
+                            if not more and (trick is None or trick.pc_shout_skip) \
+                                    and not (trick is not None and trick.pc_redo_secs):
+                                self.pawn.world.call_later(pc - tick + after * tick, self._pc_rush_lead,
+                                                           owner=self.pawn)
                 self.pawn.anim.play_sequence(seq, on_end=self._alarm_use_done)
             else:
                 self._alarm_use_done()
@@ -7571,7 +8150,7 @@ class Routine:
                 # `noise` run (fcn.0047a690) — the remaster's Search at its pace
                 mobile = self.pawn.anim.sequence_seconds(seq)
                 if mobile > 0.0:
-                    self.pawn.anim.time_scale = mobile / secs
+                    self.pawn.anim.time_scale = pcprofile.Paced(mobile / secs)
                     searched = done
                     shout = getattr(it, 'pc_alarm_shout_secs', None) \
                         if not pcprofile.SEASON2 else None
@@ -7598,7 +8177,7 @@ class Routine:
                             # ends — and `shout0_light`, its ACTION's ticks
                             m = self.pawn.anim.sequence_seconds([clip])
                             if m > 0.0:
-                                self.pawn.anim.time_scale = m / shout
+                                self.pawn.anim.time_scale = pcprofile.Paced(m / shout)
 
                             def shouted():
                                 self.pawn.anim.time_scale = 1.0
@@ -7619,7 +8198,7 @@ class Routine:
                 # original's run), where the mobile's SurpriseNotFound runs 6.0 s
                 mobile = self.pawn.anim.sequence_seconds(seq)
                 if mobile > 0.0:
-                    self.pawn.anim.time_scale = mobile / float(pc_secs)
+                    self.pawn.anim.time_scale = pcprofile.Paced(mobile / float(pc_secs))
                     inner = done
 
                     def done():
@@ -7689,8 +8268,15 @@ class Routine:
             self._urgent_finished()
         self.state = self.USING
         mobile = self.pawn.anim.sequence_seconds(seq) if seq else 0.0
+        lead = secs - 1.0 / pcprofile.TICKS_PER_SECOND
+        if lead > pcprofile.TIMER_EPS and not self.pawn.nfh2:
+            # the case after the rush sets its ICON in the tick the redo's
+            # last step is done in, its GOTO's first move a tick on (108's
+            # brush on the original: take3 to 3082, the switch back 3083,
+            # ICON coffee 3084, the move 3085)
+            self.pawn.world.call_later(lead, self._pc_rush_lead, owner=self.pawn)
         if mobile > 0.0 and secs > 0.0:
-            self.pawn.anim.time_scale = mobile / secs
+            self.pawn.anim.time_scale = pcprofile.Paced(mobile / secs)
             self.pawn.anim.play_sequence(seq, on_end=fin)
         elif secs > 0.0:
             self.pawn._stand()
@@ -7750,7 +8336,7 @@ class Routine:
                 if pc:
                     mobile = self.pawn.anim.sequence_seconds(seq)
                     if mobile > 0.0:
-                        self.pawn.anim.time_scale = mobile / pc
+                        self.pawn.anim.time_scale = pcprofile.Paced(mobile / pc)
                 self.pawn.anim.play_sequence(seq, on_end=angry)
             else:
                 angry()
@@ -7847,7 +8433,7 @@ class Routine:
             # the PC alarm's `shout0_light` at the pet (PCAlarmShoutSeconds)
             mobile = self.pawn.anim.sequence_seconds(seq)
             if mobile > 0.0:
-                self.pawn.anim.time_scale = mobile / secs
+                self.pawn.anim.time_scale = pcprofile.Paced(mobile / secs)
 
                 def yelled():
                     self.pawn.anim.time_scale = 1.0
@@ -8064,11 +8650,14 @@ class Routine:
         else:
             self._pending = 'start'
             replay = True
-            if pcprofile.is_pc() and it is not None and it.got_tricked and it.pc_redo_after_urgent:
-                # the PC's case plays the fired station again after the
-                # urgent (PCRedoAfterUrgent: 105's piano, play_piano_noangry
-                # after the toilet rush), its stand PCRedoSeconds
-                self._pc_redo = it
+            # (the PC's case plays the fired station again after the urgent —
+            # PCRedoAfterUrgent, the skip above passed: 105's piano after the
+            # toilet rush. It is the station's case from its top — ICON piano
+            # 0x46d728, the GOTOENTER, the ENTER — so its stay is the visit's
+            # own, the class's arm for the state it finds: the original's
+            # run, the ENTER at 2192, play_piano_noangry, the first move at
+            # 2270, 78 ticks; read as the repair's redo, PCRedoSeconds, it
+            # was 75)
         if replay and orig is not None and orig is not self._entry():
             # StartAction(ActiveAction.OriginalAction) (cs:647) restarts the
             # interrupted action itself, not the routine's current entry:
@@ -8188,7 +8777,7 @@ class Routine:
         if secs and seq and pcprofile.is_pc() and pcprofile.rule('durations'):
             mobile = self.pawn.anim.sequence_seconds(seq)
             if mobile > 0.0:
-                self.pawn.anim.time_scale = mobile / float(secs)
+                self.pawn.anim.time_scale = pcprofile.Paced(mobile / float(secs))
 
     def _pc1_part_pose(self, it, key, secs):
         """his animation after a part of a Season 1 trick's flow that played
@@ -8217,12 +8806,36 @@ class Routine:
         seq = [x for x in self.pawn.grab_action.get('sequence', [])
                if self.pawn.anim.has(x)]
         self.state = self.USING
-        self._pc_tool_pace(seq, getattr(self._fix_tool, 'pc_grab_secs', None))
+        tool = self._fix_tool
+        g = getattr(tool, 'pc_grab_secs', None)
+        if g is not None and tool.pc_grab_secs_tricked is not None and tool.tricked \
+                and not (tool.kind in TRICK_KINDS and tool.neutral):
+            # the tricked tool's arm of the case, its own list (PCGrabSecondsTricked)
+            g = tool.pc_grab_secs_tricked
+        self._pc_tool_pace(seq, g)
+        w = self.pawn.world
+        if g and seq and w is not None and pcprofile.is_pc() and pcprofile.rule('durations') \
+                and not self.pawn.nfh2 and not pcprofile.SEASON2 \
+                and tool.pc_tool_use_secs is not None and float(tool.pc_tool_use_secs) == 0.0 \
+                and tool.pc_return_secs is not None and float(tool.pc_return_secs) == 0.0 \
+                and self._fix_target is tool:
+            # a case that ends with the tool's own action (113's valves: the
+            # switch, no use and nothing to bring back): the next case's ICON
+            # in the tick of its last step, that case's GOTO a tick on. The
+            # original's run: bas/valve_on switch_off called in 1377, ICON
+            # fuse in 1384, the first move in 1385
+            lead = float(g) - 1.0 / pcprofile.TICKS_PER_SECOND
+
+            def icon():
+                ic = self._pc_peek_icon(None)
+                if ic is not None:
+                    self.pc_shout_icon = ic
+            if lead > pcprofile.TIMER_EPS:
+                w.call_later(lead, icon, owner=self.pawn)
 
         def grabbed():
             self.pawn.anim.time_scale = 1.0
             tool = self._fix_tool
-            g = getattr(tool, 'pc_grab_secs', None)
             self._pc1_part_pose(tool, 'PCGrabSeconds', 1.0 if g is None else g)
             if tool is not None and tool.sprite is not None:
                 tool.sprite.hidden = True    # SetActiveObjectHidden(true)
@@ -8274,6 +8887,7 @@ class Routine:
                 if float(tool.pc_fire_at) > 0.0:
                     self.pc_fire_at = float(tool.pc_fire_at)
                     self.pc_fire_item = tool
+                    self._pc_fire_frame = pcprofile.FRAME
                 else:
                     w.s1_fire(self.pawn, tool)
             if seq:
@@ -8316,6 +8930,15 @@ class Routine:
             w.pc_end_after('tool', tgt)
             fix = [x for x in [tgt.fix_animation] if x and self.pawn.anim.has(x)]
             self._pc_tool_pace(fix, tool.pc_tool_repair)
+            lead = float(tool.pc_tool_repair or 0.0) - 1.0 / pcprofile.TICKS_PER_SECOND
+            if lead > pcprofile.TIMER_EPS and not self.pawn.nfh2 and not pcprofile.SEASON2:
+                # (the next case's ICON in the tick of the list's last step:
+                # ICON plant at 1319, the walk from 1320)
+                def icon():
+                    ic = self._pc_peek_icon(None)
+                    if ic is not None:
+                        self.pc_shout_icon = ic
+                w.call_later(lead, icon, owner=self.pawn)
             if fix:
                 self.pawn.anim.play_sequence(fix, on_end=repaired)
             else:
@@ -8375,6 +8998,18 @@ class Routine:
                if self.pawn.anim.has(x)]
         self.state = self.USING
         self._pc_tool_pace(seq, getattr(self._fix_tool, 'pc_return_secs', None))
+        r = getattr(self._fix_tool, 'pc_return_secs', None)
+        w = self.pawn.world
+        if r and seq and w is not None and pcprofile.is_pc() and pcprofile.rule('durations') \
+                and not self.pawn.nfh2 and not pcprofile.SEASON2:
+            # the case's end: the ICON of the case the class runs next in
+            # the tick of its last step, that case's GOTO a tick on (111's
+            # vacuum on the original: the give's 5 from 6821, the closing
+            # message 6826, case 23 6827, ICON ironing 6828 — case 7 again,
+            # the one the carpet's trigger cut in — and the first move 6829)
+            lead = float(r) - 1.0 / pcprofile.TICKS_PER_SECOND
+            if lead > pcprofile.TIMER_EPS:
+                w.call_later(lead, self._pc_resume_lead, owner=self.pawn)
 
         def returned():
             self.pawn.anim.time_scale = 1.0
@@ -8389,6 +9024,24 @@ class Routine:
             self.pawn.anim.play_sequence(seq, on_end=returned)
         else:
             returned()
+
+    def _pc_resume_lead(self):
+        """the ICON of the case a trigger's handler gives the class back to:
+        the interrupted one's again (Level_Laundry's handleTrigger, 0x454726,
+        sets the case to the one last run; its case 23 the way back) — the
+        urgent this one cut in, else the routine's action it interrupted"""
+        if self._urgent_stack:
+            r0 = self._urgent_stack[-1]
+            rit = r0.get('item')
+            if (r0.get('ua') or {}).get('kind') == 'use' and rit is not None and rit.kind != 'Alerter':
+                self.pc_shout_icon = rit.bubble_icon_active or rit.bubble_icon
+            return
+        orig = self._original_action
+        it0 = self.level.items.get(orig['item']) if orig is not None and orig.get('item') else self.item
+        if it0 is None:
+            return
+        ic = self._pc_visit_icon(it0, it0.pc_use_visit)
+        self.pc_shout_icon = ic if ic is not None else (it0.bubble_icon_active or it0.bubble_icon)
 
     def hear_alerter(self, alerter_item, triggered_by_woody):
         """Rottweiler.HearAlerter (Rottweiler.cs:265-301)"""
@@ -8535,6 +9188,17 @@ class Routine:
         if hit is not None:
             self._on_surprise_near(hit)
 
+    def _pc_near_waiting(self, but=None):
+        """another nearobj trigger's trick within his reach as he stands,
+        not noticed yet (_pc_notice_standing's test): its handler runs
+        next"""
+        w = self.pawn.world
+        if w is None or self.pawn.zone is None:
+            return False
+        return any(it is not but and id(it) not in self._pc_near_in
+                   and self._pc_nearobj(it) and it.tricked and self._near_hit(it)
+                   for it in w.near_items.get(self.pawn.zone.pid, ()))
+
     def _on_surprise_near(self, it):
         """Rottweiler.OnSurpriseNear / OnFall -> StartUrgentAction ->
         RoutineActionSurpriseNear.OnActionStarted (cs:12-37): pause, postpone
@@ -8575,9 +9239,6 @@ class Routine:
         # a RoutineActionSurpriseNear is current: IsAlarmPostponed's first
         # arm (Rottweiler.cs:1049-1052)
         self._urgent_action = {'kind': 'surprise_near'}
-        # game.exe's handler pushes its list on top of his jobs: a walk it
-        # stops goes on after it, its mover's first move done (Pawn._pc1_marks)
-        self.pawn._pc1_resume = self.pawn._pc1_posed and self.pawn.state in self.pawn.MOVING
         self.pawn.steps = []
         self.pawn.state = self.pawn.IDLE
         self.pawn.movement_paused = True      # Owner.PauseMovement
@@ -8615,7 +9276,7 @@ class Routine:
                     # pace that lasts it
                     mobile = self.pawn.anim.sequence_seconds(seq)
                     if mobile > 0.0:
-                        self.pawn.anim.time_scale = mobile / pc
+                        self.pawn.anim.time_scale = pcprofile.Paced(mobile / pc)
                 self.pawn.anim.play_sequence(seq, on_end=self._surprise_near_done)
             else:
                 self._surprise_near_done()
@@ -8640,6 +9301,15 @@ class Routine:
                 surprise()
 
         lead = it.pc_react_lead if pcprofile.is_pc() and not pcprofile.SEASON2 else 0
+        if lead and self._pc_then_look_item(it) is not None:
+            # the trigger's combined handler (fcn.0047e000: a list of the
+            # slip's list, fcn.0047ddc0, and the look's, fcn.0047d9e0 — both
+            # appended, fcn.004766e0, the list pushed, fcn.00444d30): the
+            # slip's list is its first element, pushed on its first update,
+            # a tick deeper than the slip's handler alone (104's soap by the
+            # stuffed bowl on the original: the trigger pass before tick
+            # 1587, the fire in 1590)
+            lead += 1
         if station:
             lead += int(round(float(it.pc_fire_at) * pcprofile.TICKS_PER_SECOND))
         wp = it.pc_wake_pet if pcprofile.is_pc() and not pcprofile.SEASON2 else None
@@ -8691,15 +9361,21 @@ class Routine:
         fcn.0047d9e0 — 0x47e214-0x47e283; E05: the slip by the stuffed toilet,
         the doubletake at the bowl and its fire 13.0 s after the slip, no
         puke between), the walk-by's end after it"""
-        name = getattr(it, 'pc_then_look', None) if pcprofile.is_pc() else None
-        other = next((x for x in self.level.items.values() if x.name == name), None) \
-            if name else None
-        if other is not None and other.tricked and not other.pc_fired:
+        other = self._pc_then_look_item(it)
+        if other is not None:
             # (the combined list pushes the look's list in the tick the slip's
             # ends, as a case pushes its own: the same lead)
             self._pc_case_look(other, self._surprise_near_stopped)
         else:
             self._surprise_near_stopped()
+
+    def _pc_then_look_item(self, it):
+        """the object whose look the trigger's list goes on with after `it`'s
+        own (PCThenLook), tricked and not fired yet; None else"""
+        name = getattr(it, 'pc_then_look', None) if pcprofile.is_pc() else None
+        other = next((x for x in self.level.items.values() if x.name == name), None) \
+            if name else None
+        return other if (other is not None and other.tricked and not other.pc_fired) else None
 
     def _surprise_near_stopped(self):
         """OnActionStopped (cs:39-45): ContinueMovement, ContinueAlarm and
@@ -8852,7 +9528,7 @@ class Routine:
                 # generic `fight`, fcn.1000eb19; 207's lift, 0x1001513f)
                 mobile = self.pawn.anim.sequence_seconds(seq)
                 if mobile > 0.0:
-                    self.pawn.anim.time_scale = mobile / pc
+                    self.pawn.anim.time_scale = pcprofile.Paced(mobile / pc)
             self.pawn.anim.play_sequence(seq, on_end=self._hit_pawn_done)
         else:
             self._hit_pawn_done()
@@ -8968,7 +9644,7 @@ class Routine:
                         self.state = self.USING
                         mobile = self.pawn.anim.sequence_seconds([startle])
                         if mobile > 0.0:
-                            self.pawn.anim.time_scale = mobile / secs
+                            self.pawn.anim.time_scale = pcprofile.Paced(mobile / secs)
 
                         def searched(i=it):
                             self.pawn.anim.time_scale = 1.0
@@ -8991,6 +9667,29 @@ class Routine:
                 if pcprofile.is_pc() and not self.pawn.nfh2 and self.role == 'Rottweiler':
                     self.pc_walkby_icon = self._pc_shown_icon()    # (the bubble up as the notice begins: pc_think_icon)
                 if pcprofile.is_pc() and not self.pawn.nfh2 and self.role == 'Rottweiler' \
+                        and it.pc_notice_lead and not getattr(it, 'pc_run_to', False):
+                    # the trick's own case after the room's GoTo is one list —
+                    # its first update, the StopMsg, the GOTO to the object,
+                    # the OBJ2 — run a tick after the pass: he stands the
+                    # three ticks where the door left him, in its `leave`'s
+                    # next animation, then walks (PCNoticeLead: 107's dove on
+                    # the original — out of the door at 1504, ms1; the first
+                    # move, 16 px, in 1507; on the dove's hotspot in 1521; the
+                    # fire in 1523)
+                    # (the pass ends here, on its door step: the leg after it
+                    # is the step's `pc1_out`, Pawn._pc1_marks)
+                    st = self.pawn._step
+                    lg = st.get('pc1_out') if st is not None and st.get('kind') == 'door' else None
+                    if lg is not None and lg.get('anim'):
+                        self.pawn.pc1_pose(lg['anim'])
+                    go, lead_n = run, it.pc_notice_lead
+
+                    def run(go=go, lead_n=lead_n):
+                        self.pawn.steps = []
+                        self.pawn.state = self.pawn.IDLE
+                        self.pawn._stand()
+                        self.pawn.world.call_later(lead_n / pcprofile.TICKS_PER_SECOND, go, owner=self.pawn)
+                if pcprofile.is_pc() and not self.pawn.nfh2 and self.role == 'Rottweiler' \
                         and getattr(it, 'pc_run_to', False):
                     # the PC's antenna run (101's and 102's level classes,
                     # tools/pcref/pc_reactions.py ANTENNA_RUN): the case's
@@ -8998,10 +9697,19 @@ class Routine:
                     # `shout` icon and its list — the run's first move
                     # PCReactLead ticks after the icon
                     secs = getattr(it, 'pc_surprise_secs', None)
+                    if secs and secs > 1.0 / pcprofile.TICKS_PER_SECOND:
+                        # the class runs the case in the tick the room's GoTo
+                        # ends in — the pass's last — and `discover3` goes
+                        # through the DoAction wrapper (fcn.00479c70: pushed at
+                        # the queue's head, fcn.00444d30), its first update in
+                        # that tick: one tick of it is the pass's (the oracle's
+                        # 101: hidden to tick 1684, the call in 1684, the
+                        # `shout` ICON eight on in 1692 — seven after the door)
+                        secs -= 1.0 / pcprofile.TICKS_PER_SECOND
                     if startle and secs and self.pawn.anim.has(startle):
                         mobile = self.pawn.anim.sequence_seconds([startle])
                         if mobile > 0.0:
-                            self.pawn.anim.time_scale = mobile / secs
+                            self.pawn.anim.time_scale = pcprofile.Paced(mobile / secs)
                     lead = int(it.pc_react_lead or 0)
 
                     def go(i):
@@ -9079,11 +9787,23 @@ class Routine:
             # level class's pushes its wait on this first tick of play, and
             # the class's case 0 runs on the tick the wait ends, 37 later
             # (pcprofile.S1_START_TICKS) — not the mobile's 1.5 s
+            # (the case sets its ICON on that tick and pushes its GOTO, whose
+            # first update — the first move — is the tick after: all
+            # fourteen level classes' first ICON at tick 38 of the original,
+            # the first move in update 39. The first action starts with
+            # that move, its icon up a tick before: pc_start_icon)
             self._pc_start_job = True
-            self.delay_start = pcprofile.S1_START_TICKS / pcprofile.TICKS_PER_SECOND
+            self._pc_start_s1 = True
+            self.delay_start = (pcprofile.S1_START_TICKS + 1) / pcprofile.TICKS_PER_SECOND
             return
         if self.delay_start > 0.0:
             self.delay_start -= dt
+            if self._pc_start_s1 and self.pc_start_icon is None and not self.frozen \
+                    and self.delay_start <= 1.0 / pcprofile.TICKS_PER_SECOND + pcprofile.TIMER_EPS:
+                it0 = self.item
+                if it0 is not None:
+                    ic = self._pc_visit_icon(it0, it0.pc_use_visit)
+                    self.pc_start_icon = ic if ic is not None else (it0.bubble_icon_active or it0.bubble_icon)
             if self.delay_start > (pcprofile.TIMER_EPS if pcprofile.is_pc() else 0.0):
                 return
         if self.frozen:
@@ -9208,7 +9928,7 @@ class Routine:
                         w.pc_s2_linked_credit(self.pawn, self.item)
         if self.state == self.USING and self.pc_credit_timer > 0.0:
             self.pc_credit_timer -= dt
-            if self.pc_credit_timer <= 0.0:
+            if self.pc_credit_timer <= pcprofile.TIMER_EPS:
                 self.pc_credit_timer = 0.0
                 it, self.pc_credit_item = self.pc_credit_item, None
                 w = self.pawn.world
@@ -9216,7 +9936,7 @@ class Routine:
                     w.pc_s2_credit(self.pawn, it)
         if self.state == self.USING and self.pc_credit2_timer > 0.0:
             self.pc_credit2_timer -= dt
-            if self.pc_credit2_timer <= 0.0:
+            if self.pc_credit2_timer <= pcprofile.TIMER_EPS:
                 self.pc_credit2_timer = 0.0
                 it, self.pc_credit2_item = self.pc_credit2_item, None
                 w = self.pawn.world
@@ -9226,15 +9946,32 @@ class Routine:
             self._pc_jingle_tick(dt)
         if self.state == self.USING and self.pc_credit3_timer > 0.0:
             self.pc_credit3_timer -= dt
-            if self.pc_credit3_timer <= 0.0:
+            if self.pc_credit3_timer <= pcprofile.TIMER_EPS:
                 self.pc_credit3_timer = 0.0
                 it, self.pc_credit3_item = self.pc_credit3_item, None
                 w = self.pawn.world
                 if it is not None and w is not None:
                     w.pc_s2_extra_credit(self.pawn, it)
+        if self.state == self.USING and self.pc_icon_due is not None \
+                and self.pawn.world.time >= self.pc_icon_due - pcprofile.TIMER_EPS:
+            self.pc_icon_due = None
+            nm = self.actions[self._next_index(self.index)]['item'] if self.actions else None
+            nx = self.level.items.get(nm) if nm else None
+            if self._pc_rush_icon is not None:
+                self.pc_bubble_next = self._pc_rush_icon     # (the rush's case: _use)
+                self._pc_rush_icon = None
+            elif self._pc_icon_peek is not None:
+                ic = self._pc_peek_icon(self._pc_icon_peek)  # (a silent tricked stand: _use)
+                self._pc_icon_peek = None
+                if ic is not None:
+                    self.pc_bubble_next = ic
+                    self.pc_shout_icon = None
+            elif not (self.pc_shout_icon is not None and nx is not None and self._pc_keeps_shout(nx)):
+                self.pc_bubble_next = self._pc_next_icon()
+                self.pc_shout_icon = None    # the next case's ICON replaces the shout's
         if self.state == self.USING and self.pc_icon_at > 0.0:
             self.pc_icon_at -= dt
-            if self.pc_icon_at <= 0.0:
+            if self.pc_icon_at <= pcprofile.TIMER_EPS:
                 self.pc_icon_at = 0.0
                 self.pc_bubble_next = self._pc_next_icon()
                 self.pc_shout_icon = None    # the next case's ICON replaces the shout's
@@ -9253,16 +9990,34 @@ class Routine:
             # tricked use, before the trick's own clip (PCFireAt,
             # docs/PC_ROUTINES.md "The fire's tail"); the paced use makes
             # the PC seconds wall seconds
-            self.pc_fire_at -= dt
-            if self.pc_fire_at <= 0.0:
+            # (armed in this frame, by the use begun in it: the stand's
+            # first frame is the next, as its clip's — the fire fell in the
+            # last frame of the tick before its own, 108's brush at f15264
+            # for tick 3054)
+            if not (self._pc_fire_frame == pcprofile.FRAME and not pcprofile.SEASON2):
+                self.pc_fire_at -= dt
+            if self.pc_fire_at <= pcprofile.TIMER_EPS:
                 self.pc_fire_at = 0.0
                 it, self.pc_fire_item = self.pc_fire_item, None
                 w = self.pawn.world
                 if it is not None and w is not None and not it.pc_fired:
                     w.s1_fire(self.pawn, it)
         if self.state == self.USING and self.pc_hold > 0.0:
-            self.pc_hold -= dt
-            if self.pc_hold <= 0.0:
+            # a hold whose end acts in its own frame — a callback's walk or
+            # use, a clipless tricked stand's fire — counts whole frames
+            # after the one that set it; one that ends the action hands over
+            # through `_pending`, a frame on, and counts the frame it is set
+            # in (109's pig out fired at f16984 for tick 3398; 103's leave
+            # before the run to the first aid began at f8814 for 1764)
+            now = self._pc_hold_frame == pcprofile.FRAME and not pcprofile.SEASON2 \
+                and ((self.pc_hold_cb is not None and self._pc_hold_now)
+                     or (self.pc_hold_cb is None and self._pc_stand_tricked and not self.pc_fire_at > 0.0))
+            if not now:
+                self.pc_hold -= dt
+            # (the ticks counted in frames: what the subtractions leave of a
+            # whole number of them is no frame more — 3 ticks' 0.25 s less
+            # fifteen sixtieths, 4.9e-17, held 101's sofa a frame)
+            if self.pc_hold <= pcprofile.TIMER_EPS:
                 self.pc_hold = 0.0
                 self.pc_fire_at = 0.0; self.pc_fire_item = None
                 self.pc_credit_timer = 0.0; self.pc_credit_item = None
@@ -10725,7 +11480,13 @@ class World:
         item.pc_lead_stood = False
         pre = (0 if stood else pcprofile.S1_FIRE_LEAD_TICKS) \
             + (pcprofile.S1_FIRE_ICON_TICKS if shout > 0.0 else 0)
-        post = pcprofile.S1_FIRE_STOP_TICKS if listed and not item.pc_stop_skip else 0
+        # (a fire inside its stand that scores nothing pushes the step's own
+        # clip itself, no list and no StopMsg — and is done on the update
+        # after the clip's end, the next case a tick on as after the
+        # StopMsg: 102's toilet without paper on the original, the first
+        # move 111 ticks after the ENTER on every lap after the one it
+        # paid on, the LEAVE a tick sooner — _pc_use_seconds)
+        post = pcprofile.S1_FIRE_STOP_TICKS if (listed or stood) and not item.pc_stop_skip else 0
         own = (item.pc_own_before_shout or 0.0) if (listed and not fired_early) else 0.0
         return pre / pcprofile.TICKS_PER_SECOND + own, post / pcprofile.TICKS_PER_SECOND
 
@@ -10871,6 +11632,15 @@ class World:
                 and item.tricked and 'PCUseSecondsCompound' in pose else 'PCUseSecondsTricked'
             if key in pose:
                 pawn.pc1_pose(pose[key])        # (the compound arm's own stand)
+            lp = getattr(item, 'pc_leave_point', None)
+            r0 = getattr(pawn.zone, 'pc_walk_room', None) if pawn.zone is not None else None
+            if lp and r0 is not None and (len(lp) < 3 or lp[2] == r0['room']):
+                # the tricked case's LEAVE — before its fire — left him on
+                # the tricked object's `neighbor_out` (PCLeavePoint: 101's
+                # fart-bag sofa, the floor line under the sofa's own hotspot;
+                # 107's fast wheel, 515/420 off the stool's 490/415): the
+                # next walk — the case's GoTo to its repair — is from there
+                pawn.pc1_stand_at((lp[0], lp[1]))
             if item.angry_hard and pc_shout > 0.0:
                 seq = [item.angry_hard]
             fire_pre, fire_post = self._s1_fire_stands(item, fired_early, pc_shout)
@@ -10984,27 +11754,37 @@ class World:
                 if src is not None:
                     pawn._pc_depart = (float(item.pc_fix_depart[0]), float(item.pc_fix_depart[1]),
                                        pawn.sprite.x, pawn.sprite.y, src)
+            rushes = pc_s1 and item.angry_without_animations and routine is not None and not fetch \
+                and item.kind in TRICK_KINDS and item.cause_rush_to_toilet(items)
+            if rushes:
+                routine._pc_rush_cause = item      # (_angry_done: the leave before the run)
+                routine._pc_rush_held = False
             if on_done and not fetch:
                 on_done()
-            if pc_s1 and item.angry_without_animations and routine is not None and not fetch \
-                    and item.kind in TRICK_KINDS and item.cause_rush_to_toilet(items):
+            if rushes:
                 # the mobile's rush (cs:721) after the PC's shout: 103's letter
                 # box goes to the first aid as Level_Mail's case 7 does after
                 # the trap (the first_aid icon, the gait 2 run, the GoTo to
                 # toi/firstaid, 0x45f3be; take3 and put_plaster, case 8)
-                pawn.can_decrease_angry = False
-                routine.move_to_toilet(item.cause_sickness, cause=item)
+                routine._pc_rush_cause = None
+                if not routine._pc_rush_held:
+                    pawn.can_decrease_angry = False
+                    routine.move_to_toilet(item.cause_sickness, cause=item)
 
         pair_play, item.pc_pair_play = item.pc_pair_play, False
+        # (the case's instants behind a silent step with nothing after it:
+        # PCCaseTail — 105's cheese in the flower, the object's switch back
+        # and its message after the fire's two ticks)
+        silent_tail = (item.pc_case_tail or 0) / pcprofile.TICKS_PER_SECOND if pc_s1 else 0.0
         if item.angry_without_animations and not (pc_s1 and pc_shout > 0.0) \
-                and not pair_play and fire_pre + fire_post > 0.0:
+                and not pair_play and fire_pre + fire_post + silent_tail > 0.0:
             # the PC fire step's own ticks before the stop (_s1_fire_stands:
             # a step without a shout — 102's laxative beer, flags 3)
             pawn._stand()
             if fire_post > 0.0:
                 # its StopMsg's check flag (fcn.0047bc90), after the fire's ticks
                 self.call_later(fire_pre, lambda: setattr(self, '_pc_end_check', True), owner=pawn)
-            self.call_later(fire_pre + fire_post,
+            self.call_later(fire_pre + fire_post + silent_tail,
                             lambda: self._angry_without_animations(pawn, item, on_done, routine, nfh2), owner=pawn)
             return
         if item.angry_without_animations and not (pc_s1 and pc_shout > 0.0) \
@@ -11139,7 +11919,47 @@ class World:
                 pawn.anim.time_scale = 1.0
                 # (its mover starts from the animation the shout left)
                 g = pawn.pc1_goto_ticks(getattr(item, 'pc_fix_point', None)) if walk[0] else None
+                fl = item.pc_fix_leave if walk[0] else None
                 walk[0] = False
+                if fl and g is not None and g[0] > 0:
+                    # the helper's GoTo out of the object he sits in
+                    # (PCFixLeave): its walk job leaves the object first —
+                    # the `leave` puts him on the object's out point, its
+                    # last tick the mover's first (the walk job's: Routine's
+                    # leaves) — and walks on from there; on the hotspot
+                    # already, the GOTO is done a tick after the leave and
+                    # the repair a tick later (pcprofile.S1_GOTO_TAIL). 102's
+                    # sawed sofa on the original: the fall's ms3 in 1758,
+                    # lir/sofa_broken leave in 1760 and he on 335/420,
+                    # use_low from 1763
+                    pawn.pc1_stand_at(tuple(fl[1][:2]))
+                    if len(fl) > 2 and fl[2]:
+                        pawn.pc1_pose(fl[2])
+                    g2 = pawn.pc1_goto_ticks(getattr(item, 'pc_fix_point', None))
+                    if g2 is not None:
+                        t2 = g2[0] if g2[0] > 0 else pcprofile.S1_GOTO_TAIL['goto']
+                        g = (int(fl[0]) - 1 + t2, g2[1], g2[2])
+                if g is not None and g[0] > 0 and item.pc_fix_goto:
+                    # the walk is the case's own GoTo before its REPAIR
+                    # (PCFixGoto): the helper's list was built with the
+                    # case's sequence, he off the object then — its GoTo is
+                    # in it and ends with no move, three ticks (pcprofile.
+                    # s1_goto_ticks: the walk job inside its first update).
+                    # 107's fast wheel on the original: the last move in
+                    # 2431, use_low from 2436
+                    g = (g[0] + pcprofile.s1_goto_ticks('goto', 0, own=True), g[1], g[2])
+                elif g is not None and g[0] == 0 and item.pc_fix_helper_goto:
+                    # the helper's GoTo on the point he stands on
+                    # (PCFixHelperGoto): fcn.0047ae70 asks isActorAtObject as
+                    # the case builds its sequence (0x47aebb), and the tricked
+                    # object is not in the world yet — the case's own list
+                    # switches it in before the fire (114: wor/cups for
+                    # wor/cups_black, the repair's object) — so the GoTo is
+                    # in the helper's list and ends with no move, three
+                    # ticks. The original's run: shout0_medium's last tick
+                    # 2595, the clean from 2601 where another repair starts
+                    # two ticks after its shout
+                    g = (pcprofile.s1_goto_ticks('goto', 0, own=True), g[1], g[2])
                 if g is not None:
                     # the repair's walk to the tricked object's hotspot when
                     # he does not stand on it (fcn.0047ae70: isActorAtObject,
@@ -11155,7 +11975,8 @@ class World:
                     if fix_secs:
                         mobile = pawn.anim.sequence_seconds(fixes)
                         if mobile > 0.0:
-                            pawn.anim.time_scale = mobile / fix_secs
+                            pawn.anim.time_scale = pcprofile.Paced(mobile / fix_secs)
+                            lead_at('fix', fix_secs)
                     # the repair or clean leaves its record's next animation
                     # (PCPoseAfter; not known without the PC's)
                     pawn.pc1_pose(pose.get('PCFixSeconds'))
@@ -11181,11 +12002,14 @@ class World:
                         after_run(played_angry)
                 # the message step closing the handler's list or the repair
                 # helper's (PCReactTail: the object switched back, the floor
-                # object removed — fcn.0047ae70's fcn.0047add0, fcn.0047b610)
-                if item.pc_react_tail:
+                # object removed — fcn.0047ae70's fcn.0047add0, fcn.0047b610),
+                # and the case's own instants behind the fire (PCCaseTail)
+                if tail_ticks:
                     pawn.anim.time_scale = 1.0
                     pawn._stand()
-                    self.call_later(item.pc_react_tail / pcprofile.TICKS_PER_SECOND, done, owner=pawn)
+                    secs = tail_ticks / pcprofile.TICKS_PER_SECOND
+                    lead_at('tail', secs)
+                    self.call_later(secs, done, owner=pawn)
                 else:
                     done()
 
@@ -11203,9 +12027,134 @@ class World:
                     pawn.anim.time_scale = 1.0
                     pawn.pc1_pose(late_pose)
                     pawn._stand()
+                    lead_at('late', late)
                     self.call_later(late, then, owner=pawn)
                 else:
                     then()
+
+            # the flow's last part, and the next case's ICON in its last
+            # tick: the level class runs the next case — its SetIcon, its
+            # GOTO pushed behind — in the tick the last step before it is
+            # done in, the GOTO's first move a tick on (the original's runs:
+            # 107's flash, the fire at 1735 and shout2_extra's 93, the
+            # magnesium's ICON at 1831 and the first move at 1832; 101's
+            # microwave clean ending at 1373, the binoculars' ICON at 1374,
+            # the move at 1375). The port's parts end on that move, so the
+            # bubble takes the icon a tick before the last one ends
+            tail_ticks = (item.pc_react_tail or 0) + (item.pc_case_tail or 0)
+            if tail_ticks:
+                last_part = 'tail'
+            elif late > 0.0 and not (late_first and fixes):
+                last_part = 'late'
+            elif fixes:
+                last_part = 'fix'
+            elif fire_post > 0.0:
+                last_part = 'post'
+            else:
+                last_part = 'shout'
+            # (a redo that is the class's ICON case again — PCRedoGoto: 109's
+            # pig, case 18's catch back to case 17 — has that ICON too: the
+            # original's run, the catch from 3448, ICON pig at 3461, the walk
+            # to the pen from 3462)
+            # — or the stay's own case with its ICON (PCIconArrive: 109's bed
+            # after the pins, the switch back and case 7's ICON sleep at 4421)
+            redo_icon = bool(item.reuse_after_fix and (item.pc_redo_goto or item.pc_icon_arrive))
+            # (a station whose case after the tricked one runs to its fixing
+            # tool — 113's flooded basin and hot heater, the valves: that
+            # case's ICON, the tool's)
+            run_tool = items.get(item.fixing_item) if item.fixing_item is not None else None
+            if run_tool is not None and (run_tool.pc_grab_secs is None or not getattr(run_tool, 'pc_run_to', False)
+                                         or pawn.nfh2 or pcprofile.SEASON2):
+                run_tool = None
+            lead_ok = routine is not None and pawn.role == 'Rottweiler' \
+                and (not item.reuse_after_fix or redo_icon) \
+                and (item.fixing_item is None or run_tool is not None)
+            lead_rush = item.kind in TRICK_KINDS and item.cause_rush_to_toilet(items)
+
+            def lead_icon():
+                if run_tool is not None:
+                    # Level_DIY's case 5 after the flooded basin's shout, ICON
+                    # valve and the run (0x4529ef), case 9 after the hot
+                    # heater's (0x45246e): the original's run, shout2 to
+                    # 1280, ICON valve in 1281, the first move in 1282
+                    routine.pc_shout_icon = run_tool.bubble_icon_active or run_tool.bubble_icon
+                    return
+                if redo_icon and routine._urgent_action is None:
+                    it0 = routine.item or item
+                    if item.pc_icon_arrive:
+                        routine.pc_shout_icon = item.pc_icon_arrive
+                        return
+                    ic = routine._pc_visit_icon(it0, max(it0.pc_use_visit - 1, 0))
+                    routine.pc_shout_icon = ic if ic is not None else (it0.bubble_icon_active or it0.bubble_icon)
+                    return
+                if routine._urgent_action is not None and routine._urgent_action.get('kind') == 'use' \
+                        and routine._urgent_action.get('name') == 'toilet':
+                    routine._pc_rush_lead(item)    # (a rush's use: the class's case after it)
+                    return
+                if routine._urgent_action is not None and routine._urgent_action.get('name') == 'use_fixing':
+                    # a tool's case ends as any: the next case's ICON in the
+                    # tick of its last step (110's extinguisher on the
+                    # original: the barbecue's repair from 1399, the switches
+                    # back, ICON plant at 1425, the walk from 1426) — a case
+                    # that goes on past the repair (111's vacuum: vacuum2, the
+                    # walk back and the give, PCFixUseSeconds and
+                    # PCReturnSeconds) has it at its own end
+                    # (Routine._return_arrived)
+                    if float(item.pc_fix_use_secs or 0.0) > 0.0 or float(item.pc_return_secs or 0.0) > 0.0:
+                        return
+                    ic = routine._pc_peek_icon(None)
+                    if ic is not None:
+                        routine.pc_shout_icon = ic
+                    return
+                if routine._urgent_action is not None:
+                    # a walk-by's handler: the case he was in runs again, its
+                    # ICON the interrupted station's — unless another
+                    # trigger's list waits behind this one (104's stuffed
+                    # bowl behind the soap's slip, both handlers' lists made
+                    # in the tick he came in: the shout's icon stays up to
+                    # the basin's ICON after the bowl's clean)
+                    other = routine._pc_then_look_item(routine.urgent_item)
+                    if routine._urgent_action.get('kind') not in ('surprise_near', 'surprise_far') \
+                            or (other is not None and other is not item) \
+                            or routine._pc_near_waiting(item):
+                        return      # (the trigger's list goes on with another object's look: _pc_then_look)
+                    if routine._urgent_stack:
+                        # the walk-by cut a run in: the class's case of that
+                        # run again, its ICON (103's picture on the way to the
+                        # first aid: first_aid again as the clean ends)
+                        r0 = routine._urgent_stack[-1]
+                        rit = r0.get('item')
+                        if (r0.get('ua') or {}).get('kind') == 'use' and rit is not None and rit.kind != 'Alerter':
+                            routine.pc_shout_icon = rit.bubble_icon_active or rit.bubble_icon
+                        return
+                    orig = routine._original_action
+                    it0 = items.get(orig['item']) if orig is not None and orig.get('item') else routine.item
+                    if it0 is None:
+                        return
+                    ic = routine._pc_visit_icon(it0, it0.pc_use_visit)
+                    routine.pc_shout_icon = ic if ic is not None else (it0.bubble_icon_active or it0.bubble_icon)
+                    return
+                if lead_rush:
+                    # (the class's rush case next: its ICON, the toilet's or
+                    # the first aid's — 103's trap, first_aid at 1762)
+                    pid = pawn.toilet_action.get('item')
+                    rit = items.get(pid) if pid else None
+                    if rit is not None and item.angry_without_animations:
+                        routine.pc_shout_icon = rit.bubble_icon_active or rit.bubble_icon
+                    return
+                if routine.item is not None and routine.state == routine.USING:
+                    ic = routine._pc_peek_icon(item)
+                    if ic is not None:
+                        routine.pc_shout_icon = ic
+
+            def lead_at(part, secs):
+                if part != last_part or not lead_ok:
+                    return
+                d = float(secs or 0.0) - 1.0 / pcprofile.TICKS_PER_SECOND
+                if d > pcprofile.TIMER_EPS:
+                    self.call_later(d, lead_icon, owner=pawn)
+                else:
+                    lead_icon()
 
             def fixes_then_late():
                 if late > 0.0 and not late_first:
@@ -11224,6 +12173,7 @@ class World:
                 if fire_post > 0.0:
                     self._pc_end_check = True
                     pawn._stand()
+                    lead_at('post', fire_post)
                     self.call_later(fire_post, nxt, owner=pawn)
                 else:
                     nxt()
@@ -11243,7 +12193,8 @@ class World:
                 if seq:
                     mobile = pawn.anim.sequence_seconds(seq)
                     if mobile > 0.0 and pc_shout > 0.0:
-                        pawn.anim.time_scale = mobile / pc_shout
+                        pawn.anim.time_scale = pcprofile.Paced(mobile / pc_shout)
+                        lead_at('shout', pc_shout)
                     pawn.anim.play_sequence(seq, on_end=shouted)
                 else:
                     shouted()
@@ -11352,7 +12303,7 @@ class World:
                     if fix_secs:
                         mobile = pawn.anim.sequence_seconds(fixes)
                         if mobile > 0.0:
-                            pawn.anim.time_scale = mobile / fix_secs
+                            pawn.anim.time_scale = pcprofile.Paced(mobile / fix_secs)
                     pawn.anim.play_sequence(fixes, on_end=tail_s2)
                 else:
                     tail_s2(bool(head))
@@ -11369,7 +12320,7 @@ class World:
                 pc = pcprofile.s2_reaction_seconds(level, random, pawn.pc_rage_full)   # the run's seeded module state
                 mobile = pawn.anim.sequence_seconds(rest)
                 if mobile > 0.0 and pc > 0.0:
-                    pawn.anim.time_scale = mobile / pc
+                    pawn.anim.time_scale = pcprofile.Paced(mobile / pc)
                 pawn.anim.play_sequence(rest, on_end=play_fixes_s2)
 
             if extra:
@@ -11378,7 +12329,7 @@ class World:
                 # its `enter` 56 ticks, 0x1001513f)
                 mobile = pawn.anim.sequence_seconds(extra)
                 if mobile > 0.0 and item.pc_resume_head_secs > 0.0:
-                    pawn.anim.time_scale = mobile / item.pc_resume_head_secs
+                    pawn.anim.time_scale = pcprofile.Paced(mobile / item.pc_resume_head_secs)
                 pawn.anim.play_sequence(extra, on_end=play_head)
             elif head:
                 play_head()
@@ -11392,7 +12343,7 @@ class World:
                 pc = pcprofile.s2_reaction_seconds(item.pc_laugh, random, pawn.pc_rage_full)   # the run's seeded module state
                 mobile = pawn.anim.sequence_seconds(seq)
                 if mobile > 0.0 and pc > 0.0:
-                    pawn.anim.time_scale = mobile / pc
+                    pawn.anim.time_scale = pcprofile.Paced(mobile / pc)
 
             def reacted():
                 # the reaction standing for the SHOUT is over (pc_scene_span)
@@ -12378,6 +13329,7 @@ class World:
         w.steps = []
         w.state = w.IDLE                       # Woody.Stop
         secs = src.pc_woody_secs.get(entry.get('type'))
+        w.pc1_pose((getattr(src, 'pc_woody_next', None) or {}).get(entry.get('type')) or 'action')
         if src.direct_use and w.anim.has(src.direct_use):
             w.anim.clip_pace = {src.direct_use: secs}
             w.anim.time_scale = 1.0
@@ -12794,12 +13746,15 @@ class World:
             else:
                 self._play_primed_animation(item)
 
-    def woody_prime(self, item):
+    def woody_prime(self, item, at=None):
         """Item.WoodyPrime (Item.cs:1246-1300): transform the held inventory
         to PrimedInventoryType, prime, consume it when asked, chain to
         ObjectToPrimeWhenPrimed, and play the prime animation on Woody. The
-        IceBucket branch is a name-hack, not ported."""
+        IceBucket branch is a name-hack, not ported. `at`: the item clicked,
+        where the one primed is the held inventory's source (its PC action:
+        PCWoodySeconds by the type held)."""
         used = self.inventory.used
+        typ0 = used['type'] if used is not None else None
         if item.primed_inventory_type and item.primed_inventory_type != 'IT_NONE' \
                 and used is not None:
             used['type'] = item.primed_inventory_type   # UsedInventory.ChangeType
@@ -12837,7 +13792,40 @@ class World:
         if seq:
             # ReturnWoodyToStand is the sequence-end delegate; the stand hook
             # in AnimPlayer covers it
-            self.woody.anim.play_sequence(seq)
+            src = at if at is not None else item
+            pcw = getattr(src, 'pc_woody_secs', None) \
+                if pcprofile.is_pc() and pcprofile.rule('durations') and self._pc1_queues_click() else None
+            secs = pcw.get(typ0) if pcw and typ0 else None
+            if secs:
+                # the PC's combination and what follows it by itself — the
+                # opened container's `open` and `take` (PCWoodySeconds by the
+                # inventory held: 111's shovel on the flower, 48 ticks) —
+                # the remaster's prime clips at the pace that lasts them. A
+                # sequence on Woody's controller ends twice, its last element
+                # standing one more period (AnimPlayer._stop_single): that
+                # period is the action's too
+                wa = self.woody.anim
+                mobile = wa.sequence_seconds(seq)
+                last = wa.sprite.anims[wa.by_name[seq[-1]]]
+                total = mobile + (1.0 / (last.fps or 10.0) if wa.double_end else 0.0)
+                if mobile > 0.0:
+                    wa.time_scale = 1.0
+                    wa.clip_pace = {nm: secs * wa.sequence_seconds([nm]) / total for nm in seq}
+                self.woody.pc_acting = set(seq)
+                pose = (getattr(src, 'pc_woody_next', None) or {}).get(typ0) or 'action'
+                self.woody.pc1_pose(pose)
+                if at is None:
+                    # (the item clicked is the one primed and its use goes on
+                    # in this click — 108's first aid, Item.cs:1407-1413:
+                    # that use's clips are the action's, _woody_try_use)
+                    self.woody._pc_unlock = (item, secs, pose, pcprofile.FRAME)
+
+                def primed():
+                    self.woody.anim.clip_pace = None
+                    self.woody.pc_acting = None
+                self.woody.anim.play_sequence(seq, on_end=primed)
+            else:
+                self.woody.anim.play_sequence(seq)
 
     def _add_inventory_to_object(self, item, object_type, entry):
         """Item.AddInventoryToObject (Item.cs:1791-1810): a one-entry refill
@@ -13253,7 +14241,7 @@ class World:
                         self.set_primed(item, True)
                         inv.used['type'] = 'IT2_Snake'
                         self._add_inventory_to_object(item, 1, _RAT_ENTRY_208)
-                    self.woody_prime(held_src)
+                    self.woody_prime(held_src, at=item)
                     p = self.players.get(id(item.sprite)) if item.sprite else None
                     if p is not None and item.prime_other \
                             and p.has(item.prime_other):
@@ -13591,6 +14579,20 @@ class World:
         pcw = getattr(item, 'pc_woody_secs', None) \
             if pcprofile.is_pc() and pcprofile.rule('durations') else None
         searching = item.kind == 'SearchItem'
+        # the unlock this use follows in the same click (woody_prime): the
+        # PC's one action — the combination, then the opened container's
+        # open, take and pick — whatever clips the remaster's use plays
+        unlock = getattr(self.woody, '_pc_unlock', None)
+        self.woody._pc_unlock = None
+        if unlock is not None and (unlock[0] is not item or unlock[3] != pcprofile.FRAME):
+            unlock = None
+        if pcprofile.is_pc():
+            # his animation once the action is done: its record's next
+            # (PCWoodyNext); not known, an action's all the same — no
+            # standing one a mover takes its `start` px from
+            pcn = getattr(item, 'pc_woody_next', None) or {}
+            key = (item_used_inventory or {}).get('type') or 'use'
+            self.woody.pc1_pose(pcn.get(key) or pcn.get('use') or 'action')
         if pcw and seq:
             key = (item_used_inventory or {}).get('type') or 'use'
             secs = pcw.get(key, pcw.get('use'))
@@ -13602,6 +14604,19 @@ class World:
                 take = list(item.take_sequence) if item.use_take_sequence \
                     else ([item.take_animation] if item.take_animation else [])
                 clips += [a for a in take if self.woody.anim.has(a)]
+            elif searching and pcw.get('empty'):
+                # a container with nothing left: the PC's `open` and his
+                # `surprise` (PCWoodySeconds `empty`) — the remaster's
+                # pick-up and its WhatsUp (_woody_search_step)
+                secs = pcw['empty']
+                self.woody.pc1_pose((getattr(item, 'pc_woody_next', None) or {}).get('empty') or 'ms2')
+                if self.woody.anim.has('WhatsUp'):
+                    clips.append('WhatsUp')
+            if unlock is not None:
+                # 108's key on the first aid: give3 at 863 on the original,
+                # open 865, take_high3 from 867, ms3 from 882 — 21 ticks
+                secs = unlock[1]
+                self.woody.pc1_pose(unlock[2])
             mobile = self.woody.anim.sequence_seconds(clips)
             if secs and mobile > 0.0:
                 self.woody.anim.clip_pace = {
@@ -13620,22 +14635,41 @@ class World:
         # (Item.cs:1943-1947)
         if item.block_when_item_pick:
             self.woody.input_locked = True
-            self.woody.stored_input = None
+            if not self._pc1_queues_click():
+                self.woody.stored_input = None
 
         def anim_ended():
             if not searching:
                 self.woody.anim.clip_pace = None
                 self.woody.anim.time_scale = 1.0
+                self.woody.pc_acting = None
             if searching:
                 self._woody_search_step(item)
             elif deferred:
                 self._woody_trick_done(item, item_used_inventory)
+        if seq and self._pc1_queues_click():
+            # (the action's clips: a click made while one of them plays is
+            # kept for its end — Pawn.pc_acts, the frame loops' replay)
+            acts = set(seq)
+            if searching:
+                take = list(item.take_sequence) if item.use_take_sequence \
+                    else ([item.take_animation] if item.take_animation else [])
+                acts |= set(take) | {'WhatsUp'}
+            self.woody.pc_acting = acts
         if seq:
             # a bare Animation is a PlaySingleAnimation (Woody.cs:539-546)
             self.woody.anim.play_sequence(seq, on_end=anim_ended,
                                           as_sequence=item.use_woody_sequence)
         else:
             anim_ended()
+
+    def _pc1_queues_click(self):
+        """the PC's Season 1 keeps a click made during Woody's action: its
+        GOTO is pushed behind the action's job and runs as that ends (106 on
+        the original: `surprise` at the emptied drawer from 757, a click at
+        770, the walk from 772) — where the remaster drops a click made
+        during a pick-up (BlockWhenItemPick, Woody.cs:534-538)"""
+        return pcprofile.is_pc() and not pcprofile.SEASON2 and self.woody is not None and not self.woody.nfh2
 
     def _use_item(self, item):
         """Item.UseItem (Item.cs:1879-1917) — shared by TrickItem.
@@ -13702,7 +14736,8 @@ class World:
             self.set_active(item, False)                 # cs:1939-1942
         if item.block_when_item_pick and self.woody is not None:
             self.woody.input_locked = False              # cs:1943-1947
-            self.woody.stored_input = None               # ClearStoreBlockedInput
+            if not self._pc1_queues_click():
+                self.woody.stored_input = None           # ClearStoreBlockedInput
         if self.woody is not None and self.woody.mouse_click_after_dexterity:
             self.woody.mouse_click_after_dexterity = False   # cs:1948-1952
             self.woody.input_locked = False
@@ -13908,6 +14943,7 @@ class World:
             # the profile's paced search is over (World.woody_use)
             self.woody.anim.clip_pace = None
             self.woody.anim.time_scale = 1.0
+            self.woody.pc_acting = None
         self._use_item(item)                             # cs:117
         self.search_play(item, item.empty_animation)     # cs:118
 
@@ -14200,10 +15236,29 @@ class World:
         it = routine.item if routine is not None else None
         if it is None or it.name != 'Bed' or routine.state != routine.USING:
             return
-        if w.zone.pid != it.zone or w.hiding or w.sneaking:
+        if w.zone.pid != it.zone or w.hiding or w.sneaking or rott.pc_bed_noise:
             return
-        if w.state in (w.WALK, w.DOOR_CLIMB, w.DESCEND, w.ITEM_CLIMB):
-            routine.pc_wake_from_bed()
+        noisy = w.state in (w.WALK, w.DOOR_CLIMB, w.DESCEND, w.ITEM_CLIMB)
+        if not noisy and w.state == w.DOOR_ANIM and w._pc1_pass_end is not None and w.steps \
+                and self.time >= w._pc1_pass_end - 1.0 / pcprofile.TICKS_PER_SECOND - pcprofile.TIMER_EPS:
+            # (the leg after a pass makes its first move in the pass's last
+            # tick — the walk job pushes its mover with the run-now flag 1)
+            noisy = True
+        if noisy:
+            # the move's noise is the next tick's trigger pass's: the class
+            # takes `wakeup` there and pushes its list — the LEAVE, the
+            # switch back — whose first update pushes the LEAVE, its own a
+            # tick on: two ticks after the move (the original's run: Woody's
+            # first move in the bedroom in update 1548, the bed's `leave`
+            # called at 1550)
+            rott.pc_bed_noise = True
+
+            def wake():
+                rott.pc_bed_noise = False
+                if rott.pc_bed and not rott.pc_bed_waking and routine.item is it \
+                        and routine.state == routine.USING:
+                    routine.pc_wake_from_bed()
+            self.call_later(2.0 / pcprofile.TICKS_PER_SECOND, wake, owner=rott)
 
     def _pc_flag4_tick(self):
         """the catchers' flag 4 under the profile's Season 2 catch (Item.
@@ -14927,7 +15982,7 @@ class World:
                 # mobile's win clip at the pace that lasts it
                 mobile = w.anim.sequence_seconds([name])
                 if mobile > 0.0:
-                    w.anim.time_scale = mobile / (pcprofile.S2_WON_TICKS / float(pcprofile.S2_TICK_HZ))
+                    w.anim.time_scale = pcprofile.Paced(mobile / (pcprofile.S2_WON_TICKS / float(pcprofile.S2_TICK_HZ)))
             w.anim.play_sequence([name],
                                  on_end=self._finish_animation_ended,
                                  as_sequence=False)
@@ -15183,6 +16238,16 @@ class World:
                 p.tick(dt)
 
     def tick(self, dt):
+        """a frame of the world; the profile's frame count goes on as it
+        ends (pcprofile.FRAME: what is started between two frames, a click,
+        is before the next one's updates)"""
+        pcprofile.FRAME_DT = dt
+        try:
+            self._tick(dt)
+        finally:
+            pcprofile.FRAME += 1
+
+    def _tick(self, dt):
         self.time += dt                  # Time.time
         if self.music_bank is not None:
             self.music_bank.tick_intermezzo()
@@ -15246,7 +16311,6 @@ class World:
                     # (Woody.OnBlockingAnimationEnded, Woody.cs:304-312)
                     w = self.woody
                     name = w.hello_animation
-
                     def _unlock():
                         w.input_locked = False
                         w.finished_entrance = True
@@ -15254,6 +16318,7 @@ class World:
                         w.anim.time_scale = 1.0
                     if name and w.anim.has(name):
                         self._entrance_hello = True
+                        w.pc1_pose('start')       # (his `start` action's animation: no standing one)
                         if pc_s1 is not None and pc_s1.get('start'):
                             # the PC's start job: the walk done, his `start`
                             # ACTION (PCStart `start`, 10 ticks) and `normal`
@@ -15261,8 +16326,8 @@ class World:
                             # lasts it
                             mobile = w.anim.sequence_seconds([name])
                             if mobile > 0.0:
-                                w.anim.time_scale = mobile * pcprofile.TICKS_PER_SECOND \
-                                    / float(pc_s1['start'])
+                                w.anim.time_scale = pcprofile.Paced(
+                                    mobile * pcprofile.TICKS_PER_SECOND / float(pc_s1['start']))
                         w.anim.play_sequence([name], on_end=_unlock,
                                              as_sequence=False)
                     else:
@@ -15311,6 +16376,9 @@ class World:
                     name = random.choice(w0.idle_animations)
                     if w0.anim.has(name):
                         w0.anim.play_single(name)
+                    # (the PC's idle1 / idle2 leave him in ms2, generic/
+                    # objects.xml: no `start` px for the walk after)
+                    w0.pc1_pose('ms2')
         # HideDuringWoodyUseAnim rides Woody.Update's itemAux watch
         # (Woody.cs:237-250): hidden while his current animation is the
         # item's use animation, shown again after
@@ -15430,14 +16498,24 @@ class World:
         barred = self._pc_catch_barred()
         if self._pc_respawn_left > 0.0:
             self._pc_respawn_left = max(0.0, self._pc_respawn_left - dt)
+        # (the profile's clock runs through a sighting no catch comes of — one
+        # the PC's rules bar, one the harness stubs as the oracle's originals
+        # are stubbed: game.exe counts the level's ticks on every update of a
+        # running level, fcn.00438a80 called at 0x43b2fc, whatever its rooms
+        # test answered — where the original's chain reaches its clock arm
+        # only with nobody seeing Woody, a sighting being the game's end there)
+        clock = False
+        unplayed = pcprofile.is_pc() and (barred or bool(os.environ.get('NFH_NO_CATCH')))
         if self.can_rottweiler_see_woody():
             if not self.game.got_caught and not barred:
                 self._catch()             # cs:214-221
             self._pc_s2_check()
+            clock = unplayed
         elif self.can_mother_see_woody():
             if not barred:
                 self._catch(self.pawns.get('Mother'))   # cs:222-225, no gotCaught guard
             self._pc_s2_check()
+            clock = unplayed
         elif self.game.all_done():
             # cs:226-236: WinGameOnCompleteAllTricks sets GameEnding at once
             # and starts the 2.5 s coroutine (cs:292-302) — the clock, the
@@ -15453,13 +16531,28 @@ class World:
                 self.game.win_timer = 2.5
             else:
                 self._win()
-        elif self.game.timed:
-            # the clock (cs:237-255; the IntroAnimation.Finished gate belongs
-            # to the unported title cards): timed games count down and end
-            # the game at zero, untimed ones count up
-            if self.game.time_seconds > 0.0:
-                self.game.time_seconds -= dt
-                if int(self.game.time_seconds) <= 0:
-                    self._time_up()       # TimeUp + FinishGameOnHUDClick
         else:
-            self.game.time_seconds += dt
+            clock = True
+        if clock and not (self.game.ending or self.game.ended):
+            if self.game.timed:
+                # the clock (cs:237-255; the IntroAnimation.Finished gate belongs
+                # to the unported title cards): timed games count down and end
+                # the game at zero, untimed ones count up
+                if self.game.time_seconds > 0.0:
+                    self.game.time_seconds -= dt
+                    if pcprofile.is_pc() and not pcprofile.SEASON2:
+                        # the PC's Season 1 ends on the limit itself: the
+                        # level's elapsed ticks +0x58 against its limit +0x5c
+                        # (game.exe fcn.00438a80, 0x438aee-0x438b79: clamped
+                        # at the limit, posted each twelfth tick) — the
+                        # originals' runs to it: Woody's `lose` four ticks
+                        # after the limit (102: 3604 of 3600, 111: 7204 of
+                        # 7200) — where the remaster's truncation ends a
+                        # second short of it
+                        up = self.game.time_seconds <= pcprofile.TIMER_EPS
+                    else:
+                        up = int(self.game.time_seconds) <= 0
+                    if up:
+                        self._time_up()       # TimeUp + FinishGameOnHUDClick
+            else:
+                self.game.time_seconds += dt

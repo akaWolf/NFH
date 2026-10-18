@@ -112,7 +112,10 @@
     "PCSlipSeconds": 2.833,
     "PCFireLead": true,
     "PCReactLead": 2,
-    "PCReactTail": 1
+    "PCReactTail": 1,
+    "PCWoodyNext": {
+     "IT_Soap": "smile"
+    }
    },
    "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Soap <- woody laydown 5 ticks"
   },
@@ -128,6 +131,9 @@
     "PCUseSecondsTricked": 5.0,
     "PCPoseAfter": {
      "PCUseSecondsTricked": "stickyaftershave"
+    },
+    "PCWoodyNext": {
+     "IT_Superglue": "smile"
     }
    },
    "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Superglue <- toi/aftershave superglue 13 ticks"
@@ -144,6 +150,9 @@
     "PCUseSecondsTricked": 4.083,
     "PCPoseAfter": {
      "PCUseSecondsTricked": "deohair"
+    },
+    "PCWoodyNext": {
+     "IT_Hairrestorer": "smile"
     }
    },
    "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Hairrestorer <- toi/grease hairrestorer 13 ticks"
@@ -154,6 +163,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Egg": 2.167
+    },
+    "PCWoodyNext": {
+     "IT_Egg": "smile"
     }
    },
    "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Egg <- kit/microwave egg 26 ticks"
@@ -164,6 +176,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Marker": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Marker": "smile"
     }
    },
    "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Marker <- anc/mum marker 25 ticks"
@@ -180,6 +195,9 @@
     "PCUseSecondsTricked": 5.0,
     "PCPoseAfter": {
      "PCUseSecondsTricked": "stickyaftershave"
+    },
+    "PCWoodyNext": {
+     "IT_Magnesium": "smile"
     }
    },
    "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Magnesium <- toi/aftershave superglue 13 ticks"
@@ -196,6 +214,9 @@
     "PCUseSecondsTricked": 4.083,
     "PCPoseAfter": {
      "PCUseSecondsTricked": "deohair"
+    },
+    "PCWoodyNext": {
+     "IT_Magnesium": "smile"
     }
    },
    "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Magnesium <- toi/grease hairrestorer 13 ticks"
@@ -206,6 +227,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Wcpaper": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Wcpaper": "smile"
     }
    },
    "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Wcpaper <- toi/toilet toiletpaper 25 ticks"
@@ -219,9 +243,13 @@
     },
     "PCShoutIndex": 1,
     "PCFixSeconds": 0,
-    "PCUseSecondsTricked": 3.583,
+    "PCUseSecondsTricked": 3.5,
     "PCPoseAfter": {
      "PCUseSecondsTricked": "spit"
+    },
+    "PCCaseTail": 1,
+    "PCWoodyNext": {
+     "IT_Shavingfoam": "smile"
     }
    },
    "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Shavingfoam <- kit/whippedcream shavingfoam 13 ticks"
@@ -231,40 +259,60 @@
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.333
+     "use": 1.583,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/firstaid take 16 ticks"
+   "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/firstaid open 2 + take 16 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Fridge",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge take 20 ticks"
+   "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Drawer",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark take 20 ticks"
+   "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "SoapDish",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/soapbracket take 20 ticks"
+   "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/soapbracket open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Wardrobe",
@@ -273,6 +321,10 @@
     "PCWoodySeconds": {
      "enter": 1.75,
      "leave": 1.75
+    },
+    "PCWoodyNext": {
+     "enter": "inv",
+     "leave": "ms2"
     }
    },
    "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): enter <- anc/wardrobe 1.75; leave <- anc/wardrobe 1.75"
@@ -740,6 +792,11 @@
       550,
       395,
       "kit"
+     ],
+     "Woody": [
+      550,
+      395,
+      "kit"
      ]
     }
    },
@@ -939,6 +996,20 @@
    "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
   },
   {
+   "object": "ToiletPaper",
+   "component": "SearchItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      530,
+      397,
+      "toi"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
    "object": "Rottweiler",
    "component": "Rottweiler",
    "set": {
@@ -972,6 +1043,21 @@
    "set": {
     "PCThenLook": "Toilet"
    }
+  },
+  {
+   "object": "ToiletPaper",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms1",
+     "empty": "ms2"
+    }
+   },
+   "source": "Woody's trick action (level_pie's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/paperbracket open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   }
  ]
 }

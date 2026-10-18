@@ -21,6 +21,13 @@
      420,
      "kit"
     ],
+    "PCFixGoto": true,
+    "PCReactTail": 1,
+    "PCLeavePoint": [
+     515,
+     420,
+     "kit"
+    ],
     "PCPoseAfter": {
      "PCUseSecondsTricked": "ms2",
      "PCFixSeconds": "ms0"
@@ -102,6 +109,9 @@
     "PCReactTail": 1,
     "PCPoseAfter": {
      "PCFixSeconds": "ms0"
+    },
+    "PCWoodyNext": {
+     "IT_Banana": "smile"
     }
    },
    "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Banana <- woody laydown 5 ticks"
@@ -112,6 +122,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Magnesium": 1.083
+    },
+    "PCWoodyNext": {
+     "IT_Magnesium": "smile"
     }
    },
    "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Magnesium <- bed/camera magnesium 13 ticks"
@@ -132,9 +145,13 @@
      "kit"
     ],
     "PCReactTail": 1,
+    "PCCaseTail": 1,
     "PCPoseAfter": {
      "PCUseSecondsTricked": "ms2",
      "PCFixSeconds": "sit_down"
+    },
+    "PCWoodyNext": {
+     "IT_Pins": "smile"
     }
    },
    "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Pins <- kit/stool pins 13 ticks"
@@ -145,6 +162,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Wrench": 1.083
+    },
+    "PCWoodyNext": {
+     "IT_Wrench": "smile"
     }
    },
    "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Wrench <- kit/potterswheel wrench 13 ticks"
@@ -155,6 +175,9 @@
    "set": {
     "PCWoodySeconds": {
      "use": 1.083
+    },
+    "PCWoodyNext": {
+     "use": "smile"
     }
    },
    "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- lir/footstool 13 ticks"
@@ -164,50 +187,75 @@
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.333
+     "use": 1.583,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/firstaid take 16 ticks"
+   "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/firstaid open 2 + take 16 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "RubbishBinBanana",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.083
+     "use": 1.333,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/trashcan take 13 ticks"
+   "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/trashcan open 2 + take 13 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "PinsBoard",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/pinboard take 20 ticks"
+   "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/pinboard open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Drawer",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark take 20 ticks"
+   "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "MagnesiumBottle",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bed/magnesiumbottle take 20 ticks"
+   "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bed/magnesiumbottle open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Bed",
@@ -216,6 +264,10 @@
     "PCWoodySeconds": {
      "enter": 0.5,
      "leave": 0.5
+    },
+    "PCWoodyNext": {
+     "enter": "inv",
+     "leave": "ms2"
     }
    },
    "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): enter <- bed/bed 0.5; leave <- bed/bed 0.5"
@@ -227,6 +279,10 @@
     "PCWoodySeconds": {
      "enter": 1.75,
      "leave": 1.75
+    },
+    "PCWoodyNext": {
+     "enter": "inv",
+     "leave": "ms2"
     }
    },
    "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): enter <- anc/wardrobe 1.75; leave <- anc/wardrobe 1.75"
@@ -924,6 +980,11 @@
       470,
       420,
       "bal"
+     ],
+     "Woody": [
+      470,
+      420,
+      "bal"
      ]
     }
    },
@@ -1078,22 +1139,28 @@
       530,
       420,
       "bal"
+     ],
+     "Woody": [
+      560,
+      400,
+      "bal"
      ]
     },
-    "PCFireAt": 0.417,
-    "PCUseSecondsTricked": 0.583,
-    "PCFireLead": true
+    "PCNoticeLead": 3
    },
-   "source": "level_art's dove case (game.exe 0x45860d-0x45878f): the GoTo to bal/dove_free (its neighbor hotspot 530/420), the free dove's list — its first update, the StopMsg, the GOTO there (in place: the walk job inside its first update, the arrival read on its second, done on its third — 3 ticks), OBJ2 bal/dove_free — no far look; level_art's trigger.xml has no room trigger on the dove"
+   "source": "level_art's dove case (game.exe 0x45860d-0x45878f): one list — its first update, the StopMsg, the GOTO to bal/dove_free (its neighbor hotspot 530/420), OBJ2 bal/dove_free — pushed by the case a tick after the room's GoTo: three ticks where the door left him, the walk, the fire two after its arrival (the oracle's run nocatch3: out of the door at tick 1504, the first move in 1507, the hotspot in 1521, the shout's call in 1523) — no far look; level_art's trigger.xml has no room trigger on the dove"
   },
   {
    "object": "Drawing",
    "component": "Drawing",
    "set": {
     "PCUseSecondsTricked": 0.167,
-    "PCFixSeconds": 1.5
+    "PCFixSeconds": 1.5,
+    "PCPoseAfter": {
+     "PCFixSeconds": "ms0"
+    }
    },
-   "source": "level_art's painting case (game.exe 0x45880d-0x458a2f): the GoTo to bal/picture_empty, then with the picture smeared the list's first update and its StopMsg, OBJ2 bal/picture_smeared (0x458931) — the fire on arrival, not after a painting — its clean (time 15: 17 ticks) and the message step that switches the empty picture back (1)"
+   "source": "level_art's painting case (game.exe 0x45880d-0x458a2f): the GoTo to bal/picture_empty, then with the picture smeared the list's first update and its StopMsg, OBJ2 bal/picture_smeared (0x458931) — the fire on arrival, not after a painting — its clean (time 15: 17 ticks) and the message step that switches the empty picture back (1); the clean's actornextanim ms0 (PCPoseAfter: the walk on from it starts with ms0's 8 px — the original's run without the dove trick, the camera's leg to the door 8 ticks)"
   },
   {
    "object": "Chili",
@@ -1108,6 +1175,46 @@
     }
    },
    "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots): the alarm's GoTo to the pet (fcn.0047a690: fcn.0044ac80 at 0x47a82f), its level.xml place and `neighbor` hotspot"
+  },
+  {
+   "object": "MumStatueDummy",
+   "component": "TrickItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      710,
+      420,
+      "lir"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "Dove",
+   "component": "TrickItem",
+   "set": {
+    "PCWoodySeconds": {
+     "IT_Scissors": 1.083
+    },
+    "PCWoodyNext": {
+     "IT_Scissors": "smile"
+    }
+   },
+   "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Scissors <- aux scissors 13 ticks"
+  },
+  {
+   "object": "Drawing",
+   "component": "Drawing",
+   "set": {
+    "PCWoodySeconds": {
+     "IT_Antispot": 1.083
+    },
+    "PCWoodyNext": {
+     "IT_Antispot": "smile"
+    }
+   },
+   "source": "Woody's trick action (level_art's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Antispot <- bal/picture antispot 13 ticks"
   }
  ]
 }

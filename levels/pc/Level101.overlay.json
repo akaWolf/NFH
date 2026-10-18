@@ -21,13 +21,20 @@
      "SitUp"
     ],
     "PCFixSeconds": 0,
-    "PCUseSecondsTricked": 5.167,
+    "PCUseSecondsTricked": 5.083,
     "PCFireAt": 4.333,
     "PCFireLead": true,
     "PCPoseAfter": {
      "PCUseSecondsTricked": "ms3"
     },
-    "PCNextTricked": "Sofa"
+    "PCNextTricked": "Sofa",
+    "PCCaseTail": 1,
+    "PCLeavePoint": [
+     335,
+     420,
+     "lir"
+    ],
+    "PCRedoAfterUrgent": true
    }
   },
   {
@@ -51,7 +58,7 @@
     "PCUseSeconds": 6.08,
     "PCShoutIndex": 1,
     "PCFixSeconds": 0,
-    "PCUseSecondsTricked": 7.75,
+    "PCUseSecondsTricked": 7.667,
     "PCCaseGoto": true,
     "PCNextAnim": "ms1",
     "PCPoseAfter": {
@@ -59,7 +66,8 @@
     },
     "PCUseSecondsFired": [
      2.083
-    ]
+    ],
+    "PCCaseTail": 1
    },
    "source": "the PC station's DoActions at 12 ticks a second (level_peep's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): Binoculars <- binoculars#0 6.1 s"
   },
@@ -83,6 +91,9 @@
     "PCPoseAfter": {
      "PCFixSeconds": "ms0",
      "PCSurpriseSeconds": "doubletake3"
+    },
+    "PCWoodyNext": {
+     "IT_Egg": "smile"
     }
    },
    "source": "Woody's trick action (level_peep's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Egg <- kit/microwave egg 25 ticks"
@@ -95,7 +106,7 @@
      "use": 1.083
     },
     "PCFixSeconds": 2.083,
-    "PCUseSecondsTricked": 0.417,
+    "PCUseSecondsTricked": 0.25,
     "PCRunTo": true,
     "PCReactTail": 1,
     "PCPoseAfter": {
@@ -103,7 +114,10 @@
      "PCSurpriseSeconds": "discover3"
     },
     "PCSurpriseSeconds": 0.667,
-    "PCReactLead": 3
+    "PCReactLead": 3,
+    "PCWoodyNext": {
+     "use": "smile"
+    }
    },
    "source": "Woody's trick action (level_peep's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- lir/tv 13 ticks"
   },
@@ -113,6 +127,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Superglue": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Superglue": "smile"
     }
    },
    "source": "Woody's trick action (level_peep's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Superglue <- kit/binoculars superglue 25 ticks"
@@ -123,6 +140,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Fartbag": 1.083
+    },
+    "PCWoodyNext": {
+     "IT_Fartbag": "smile"
     }
    },
    "source": "Woody's trick action (level_peep's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Fartbag <- lir/sofa fartbag 13 ticks"
@@ -132,20 +152,30 @@
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_peep's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge take 20 ticks"
+   "source": "Woody's trick action (level_peep's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Drawer",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_peep's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark take 20 ticks"
+   "source": "Woody's trick action (level_peep's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Wardrobe",
@@ -154,6 +184,10 @@
     "PCWoodySeconds": {
      "enter": 1.75,
      "leave": 1.75
+    },
+    "PCWoodyNext": {
+     "enter": "inv",
+     "leave": "ms2"
     }
    },
    "source": "Woody's trick action (level_peep's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): enter <- anc/wardrobe 1.75; leave <- anc/wardrobe 1.75"
@@ -603,6 +637,11 @@
    "component": "TrickItem",
    "set": {
     "PCWalkPoint": {
+     "Rottweiler": [
+      200,
+      420,
+      "lir"
+     ],
      "Woody": [
       200,
       420,
@@ -621,6 +660,20 @@
       386,
       387,
       "anc"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "FirstAid",
+   "component": "SearchItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      405,
+      420,
+      "toi"
      ]
     }
    },
@@ -652,6 +705,21 @@
     }
    },
    "source": "Woody's start (tools/pcref/pc_walks_s1.py woody_start: level.xml's position, game.exe's start job fcn.004718b0 — the walk to `anc`, then `start`, a job of its time + 2)"
+  },
+  {
+   "object": "FirstAid",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.583,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
+    }
+   },
+   "source": "Woody's trick action (level_peep's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/firstaid open 2 + take 16 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   }
  ]
 }

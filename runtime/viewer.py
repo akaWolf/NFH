@@ -341,7 +341,7 @@ class Viewer:
         if self.world.menu_open or self.paused:
             return 'paused'
         w = self.woody
-        click = (sx, sy)
+        click = (sx, sy, True) if getattr(self, 'floor_only', False) else (sx, sy)
         # LastInputTime stamps here, past the gates but before the buffers
         # (Woody.cs:641): a stored or hiding click resets the boredom timer
         self.world._last_input_time = self.world.time
@@ -357,7 +357,7 @@ class Viewer:
             return 'hide-in'
         # a locked input or a blocking animation buffers the click for the
         # replay (StoreBlockedInput, Woody.cs:652-656)
-        if w.input_locked or w.anim.blocking:
+        if w.input_locked or w.anim.blocking or w.pc_acts():
             w.stored_input = click
             return 'stored'
         # the vertical climb swallows clicks (Woody.cs:657-667), and so does
@@ -373,14 +373,16 @@ class Viewer:
             return 'climb'
         if w.done_passing:                # NFH2 only (Pawn.cs:319)
             return 'passing'
-        self.world_click(sx, sy)
+        self.world_click(*click)
         return 'world'
 
-    def world_click(self, sx, sy):
+    def world_click(self, sx, sy, floor_only=False):
         """one accepted world click: hit-test and dispatch
-        (Pawn.MoveToLocation -> GetMoveDestination)"""
+        (Pawn.MoveToLocation -> GetMoveDestination); `floor_only`: a click
+        that is a place alone — the PC's GoToPos message, replayed by the
+        test harness (`gopc`) — whatever stands at it"""
         wx, wy = self.cam.screen_to_world(sx, sy, WIDTH, HEIGHT)
-        it, door = self._hit_at(wx, wy)
+        it, door = (None, None) if floor_only else self._hit_at(wx, wy)
         if it is not None:
             used = self.world.inventory.used
             print('use %s%s' % (it.name,
@@ -576,10 +578,14 @@ class Viewer:
                 w = self.woody
                 if w is not None and w.stored_input is not None \
                         and not w.input_locked and not w.anim.blocking \
-                        and not w.is_warping \
+                        and not w.is_warping and not w.pc_acts() \
                         and not self.world.game.ending:
                     click, w.stored_input = w.stored_input, None
-                    self.world_click(*click)
+                    w.pc_replay = True        # (Pawn._pc1_marks: the held-back click's walk)
+                    try:
+                        self.world_click(*click)
+                    finally:
+                        w.pc_replay = False
                 if self.world.is_dexterity_on and self.woody:
                     # GameCamera.Freeze + SnapToWoodyImmediate (cs:149, 171)
                     self.cam.x, self.cam.y = self.world.dexterity_focus()

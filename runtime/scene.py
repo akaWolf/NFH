@@ -193,7 +193,7 @@ class Item:
                  'use_distance', 'delta_olga_x', 'delta_mother_x',
                  'should_walk_up', 'should_walk_down', 'item_use_height',
                  'delta_use_height', 'enter_zone', 'leave_zone', 'pc_approach', 'pc_depart_ticks',
-                 'pc_hideout', 'pc_walk', 'pc_walk_tricked', 'pc_walk_via', 'pc_tool_point', 'pc_case_goto', 'pc_case_enter', 'pc_case_room', 'pc_case_empty', 'pc_next_anim', 'pc_pose_after', 'pc_align_x', 'pc_fix_point', 'pc_breath_secs', 'pc_shout_after',
+                 'pc_hideout', 'pc_walk', 'pc_walk_tricked', 'pc_walk_via', 'pc_tool_point', 'pc_case_goto', 'pc_case_enter', 'pc_case_room', 'pc_case_empty', 'pc_case_empty_tricked', 'pc_next_anim', 'pc_pose_after', 'pc_align_x', 'pc_fix_point', 'pc_fix_goto', 'pc_fix_helper_goto', 'pc_fix_leave', 'pc_breath_secs', 'pc_shout_after',
                  'pc_prime_secs_tricked',
                  'woody_delta_use_height', 'use_woody_extra', 'passable',
                  'animation', 'take_animation', 'empty_animation',
@@ -245,9 +245,9 @@ class Item:
                  'collider',
                  'use_anim', 'use_tricked_anim', 'idle', 'idle_tricked', 'animating',
                  'required_inventory', 'trick_score', 'pc_angry_time', 'pc_use_secs', 'pc_use_visit', 'pc_visit_from', 'pc_visit_reset_on_fire', 'pc_use_secs_role', 'pc_use_visit_role',
-                 'pc_shout_index', 'pc_shout_skip', 'pc_stop_skip', 'pc_end_after', 'pc_fire_lead', 'pc_lead_stood', 'pc_visit_needs_held', 'pc_use_secs_fired', 'pc_use_secs_after_fire', 'pc_use_secs_broken', 'pc_after_fire', 'pc_lap_arm', 'pc_fire_points', 'pc_react_lead', 'pc_react_tail', 'pc_case_handler', 'pc_fix_secs', 'pc_when_tricked', 'pc_when_primed', 'pc_when_fired', 'pc_second_tricked', 'pc_redo_after_urgent', 'pc_use_secs_tricked', 'pc_redo_secs', 'pc_fall_secs', 'pc_slide_to', 'pc_alarm_shout_secs', 'pc_drop_x', 'pc_drop_dx', 'pc_leave_secs', 'pc_woody_secs', 'pc_whistle_pet', 'pc_near_dx', 'pc_redo_goto', 'pc_leave_tricked', 'pc_next_case_secs', 'pc_branch_done', 'pc_then_look', 'pc_next_tricked', 'pc_rush_next', 'pc_redo_shout', 'pc_redo_icon', 'pc_no_icon', 'pc_wake_pet', 'pc_visit_posts', 'pc_after_shout', 'pc_after_shout_first', 'pc_after_shout_compound', 'pc_own_before_shout', 'pc_fix_icon', 'pc_use_secs_linked', 'pc_fire_at', 'pc_fire_at_compound', 'pc_fire_before',
-                 'pc_slip_secs', 'pc_surprise_secs', 'pc_fire_wait', 'pc_grab_secs', 'pc_fix_use_secs', 'pc_tool_use_secs', 'pc_tool_shout', 'pc_tool_repair',
-                 'pc_return_secs', 'pc_icon_lead', 'pc_icon_clip', 'pc_icon', 'pc_icon_sched', 'pc_icon_clips', 'pc_icon_role', 'pc_icon_clips_role', 'pc_hurt_icon',
+                 'pc_shout_index', 'pc_shout_skip', 'pc_stop_skip', 'pc_end_after', 'pc_fire_lead', 'pc_lead_stood', 'pc_visit_needs_held', 'pc_use_secs_fired', 'pc_use_secs_after_fire', 'pc_use_secs_broken', 'pc_after_fire', 'pc_lap_arm', 'pc_fire_points', 'pc_react_lead', 'pc_notice_lead', 'pc_react_tail', 'pc_case_tail', 'pc_case_handler', 'pc_fix_secs', 'pc_when_tricked', 'pc_when_primed', 'pc_when_fired', 'pc_second_tricked', 'pc_redo_after_urgent', 'pc_use_secs_tricked', 'pc_redo_secs', 'pc_redo_cut', 'pc_fall_secs', 'pc_slide_to', 'pc_come_back_point', 'pc_breath_point', 'pc_alarm_shout_secs', 'pc_drop_x', 'pc_drop_dx', 'pc_leave_secs', 'pc_woody_secs', 'pc_woody_next', 'pc_whistle_pet', 'pc_near_dx', 'pc_redo_goto', 'pc_leave_tricked', 'pc_leave_point', 'pc_next_case_secs', 'pc_branch_done', 'pc_then_look', 'pc_next_tricked', 'pc_rush_next', 'pc_redo_shout', 'pc_redo_icon', 'pc_no_icon', 'pc_wake_pet', 'pc_visit_posts', 'pc_after_shout', 'pc_after_shout_first', 'pc_after_shout_compound', 'pc_own_before_shout', 'pc_fix_icon', 'pc_use_secs_linked', 'pc_fire_at', 'pc_fire_at_compound', 'pc_fire_before',
+                 'pc_slip_secs', 'pc_surprise_secs', 'pc_fire_wait', 'pc_grab_secs', 'pc_grab_secs_tricked', 'pc_fix_use_secs', 'pc_tool_use_secs', 'pc_tool_shout', 'pc_tool_repair',
+                 'pc_return_secs', 'pc_icon_lead', 'pc_icon_clip', 'pc_icon', 'pc_icon_sched', 'pc_icon_clips', 'pc_icon_arrive', 'pc_icon_role', 'pc_icon_clips_role', 'pc_hurt_icon',
                  'pc_station_ends_on_trick', 'pc_run_to', 'pc_minigame_ticks', 'pc_minigame_levels',
                  'pc_minigame_failed', 'pc_minigame_failed_ticks', 'pc_behaviour_at', 'pc_behaviour_at_end', 'pc_minigame_failed_clip', 'pc_minigame_lift', 'pc_sit_secs', 'pc_sleep_secs', 'pc_getup_secs',
                  'pc_clip_secs', 'pc_clip_secs_role', 'pc_wait_for', 'pc_wait_for_role',
@@ -462,6 +462,9 @@ class Item:
         # balcony's, 109's sleep after the bed's GOTO): each runs the next
         # case a tick on (fcn.0045c600, `xor al, al`)
         self.pc_case_empty = d.get('PCCaseEmpty')
+        # ... and before the tricked arm's own list where they differ (the
+        # pins' list is the bed's case 6 itself: PCCaseEmptyTricked)
+        self.pc_case_empty_tricked = d.get('PCCaseEmptyTricked')
         # ... and, per visit, the neighbour's animation as his stay there
         # ends — the last action's actornextanim, the walk after it starts
         # from it (PCNextAnim, the same: a mover's first move takes its
@@ -477,6 +480,17 @@ class Item:
         # isActorAtObject, fcn.0047aa90) — [x, y, room] of the PC room
         self.pc_align_x = bool(d.get('PCAlignX'))
         self.pc_fix_point = d.get('PCFixPoint')
+        # the case walks its own GoTo to the object before its REPAIR, whose
+        # helper's GoTo then stands (PCFixGoto, World.play_angry)
+        self.pc_fix_goto = bool(d.get('PCFixGoto'))
+        # the repair helper's own GoTo on a tricked object the case's list
+        # itself switches in (114's black cups): built off the object, it ends
+        # with no move where he stands on its point
+        self.pc_fix_helper_goto = bool(d.get('PCFixHelperGoto'))
+        # the repair helper's GoTo out of the object he sits in (102's sawed
+        # sofa): its walk job leaves it first — [the `leave`'s ticks, the
+        # point it puts him on, its animation]
+        self.pc_fix_leave = d.get('PCFixLeave')
         # 112's skates under the profile: the tail of Level_Fitness's list
         # after the run back in — `wheeze`, then an explicit `shout2`
         # (tools/pcref/pc_reactions.py; behaviors.RollerSkaterBehavior)
@@ -716,6 +730,10 @@ class Item:
         # (PCIconClips: clip -> icon, '' none — a bar the mobile has no
         # sleep bar for, 202's swim)
         self.pc_icon_clips = d.get('PCIconClips') or {}
+        # the icon the stay's own case sets in its run, a tick before the
+        # stay starts — over the walk's last tick (PCIconArrive, Season 1:
+        # Routine.pc_think_icon)
+        self.pc_icon_arrive = d.get('PCIconArrive')
         # another role's (the Mother's): role -> her icon at the item ('' none —
         # 211's script sets her none), and role -> {clip: icon} (the
         # dressing room's bar none, its leave under the next step's icon)
@@ -834,7 +852,15 @@ class Item:
         # (PCReactLead) — and after its repair or the floor object's removal,
         # the message step that closes it (PCReactTail)
         self.pc_react_lead = int(d.get('PCReactLead') or 0)
+        # the ticks he stands before a noticed trick's run: the class's case
+        # is one list, its first update and StopMsg before its GOTO
+        # (PCNoticeLead: 107's dove)
+        self.pc_notice_lead = int(d.get('PCNoticeLead') or 0)
         self.pc_react_tail = int(d.get('PCReactTail') or 0)
+        # the case's instant steps behind a fire with no action after it,
+        # ticks: they run after the fire's own list (PCCaseTail,
+        # tools/pcref/trick_branches.py summarise)
+        self.pc_case_tail = int(d.get('PCCaseTail') or 0)
         # a walk-by of the mobile whose PC object has no nearobj trigger: the
         # level class's case runs the look handler (fcn.0047d9e0) after the
         # visit instead — 102's and 105's toilets, level_sofa 0x470427-0x470532,
@@ -920,11 +946,19 @@ class Item:
         # table redoes no `give`, 108's brush no first `take3`), which the
         # mobile's redo of the normal use stands for
         self.pc_redo_secs = _f('PCRedoSeconds')
+        # ... and where the redo is the station's whole stand again, the ticks of
+        # it the tricked case itself passed in (PCRedoCut, Routine._pc_use_seconds)
+        self.pc_redo_cut = int(d.get('PCRedoCut') or 0)
         # the skate's list at the window: the `fallout`, its timer and a
         # StopMsg before the fire (PCFallSeconds; RollerSkaterBehavior)
         self.pc_fall_secs = _f('PCFallSeconds')
         # and the slide's end, kit/window's hotspot [x, y, room] (PCSlideTo)
         self.pc_slide_to = d.get('PCSlideTo')
+        # the list's way back in after the fall: the callback before the fire
+        # puts him on fro/outside (game.exe 0x462ca0), the GoTo after it
+        # walks to anc/inside (0x4633c1) — [x, y, room] of the PC scene
+        self.pc_come_back_point = d.get('PCComeBackPoint')
+        self.pc_breath_point = d.get('PCBreathPoint')
         # a pet's alarm list after the `search`: the shout at the pet
         # (PCAlarmShoutSeconds, shout0_light; tools/pcref/pc_durations.py)
         self.pc_alarm_shout_secs = _f('PCAlarmShoutSeconds')
@@ -942,6 +976,11 @@ class Item:
         # type he holds, or `use`, -> the PC action's seconds; tools/pcref/pc_woody.py)
         vw = d.get('PCWoodySeconds') or {}
         self.pc_woody_secs = {k: float(v) for k, v in vw.items()} if isinstance(vw, dict) else {}
+        # ... and his animation once it is done, the record's actornextanim
+        # (PCWoodyNext: Pawn.pc1_anim — a Season 1 mover's first move takes
+        # its `start` px from ms1 / ms3 alone)
+        vn = d.get('PCWoodyNext') or {}
+        self.pc_woody_next = dict(vn) if isinstance(vn, dict) else {}
         # the pet a DirectUse whistle addresses under the profile (PCWhistlePet:
         # the Alerter of the PC record's behavioractor — 114's `dog`;
         # tools/pcref/pc_woody.py, World._pc_whistle)
@@ -963,6 +1002,10 @@ class Item:
         # (PCLeaveTricked: the next case's walk job's LEAVE, after its ICON —
         # 103's mailbox, 106's towel in the tub; tools/pcref/pc_reactions.py)
         self.pc_leave_tricked = float(d.get('PCLeaveTricked') or 0.0)
+        # where the tricked case's LEAVE puts him: the tricked object's
+        # `neighbor_out` hotspot [x, y, room] where it is not the station's
+        # (PCLeavePoint, tools/pcref/pc_reactions.py)
+        self.pc_leave_point = d.get('PCLeavePoint')
         # Season 2: the tricked stand with the linked trick too, where the
         # script plays another step for it (201's puddle by the open rail:
         # crash_long, 0x100297c5, where the soap alone plays crash_short)
@@ -999,6 +1042,9 @@ class Item:
         # case 9): the take at the tool, the use after the repair (0: none),
         # a sound tool's use, the give on the way back (0: the tool is kept)
         self.pc_grab_secs = _f('PCGrabSeconds')
+        # (the tricked arm's take where its list is its own: 111's vacuum,
+        # a StopMsg before it — game.exe 0x4565d3)
+        self.pc_grab_secs_tricked = _f('PCGrabSecondsTricked')
         self.pc_fix_use_secs = _f('PCFixUseSeconds')
         self.pc_tool_use_secs = _f('PCToolUseSeconds')
         # what the case plays after a sound tool's use: the state message and

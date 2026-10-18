@@ -20,9 +20,16 @@
     "PCNextAnim": "ms0",
     "PCPoseAfter": {
      "PCUseSecondsTricked": "ms1"
+    },
+    "PCWhenTricked": {
+     "Candle": {
+      "PCUseSeconds": 1.58,
+      "PCNextAnim": "ms0",
+      "PCWhile": true
+     }
     }
    },
-   "source": "the PC station's DoActions at 12 ticks a second (level_mail's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): Candle <- candle#0 1.5 s"
+   "source": "the PC station's DoActions at 12 ticks a second (level_mail's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): Candle <- candle#0 1.5 s; with Candle tricked the case's other arm: the list's first update and the box's switch back and kit/candlebox_boom's take (17 ticks), while the trick is laid"
   },
   {
    "object": "BirthdayCake",
@@ -61,8 +68,8 @@
     "PCUseSeconds": 6.0,
     "PCShoutIndex": 1,
     "PCFixSeconds": 0,
-    "PCUseSecondsTricked": 3.667,
-    "PCFireAt": 1.917,
+    "PCUseSecondsTricked": 3.584,
+    "PCFireAt": 1.834,
     "PCFireLead": true,
     "PCCaseGoto": true,
     "PCIconLead": 0.25,
@@ -70,7 +77,8 @@
     "PCPoseAfter": {
      "PCUseSecondsTricked": "ms3"
     },
-    "PCLeaveTricked": 0.25
+    "PCLeaveTricked": 0.083,
+    "PCCaseTail": 1
    },
    "source": "the PC station's DoActions at 12 ticks a second (level_mail's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): LetterBox <- mail#0 6.0 s"
   },
@@ -94,6 +102,9 @@
     "PCPoseAfter": {
      "PCSurpriseSeconds": "doubletake3",
      "PCFixSeconds": "ms0"
+    },
+    "PCWoodyNext": {
+     "IT_Egg": "smile"
     }
    },
    "source": "Woody's trick action (level_mail's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Egg <- kit/microwave egg 25 ticks"
@@ -118,6 +129,9 @@
     "PCPoseAfter": {
      "PCSurpriseSeconds": "doubletake3",
      "PCFixSeconds": "ms0"
+    },
+    "PCWoodyNext": {
+     "IT_Marker": "smile"
     }
    },
    "source": "Woody's trick action (level_mail's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Marker <- anc/mum marker 25 ticks"
@@ -142,6 +156,9 @@
     "PCPoseAfter": {
      "PCSurpriseSeconds": "doubletake3",
      "PCFixSeconds": "ms0"
+    },
+    "PCWoodyNext": {
+     "IT_Wcpaper": "smile"
     }
    },
    "source": "Woody's trick action (level_mail's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Wcpaper <- toi/toilet toiletpaper 25 ticks"
@@ -159,7 +176,10 @@
     "PCSlipSeconds": 2.833,
     "PCFireLead": true,
     "PCReactLead": 2,
-    "PCReactTail": 1
+    "PCReactTail": 1,
+    "PCWoodyNext": {
+     "IT_Soap": "smile"
+    }
    },
    "source": "Woody's trick action (level_mail's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Soap <- woody laydown 5 ticks"
   },
@@ -169,6 +189,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Magnesium": 1.083
+    },
+    "PCWoodyNext": {
+     "IT_Magnesium": "smile"
     }
    },
    "source": "Woody's trick action (level_mail's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Magnesium <- kit/candlebox boom 13 ticks"
@@ -179,6 +202,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Boom": 1.083
+    },
+    "PCWoodyNext": {
+     "IT_Boom": "smile"
     }
    },
    "source": "Woody's trick action (level_mail's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Boom <- kit/candlebox boom 13 ticks"
@@ -189,6 +215,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Mousetrap": 1.5
+    },
+    "PCWoodyNext": {
+     "IT_Mousetrap": "smile"
     }
    },
    "source": "Woody's trick action (level_mail's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Mousetrap <- anc/mailbox mousetrap 18 ticks"
@@ -198,30 +227,45 @@
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_mail's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge take 20 ticks"
+   "source": "Woody's trick action (level_mail's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "SoapDish",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_mail's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/soapbracket take 20 ticks"
+   "source": "Woody's trick action (level_mail's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/soapbracket open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Drawer",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_mail's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark take 20 ticks"
+   "source": "Woody's trick action (level_mail's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Wardrobe",
@@ -230,6 +274,10 @@
     "PCWoodySeconds": {
      "enter": 1.75,
      "leave": 1.75
+    },
+    "PCWoodyNext": {
+     "enter": "inv",
+     "leave": "ms2"
     }
    },
    "source": "Woody's trick action (level_mail's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): enter <- anc/wardrobe 1.75; leave <- anc/wardrobe 1.75"
@@ -785,10 +833,29 @@
       415,
       420,
       "toi"
+     ],
+     "Woody": [
+      405,
+      420,
+      "toi"
      ]
     }
    },
    "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py RUSH_TARGETS: the rush case's GOTO to toi/firstaid's `neighbor` hotspot)"
+  },
+  {
+   "object": "ToiletPaper",
+   "component": "SearchItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      530,
+      397,
+      "toi"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
   },
   {
    "object": "Ground",
@@ -806,6 +873,36 @@
     "PCNextAnim": "ms0"
    },
    "source": "the PC case the trick's way runs (level_mail's objects.xml and anims.xml through tools/pcref/lap_model.py, tools/pcref/pc_durations.py RUSH_STAYS): the list's first update and toi/firstaid's take3 (4 ticks) and toi/firstaid's put_plaster (25 ticks)"
+  },
+  {
+   "object": "ToiletPaper",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms1",
+     "empty": "ms2"
+    }
+   },
+   "source": "Woody's trick action (level_mail's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/paperbracket open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
+  },
+  {
+   "object": "FirstAid",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.583,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
+    }
+   },
+   "source": "Woody's trick action (level_mail's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/firstaid open 2 + take 16 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   }
  ]
 }

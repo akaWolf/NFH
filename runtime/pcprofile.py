@@ -19,6 +19,21 @@ def is_pc():
     return os.environ.get('NFH_PROFILE', 'pc') != 'mobile'
 
 
+# the frame the world is in, counted on as each ends, and its seconds: what
+# has had its update of the frame and what has not (AnimPlayer._set_start, a
+# paced clip started before its controller's update; Pawn._pc1_marks, a walk
+# laid after the pawn's movement)
+FRAME = 0
+FRAME_DT = 1.0 / 60.0
+
+
+class Paced(float):
+    """an AnimPlayer's time_scale set as the profile's pace of its clips —
+    the mobile seconds over the PC action's: a pace of exactly 1 still a
+    pace (AnimPlayer.paced), where a plain 1.0 is none"""
+    __slots__ = ()
+
+
 def overlay_path(level_path):
     name = os.path.basename(level_path).replace('.json', '.overlay.json')
     return os.path.join(ROOT, 'levels', 'pc', name)
@@ -46,6 +61,27 @@ def apply_overlay(level):
     return n + _apply_file(level, p)
 
 
+def _tick_snap(v):
+    """an overlay's PC time as the whole ticks it stands for: the tools write
+    the seconds of k ticks to two or three decimals, and a value rounded up
+    (14.42 for 173 ticks, x.17, x.42, x.67, x.92) counted down in the
+    frame's steps is not out on the frame its ticks are — one frame more,
+    every stay and wait that carries one (102's sofa 866 frames for 865).
+    Floats within 0.075 of a tick take the tick's seconds, the rest (a
+    clip's own length, 0.56 s) stay; lists and tables are walked"""
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, float):
+        k = v * 12.0
+        r = round(k)
+        return r / 12.0 if 1e-9 < abs(k - r) < 0.075 else v
+    if isinstance(v, list):
+        return [_tick_snap(x) for x in v]
+    if isinstance(v, dict):
+        return {k: _tick_snap(x) for k, x in v.items()}
+    return v
+
+
 def _apply_file(level, p, warn=True):
     if not os.path.exists(p):
         return 0
@@ -70,7 +106,8 @@ def _apply_file(level, p, warn=True):
             if op.get('zone') and (d.get('Zone') or {}).get('name') != op['zone']:
                 continue
             if 'set' in op:
-                d.update(op['set']); n += 1; hit += 1
+                d.update({k: (_tick_snap(v) if k.startswith('PC') else v) for k, v in op['set'].items()})
+                n += 1; hit += 1
             if 'append' in op:
                 for k, v in op['append'].items():
                     d.setdefault(k, []).extend(v)

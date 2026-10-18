@@ -517,9 +517,18 @@ class RollerSkaterBehavior(Behavior):
         if rott is None:
             return
         if self.state == self.SKATE:                  # cs:106-118
-            if self._at(self.window_x):
+            left = getattr(self, '_pc_slide_left', None)
+            if left is not None and left <= pcprofile.TIMER_EPS:
+                # the slide's ticks are over (_start): he is on the window's
+                # point, the `fallout` its GoTo's follow-up in that tick
+                self._pc_slide_left = None
+                rott.sprite.x = self.window_x
+                self._fall()
+            elif left is None and self._at(self.window_x):
                 self._fall()
             else:
+                if left is not None:
+                    self._pc_slide_left = left - dt
                 vx, vy = self.velocity
                 sk = pcprofile.gait_speed('Rottweiler', 'skate') \
                     if pcprofile.is_pc() and not pcprofile.SEASON2 else None
@@ -534,7 +543,9 @@ class RollerSkaterBehavior(Behavior):
                 rott.sprite.y += vy * dt
         elif self.state == self.FALL and self._fall_left > 0.0:   # cs:119-128
             self._fall_left -= dt
-            if self._fall_left <= 0.0:
+            # (the profile's countdowns are whole PC ticks: pcprofile.TIMER_EPS)
+            if self._fall_left <= (pcprofile.TIMER_EPS if self._pc('pc_fall_secs') else 0.0):
+                self._fall_left = 0.0
                 self._come_back()
 
     def can_see_woody(self):
@@ -554,6 +565,7 @@ class RollerSkaterBehavior(Behavior):
             self.enabled = True
             self.hide_obj(self.roller_skater, True)   # SetActiveObjectHidden
             self._pc_slide_speed = None
+            self._pc_slide_left = None
             to = self._pc('pc_slide_to')
             rott = self.rott()
             if to and rott is not None:
@@ -567,9 +579,16 @@ class RollerSkaterBehavior(Behavior):
                 if here is not None and r is not None:
                     t = pcprofile.s1_leg_ticks('Rottweiler', 'skate', here[0], here[1], to[0], to[1],
                                                r['floor']) or 0
+                    # (the GoTo carries the `fallout` as its follow-up,
+                    # fcn.0044ad10 at 0x46323b: it starts in the arrival's
+                    # tick, the last move's — pcprofile.s1_goto_ticks 'enter'.
+                    # The original's run: skate1's sixteen moves from 2992,
+                    # `inv` and the window's point after 3007's)
+                    t = pcprofile.s1_goto_ticks('enter', t) if t > 0 else 0
                     dist = abs(self.window_x - rott.sprite.x)
                     if t > 0 and dist > 0.0:
                         self._pc_slide_speed = dist * pcprofile.TICKS_PER_SECOND / t
+                        self._pc_slide_left = t / pcprofile.TICKS_PER_SECOND
 
     def _fall(self):
         self.state = self.FALL                        # cs:161-166
@@ -628,12 +647,28 @@ class RollerSkaterBehavior(Behavior):
         rott.pos_snap = True
         if self.entrance_zone is not None:
             rott.zone = self.entrance_zone
+        back = self._pc('pc_come_back_point')
+        if back:
+            # he stands on fro/outside (the callback 0x462ca0): the walk's
+            # first leg is the PC's from there (Pawn._pc1_marks: the porch has
+            # no PC room, a point stood on is its place)
+            rott.pc1_stand_at(tuple(back[:2]))
         if self.breath_zone is not None:
             rott.in_urgent = True                     # MoveToGoalUrgent
             # game.exe runs him back in: gait 2 before the GoTo anc/inside
             # (0x463335), 0 after it (0x463401) — Pawn._pc_gait
             rott.pc_run = pcprofile.is_pc() and not pcprofile.SEASON2
-            rott.goto_zone(self.breath_zone, self.breath_location[0])
+            rott.goto_zone(self.breath_zone, self.breath_location[0], pc1_to=self._pc('pc_breath_point'))
+            if back:
+                # the GoTo's first move is in the tick the list reaches it
+                # (the run's in 3060 on the original): this update comes after
+                # the pawns' of the frame, and a pawn the script froze marked
+                # no movement in it — the frame is the leg's first all the
+                # same (Pawn._pc1_marks' credit)
+                first = rott._step if rott._step is not None else (rott.steps[0] if rott.steps else None)
+                lg = first.get('pc1') if first is not None else None
+                if lg is not None and not lg.get('el'):
+                    lg['el'] = pcprofile.FRAME_DT
 
     def _breath(self):
         self.state = self.BREATH                      # cs:181-185
@@ -648,16 +683,17 @@ class RollerSkaterBehavior(Behavior):
             return
         self._pc_breath_held = False
         if rott is not None and rott.anim.has(self.breath_animation):
-            rott.anim.play_single(self.breath_animation)
             secs = self._pc('pc_breath_secs')
             if secs:
                 # the PC's `wheeze` (Level_Fitness 0x46349f, 30 ticks): the
                 # clip reaches BreathEndFrame, where the shout follows, at
-                # the PC's pace
+                # the PC's pace (set before the clip starts: its first frame
+                # lasts a frame's paced time as the others do)
                 i = rott.anim.by_name.get(self.breath_animation)
                 a = rott.anim.sprite.anims[i] if i is not None else None
                 if a is not None and self.breath_end_frame > 0:
-                    rott.anim.time_scale = (self.breath_end_frame / float(a.fps or 10.0)) / secs
+                    rott.anim.time_scale = pcprofile.Paced((self.breath_end_frame / float(a.fps or 10.0)) / secs)
+            rott.anim.play_single(self.breath_animation)
 
     def _pc(self, key):
         """the skates' PC key under the profile, else None"""
@@ -680,7 +716,7 @@ class RollerSkaterBehavior(Behavior):
                 self.state = self.PC_SHOUT2
                 mobile = rott.anim.sequence_seconds([clip])
                 if mobile > 0.0:
-                    rott.anim.time_scale = mobile / secs
+                    rott.anim.time_scale = pcprofile.Paced(mobile / secs)
 
                 def shouted():
                     rott.anim.time_scale = 1.0
@@ -2328,14 +2364,14 @@ class MotherSleepBehaviour(Behavior):
             if name == self.first_animation:
                 mobile = self.mother.anim.sequence_seconds([name])
                 if mobile > 0.0:
-                    self.mother.anim.time_scale = mobile / self.mother_item.pc_sit_secs
+                    self.mother.anim.time_scale = pcprofile.Paced(mobile / self.mother_item.pc_sit_secs)
             elif name == self.last_animation and self.mother_item.pc_getup_secs:
                 # the chair's `leave` before her walk to the reling
                 mobile = self.mother.anim.sequence_seconds([name])
                 if mobile > 0.0:
-                    self.mother.anim.time_scale = mobile / self.mother_item.pc_getup_secs
+                    self.mother.anim.time_scale = pcprofile.Paced(mobile / self.mother_item.pc_getup_secs)
             elif self._pc_sleep_scale is not None:
-                self.mother.anim.time_scale = self._pc_sleep_scale
+                self.mother.anim.time_scale = pcprofile.Paced(self._pc_sleep_scale)
                 self._pc_sleep_scale = None
             elif name == self.target_animation:
                 self.mother.anim.time_scale = 1.0
@@ -2381,7 +2417,7 @@ class MotherSleepBehaviour(Behavior):
             mobile = self.mother.anim.sequence_seconds(
                 [a for a in seq if a != self.last_animation])
             if mobile > 0.0:
-                self.mother.anim.time_scale = mobile / self.mother_item.pc_sleep_secs
+                self.mother.anim.time_scale = pcprofile.Paced(mobile / self.mother_item.pc_sleep_secs)
         if seq:
             self._resequence(seq)
 
@@ -2555,7 +2591,7 @@ class RottweilerMotherBehaviour(Behavior):
             rest = list(rott.anim.seq)
             total = rott.anim.sequence_seconds(['WaitWatch'] + rest)
             if rest and total > 0.0 and rott.anim.time_scale != 1.0:
-                rott.anim.time_scale *= rott.anim.sequence_seconds(rest) / total
+                rott.anim.time_scale = pcprofile.Paced(rott.anim.time_scale * (rott.anim.sequence_seconds(rest) / total))
             rott.anim.ignore_infinite = True
             rott.anim._stop_single()
 

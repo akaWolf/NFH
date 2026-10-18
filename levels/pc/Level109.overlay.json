@@ -8,6 +8,7 @@
     "TrickScore": 15,
     "PCFixSeconds": 0,
     "PCUseSecondsTricked": 7.833,
+    "PCCaseTail": 2,
     "PCFireAt": 5.083,
     "PCFireLead": true,
     "PCPoseAfter": {
@@ -60,7 +61,7 @@
     "PCAngryTime": 240,
     "PCShoutIndex": 1,
     "PCFixSeconds": 0,
-    "PCUseSecondsTricked": 5.25,
+    "PCUseSecondsTricked": 5.333,
     "PCPoseAfter": {
      "PCUseSecondsTricked": "ms0"
     }
@@ -76,7 +77,7 @@
     ],
     "PCShoutIndex": 1,
     "PCFixSeconds": 0,
-    "PCUseSecondsTricked": 3.583,
+    "PCUseSecondsTricked": 3.667,
     "PCFireAt": 0.667,
     "PCFireLead": true,
     "PCCaseGoto": [
@@ -100,7 +101,9 @@
     "PCUseSeconds": 27.0,
     "PCShoutIndex": 1,
     "PCFixSeconds": 0,
-    "PCUseSecondsTricked": 2.0,
+    "PCUseSecondsTricked": 1.917,
+    "PCCaseTail": 1,
+    "PCCaseEmptyTricked": 0,
     "PCCaseGoto": true,
     "PCCaseEmpty": 1,
     "PCPoseAfter": {
@@ -182,9 +185,16 @@
    "set": {
     "PCUseSeconds": 2.33,
     "PCCaseGoto": true,
-    "PCNextAnim": "ms0"
+    "PCNextAnim": "ms0",
+    "PCWhenTricked": {
+     "CornChips": {
+      "PCUseSeconds": 2.42,
+      "PCNextAnim": "ms0",
+      "PCWhile": true
+     }
+    }
    },
-   "source": "the PC station's DoActions at 12 ticks a second (level_pig's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): CornChips <- cookies#0 2.3 s"
+   "source": "the PC station's DoActions at 12 ticks a second (level_pig's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): CornChips <- cookies#0 2.3 s; with CornChips tricked the case's other arm: the list's first update and the box's switch back and kit/cookiebox_hot's open (5 ticks) and kit/cookiebox_hot's take (17 ticks) and kit/cookiebox_hot's close (5 ticks), while the trick is laid"
   },
   {
    "object": "Chili",
@@ -193,6 +203,7 @@
     "PCUseSeconds": 4.25,
     "PCFixSeconds": 0,
     "PCUseSecondsTricked": 7.833,
+    "PCCaseTail": 2,
     "PCFireAt": 5.083,
     "PCFireLead": true,
     "PCCaseGoto": true,
@@ -218,6 +229,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Cactus": 1.083
+    },
+    "PCWoodyNext": {
+     "IT_Cactus": "smile"
     }
    },
    "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Cactus <- bed/alarmclock cactus 13 ticks"
@@ -228,6 +242,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Pins": 1.083
+    },
+    "PCWoodyNext": {
+     "IT_Pins": "smile"
     }
    },
    "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Pins <- bed/bed pins 13 ticks"
@@ -238,6 +255,9 @@
    "set": {
     "PCWoodySeconds": {
      "use": 2.083
+    },
+    "PCWoodyNext": {
+     "use": "smile"
     }
    },
    "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/cookiebox 25 ticks"
@@ -248,6 +268,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Chips": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Chips": "smile"
     }
    },
    "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Chips <- kit/cookiebox chips 25 ticks"
@@ -258,6 +281,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Pigkey": 1.5
+    },
+    "PCWoodyNext": {
+     "IT_Pigkey": "smile"
     }
    },
    "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Pigkey <- anc/pig pigkey 18 ticks"
@@ -268,6 +294,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Nitro": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Nitro": "smile"
     }
    },
    "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Nitro <- kit/babybottle nitro 25 ticks"
@@ -278,6 +307,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Tabasco": 1.083
+    },
+    "PCWoodyNext": {
+     "IT_Tabasco": "smile"
     }
    },
    "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Tabasco <- bed/teeth tabasco 13 ticks"
@@ -287,70 +319,105 @@
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.083
+     "use": 1.333,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- lir/chemicalkit take 13 ticks"
+   "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- lir/chemicalkit open 2 + take 13 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "SpicyChips",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.083
+     "use": 1.333,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- lir/chips take 13 ticks"
+   "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- lir/chips open 2 + take 13 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "RubbishBinBanana2",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.083
+     "use": 1.333,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/trashcan take 13 ticks"
+   "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/trashcan open 2 + take 13 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Fridge",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge take 20 ticks"
+   "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "PinsBoard",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/pinboard take 20 ticks"
+   "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/pinboard open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Cactus",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bal/cactus take 20 ticks"
+   "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bal/cactus open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "PigKeys",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bed/keyboard take 20 ticks"
+   "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bed/keyboard open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Wardrobe",
@@ -359,6 +426,10 @@
     "PCWoodySeconds": {
      "enter": 1.75,
      "leave": 1.75
+    },
+    "PCWoodyNext": {
+     "enter": "inv",
+     "leave": "ms2"
     }
    },
    "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): enter <- anc/wardrobe 1.75; leave <- anc/wardrobe 1.75"
@@ -369,6 +440,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Banana": 0.417
+    },
+    "PCWoodyNext": {
+     "IT_Banana": "smile"
     }
    },
    "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Banana <- woody laydown 5 ticks"
@@ -386,9 +460,9 @@
    "object": "PigKeys",
    "component": "SearchItem",
    "set": {
-    "PCUseSecondsTricked": 2.083
+    "PCUseSecondsTricked": 2.167
    },
-   "source": "the emptied container's branch: the neighbour's `surprise` (Level_Pig's case 13, 0x46a109; generic/objects.xml, an ACTION step of 25 ticks — the Loader's time 23 + 2 — at 12 a second, tools/pcref/pc_durations.py EMPTIES)"
+   "source": "the emptied container's branch: the list's first update and the neighbour's `surprise` (Level_Pig's case 13, 0x46a109; generic/objects.xml, an ACTION step of 25 ticks — the Loader's time 23 + 2 — at 12 a second, tools/pcref/pc_durations.py EMPTIES)"
   },
   {
    "object": "Zone01",
@@ -1155,6 +1229,34 @@
    "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
   },
   {
+   "object": "Drawer",
+   "component": "SearchItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      655,
+      390,
+      "anc"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "FirstAid",
+   "component": "SearchItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      405,
+      420,
+      "toi"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
    "object": "Rottweiler",
    "component": "Rottweiler",
    "set": {
@@ -1207,9 +1309,10 @@
      "BedSleep": "bubble_sleep",
      "BedPinsJump": "bubble_sleep",
      "BedOut": "bubble_sleep"
-    }
+    },
+    "PCIconArrive": "bubble_sleep"
    },
-   "source": "level_pig's bed cases (tools/pcref/routine_order.py: 5(bed, bed/bed) > 6 > 7(sleep)): case 5's ICON bed over the GOTO to bed/bed, case 7's ICON sleep as the stay starts — the mobile's HUD shows the Bed's active icon (bubble_sleep) over its walk as well; the stay's LEAVE of bed/bed_sleep — the sleep's end and the noise's wake alike (fcn.00473ea0 at 0x468aff) — runs under the sleep's icon until the next case sets its own (the original's run: bed_sleep leave 129.17, ICON teeth 130.67)"
+   "source": "level_pig's bed cases (tools/pcref/routine_order.py: 5(bed, bed/bed) > 6 > 7(sleep)): case 5's ICON bed over the GOTO to bed/bed, case 7's ICON sleep as the stay starts — the mobile's HUD shows the Bed's active icon (bubble_sleep) over its walk as well; the stay's LEAVE of bed/bed_sleep — the sleep's end and the noise's wake alike (fcn.00473ea0 at 0x468aff) — runs under the sleep's icon until the next case sets its own (the original's run: bed_sleep leave 129.17, ICON teeth 130.67); case 7's ICON comes in its run, the tick before its GOTOENTER's first update (PCIconArrive: ICON bed at 70, ICON sleep at 74 with the sleep's calls)"
   },
   {
    "object": "Pig",
@@ -1246,9 +1349,39 @@
    "object": "Pig",
    "component": "TrickItem",
    "set": {
-    "PCSurpriseSeconds": 2.0
+    "PCSurpriseSeconds": 2.083
    },
-   "source": "the pig class's case 17-18 (game.exe): the pig gone (`IFVARIANT anc/pigout` 0x46a4c4) is the neighbour's `surprise` through the DoAction wrapper (0x479c13), 24 ticks in the original's run of the plan (167.92-169.92, nocatch3 2026-10-25) where the port's SurpriseNotFound ran 6.0 s (167.2-173.2) — the walk to the bottle after it is 9.0 s on both"
+   "source": "the pig class's case 17-18 (game.exe): the pig gone (`IFVARIANT anc/pigout` 0x46a4c4) is the neighbour's `surprise` through the DoAction wrapper (0x479c13) — generic/objects.xml, an ACTION step of 25 ticks, the Loader's time 23 + 2: in the original's run of the plan the call at 2013, the clip from 2014, the bottle's ICON at 2038 and its walk's first move at 2039 — where the port's SurpriseNotFound ran 6.0 s"
+  },
+  {
+   "object": "Drawer",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
+    }
+   },
+   "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
+  },
+  {
+   "object": "FirstAid",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
+    }
+   },
+   "source": "Woody's trick action (level_pig's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/firstaid open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   }
  ]
 }

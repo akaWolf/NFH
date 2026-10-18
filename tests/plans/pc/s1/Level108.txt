@@ -20,7 +20,9 @@ take! BedDrawer IT_Key               # (26-31) the bedroom
 sneak auto
 take! SoilBag IT_Soil_only           # (31-37) the balcony
 park! Zone06                         # (40-45) the bedroom: the parrot sleeps again 6 s after he leaves its room
-until! 45.0
+until! 46.0                          # (v. 2026-10-18: his way in is 10 ticks later on the original's ticks —
+                                     # a take a tick more, the doors handed over — and so is the parrot's
+                                     # sleep, 46.3 s; the pass into its room must start after it)
 sneak pet                            # (46-53) tiptoe past the sleeping parrot
 park! Zone01                         # through the living room while he has his coffee
 sneak auto

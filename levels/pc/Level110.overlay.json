@@ -41,9 +41,16 @@
    "set": {
     "PCUseSeconds": 0.83,
     "PCCaseGoto": true,
-    "PCNextAnim": "ms0"
+    "PCNextAnim": "ms0",
+    "PCWhenTricked": {
+     "Beer": {
+      "PCUseSeconds": 0.92,
+      "PCNextAnim": "ms0",
+      "PCWhile": true
+     }
+    }
    },
-   "source": "the PC station's DoActions at 12 ticks a second (level_barbecue's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): Beer <- beer#0 0.8 s"
+   "source": "the PC station's DoActions at 12 ticks a second (level_barbecue's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): Beer <- beer#0 0.8 s; with Beer tricked the case's other arm: the list's first update and the bottle's switch back and bal/fuelbeer's take (9 ticks), while the trick is laid"
   },
   {
    "object": "BBQ",
@@ -55,9 +62,9 @@
     ],
     "PCShoutSkip": true,
     "PCFixSeconds": 0,
-    "PCUseSecondsTricked": 3.0,
+    "PCUseSecondsTricked": 2.917,
     "PCStopSkip": true,
-    "PCFireAt": 2.75,
+    "PCFireAt": 2.667,
     "PCFireLead": true,
     "PCEndAfter": "tool",
     "PCCaseGoto": [
@@ -86,7 +93,8 @@
        2.167
       ]
      }
-    }
+    },
+    "PCCaseTail": 1
    },
    "source": "the PC station's DoActions at 12 ticks a second (level_barbecue's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): BBQ <- bbq#0 1.9 s; BBQ <- bbq#1 1.6 s"
   },
@@ -97,14 +105,15 @@
     "PCUseSeconds": 3.42,
     "PCShoutIndex": 1,
     "PCFixSeconds": 0,
-    "PCUseSecondsTricked": 7.333,
-    "PCFireAt": 4.5,
+    "PCUseSecondsTricked": 7.25,
+    "PCFireAt": 4.417,
     "PCFireLead": true,
     "PCCaseGoto": true,
     "PCNextAnim": "ms1",
     "PCPoseAfter": {
      "PCUseSecondsTricked": "ms3"
-    }
+    },
+    "PCCaseTail": 1
    },
    "source": "the PC station's DoActions at 12 ticks a second (level_barbecue's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): CarnivorPlantSpray <- plant#0 3.4 s"
   },
@@ -151,17 +160,17 @@
     "PCWoodySeconds": {
      "use": 1.083
     },
-    "PCGrabSeconds": 0.417,
+    "PCGrabSeconds": 0.583,
     "PCUseSecondsTricked": 8.333,
     "PCFireAt": 8.167,
     "PCFixSeconds": 2.25,
     "PCFixUseSeconds": 0,
-    "PCToolUseSeconds": 3.333,
+    "PCToolUseSeconds": 3.417,
     "PCReturnSeconds": 0.0,
     "PCRunTo": true,
     "PCFireLead": true,
     "PCToolShout": 3.917,
-    "PCToolRepair": 2.25,
+    "PCToolRepair": 2.333,
     "PCPoseAfter": {
      "PCGrabSeconds": "ms0",
      "PCUseSecondsTricked": "ms0",
@@ -169,6 +178,9 @@
      "PCToolUseSeconds": "ms0",
      "PCToolShout": "ms0",
      "PCToolRepair": "ms3"
+    },
+    "PCWoodyNext": {
+     "use": "smile"
     }
    },
    "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bed/extinguisher 13 ticks"
@@ -179,6 +191,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Cork": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Cork": "smile"
     }
    },
    "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Cork <- bal/beer fuel 25 ticks"
@@ -189,6 +204,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Growthliquid": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Growthliquid": "smile"
     }
    },
    "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Growthliquid <- bal/spray growthliquid 25 ticks"
@@ -199,6 +217,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Pins": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Pins": "smile"
     }
    },
    "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Pins <- lir/chair pins 25 ticks"
@@ -209,6 +230,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Vinegar": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Vinegar": "smile"
     }
    },
    "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Vinegar <- lir/wine vinegar 25 ticks"
@@ -218,40 +242,60 @@
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/pinboard take 20 ticks"
+   "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/pinboard open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "FirstAid",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.333
+     "use": 1.583,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/firstaid take 16 ticks"
+   "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/firstaid open 2 + take 16 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Fridge",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge take 20 ticks"
+   "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "RubbishBinBanana2",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.083
+     "use": 1.333,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/trashcan take 13 ticks"
+   "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/trashcan open 2 + take 13 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Wardrobe",
@@ -260,6 +304,10 @@
     "PCWoodySeconds": {
      "enter": 1.75,
      "leave": 1.75
+    },
+    "PCWoodyNext": {
+     "enter": "inv",
+     "leave": "ms2"
     }
    },
    "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): enter <- anc/wardrobe 1.75; leave <- anc/wardrobe 1.75"
@@ -271,6 +319,10 @@
     "PCWoodySeconds": {
      "enter": 0.5,
      "leave": 0.5
+    },
+    "PCWoodyNext": {
+     "enter": "inv",
+     "leave": "ms2"
     }
    },
    "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): enter <- bed/bed 0.5; leave <- bed/bed 0.5"
@@ -281,6 +333,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Banana": 0.417
+    },
+    "PCWoodyNext": {
+     "IT_Banana": "smile"
     }
    },
    "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Banana <- woody laydown 5 ticks"
@@ -841,6 +896,11 @@
       482,
       400,
       "bal"
+     ],
+     "Woody": [
+      482,
+      400,
+      "bal"
      ]
     }
    },
@@ -973,6 +1033,11 @@
       405,
       390,
       "kit"
+     ],
+     "Woody": [
+      405,
+      390,
+      "kit"
      ]
     }
    },
@@ -1051,6 +1116,76 @@
     }
    },
    "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots): the alarm's GoTo to the pet (fcn.0047a690: fcn.0044ac80 at 0x47a82f), its level.xml place and `neighbor` hotspot"
+  },
+  {
+   "object": "Drawer",
+   "component": "SearchItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      640,
+      390,
+      "anc"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "PigPen",
+   "component": "TrickItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      230,
+      390,
+      "anc"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "SteakTable",
+   "component": "ItemAnimationController",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      690,
+      410,
+      "lir"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "Beer",
+   "component": "TrickItem",
+   "set": {
+    "PCWoodySeconds": {
+     "IT_Fuel": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Fuel": "smile"
+    }
+   },
+   "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Fuel <- bal/beer fuel 25 ticks"
+  },
+  {
+   "object": "Drawer",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
+    }
+   },
+   "source": "Woody's trick action (level_barbecue's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   }
  ]
 }

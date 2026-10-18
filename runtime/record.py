@@ -304,10 +304,14 @@ class Recorder:
             w = v.woody
             if w is not None and w.stored_input is not None \
                     and not w.input_locked and not w.anim.blocking \
-                    and not w.is_warping \
+                    and not w.is_warping and not w.pc_acts() \
                     and not v.world.game.ending:
                 click, w.stored_input = w.stored_input, None
-                v.world_click(*click)
+                w.pc_replay = True            # (Pawn._pc1_marks: the held-back click's walk)
+                try:
+                    v.world_click(*click)
+                finally:
+                    w.pc_replay = False
         v._update_camera(DT)
         if v.world.is_dexterity_on and v.woody:
             v.cam.x, v.cam.y = v.world.dexterity_focus()

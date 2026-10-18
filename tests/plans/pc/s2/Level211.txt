@@ -31,6 +31,10 @@ usewith! Sweets IT2_Pissballs           # Zone04: RushToToilet; with the sign tr
 take CompressedAir IT2_Pressuretank    # Zone01 again (KeepFull)
 unlock LifeBoat IT2_Rasp               # Zone01, before his lap-3 boat (218 s under the PC walks): the dexterity trick item (DexterityTrickItem, unlocker IT2_Rasp, DexterityKeepItem) — the done-pass falls out of CanWoodyUse's chain and the boat is tricked (Item.cs:1475-1507; RemoveFromRoutineAfterUseTricked)
 park Zone02                            # off his way to the boat (Zone01) and the Mother's to the child (Zone04)
+wait 4                                 # with the Trick Camera off Woody parks within half a second of her getting up
+                                       # for her lap-2 visit (175.9 against 175.9-176.4): the sleep before it may
+                                       # still be up as he parks. Four seconds on it is over (off), or the sleep
+                                       # after that visit has ten more to run (on: parked at 181.5, asleep to 195.7)
 whenanim Mother MotherSleepSingle      # (~198) asleep in her chair after her lap-2 visit to the child
 whenanim Mother MotherBawlLeft         # (~229) her lap-3 visit to the child
 whenanim Mother MotherSitPillow        # (~243) back in her chair, he at the boat's reaction: the walk starts on her sit, a

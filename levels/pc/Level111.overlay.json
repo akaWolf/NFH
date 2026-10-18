@@ -14,13 +14,14 @@
    "set": {
     "TrickScore": 13,
     "PCShoutIndex": 1,
-    "PCGrabSeconds": 0.5,
-    "PCUseSecondsTricked": 5.917,
-    "PCFireAt": 3.083,
+    "PCGrabSeconds": 0.583,
+    "PCGrabSecondsTricked": 0.667,
+    "PCUseSecondsTricked": 5.833,
+    "PCFireAt": 3.0,
     "PCFixSeconds": 1.083,
     "PCFixUseSeconds": 3.083,
     "PCToolUseSeconds": 3.0,
-    "PCReturnSeconds": 0.417,
+    "PCReturnSeconds": 0.583,
     "PCFireLead": true,
     "PCPoseAfter": {
      "PCGrabSeconds": "ms0",
@@ -107,7 +108,7 @@
     "PCAngryTime": 270,
     "PCStationEndsOnTrick": true,
     "PCFixSeconds": 1.083,
-    "PCUseSecondsTricked": 3.417,
+    "PCUseSecondsTricked": 3.5,
     "PCFixPoint": [
      615,
      390,
@@ -206,7 +207,7 @@
    "set": {
     "PCStationEndsOnTrick": true,
     "PCFixSeconds": 1.083,
-    "PCUseSecondsTricked": 9.75,
+    "PCUseSecondsTricked": 9.833,
     "PCFixPoint": [
      525,
      390,
@@ -225,6 +226,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Birdfood": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Birdfood": "smile"
     }
    },
    "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Birdfood <- bal/clothes birdfood 25 ticks"
@@ -235,6 +239,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Tongs": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Tongs": "smile"
     }
    },
    "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Tongs <- bas/tumbledrier tongs 25 ticks"
@@ -245,6 +252,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Detergent": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Detergent": "smile"
     }
    },
    "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Detergent <- wor/fishfood detergent 25 ticks"
@@ -255,6 +265,9 @@
    "set": {
     "PCWoodySeconds": {
      "use": 1.083
+    },
+    "PCWoodyNext": {
+     "use": "ms0"
     }
    },
    "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bed/ironingboard_clothes 13 ticks"
@@ -265,6 +278,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Paperknife": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Paperknife": "smile"
     }
    },
    "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Paperknife <- lir/vacuum paperknife 25 ticks"
@@ -275,6 +291,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Winebottle": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Winebottle": "smile"
     }
    },
    "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Winebottle <- bas/washingmachine winebottle 25 ticks"
@@ -284,80 +303,120 @@
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bas/workbench take 20 ticks"
+   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bas/workbench open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Detergent",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/detergent take 20 ticks"
+   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/detergent open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "TableShovel",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bal/shovel take 20 ticks"
+   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bal/shovel open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "RubbishBinCable",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.083
+     "use": 1.333,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/trashcan take 13 ticks"
+   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/trashcan open 2 + take 13 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Drawer",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark take 20 ticks"
+   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- anc/ark open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "WineCellar",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.083
+     "use": 1.333,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bas/wine take 13 ticks"
+   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- bas/wine open 2 + take 13 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "DeskDrawer",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.667
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- wor/ark take 20 ticks"
+   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- wor/ark open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Perch",
    "component": "SearchItem",
    "set": {
     "PCWoodySeconds": {
-     "use": 1.083
+     "use": 1.333,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
     }
    },
-   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- lir/birdpole take 13 ticks"
+   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- lir/birdpole open 2 + take 13 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
   },
   {
    "object": "Wardrobe",
@@ -366,6 +425,10 @@
     "PCWoodySeconds": {
      "enter": 1.75,
      "leave": 1.75
+    },
+    "PCWoodyNext": {
+     "enter": "inv",
+     "leave": "ms2"
     }
    },
    "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): enter <- anc/wardrobe 1.75; leave <- anc/wardrobe 1.75"
@@ -377,6 +440,10 @@
     "PCWoodySeconds": {
      "enter": 0.5,
      "leave": 0.5
+    },
+    "PCWoodyNext": {
+     "enter": "inv",
+     "leave": "ms2"
     }
    },
    "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): enter <- bed/bed 0.5; leave <- bed/bed 0.5"
@@ -387,6 +454,9 @@
    "set": {
     "PCWoodySeconds": {
      "IT_Marbles": 0.417
+    },
+    "PCWoodyNext": {
+     "IT_Marbles": "smile"
     }
    },
    "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Marbles <- woody laydown 5 ticks"
@@ -1219,6 +1289,11 @@
       310,
       420,
       "lir"
+     ],
+     "Woody": [
+      310,
+      420,
+      "lir"
      ]
     }
    },
@@ -1448,6 +1523,145 @@
     }
    },
    "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots): the alarm's GoTo to the pet (fcn.0047a690: fcn.0044ac80 at 0x47a82f), its level.xml place and `neighbor` hotspot"
+  },
+  {
+   "object": "Aquarium",
+   "component": "TrickItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      605,
+      390,
+      "wor"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "ElectricTrap",
+   "component": "TrickItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      650,
+      390,
+      "bas"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "FirstAid",
+   "component": "SearchItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      405,
+      420,
+      "toi"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "Fridge",
+   "component": "SearchItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      640,
+      390,
+      "kit"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "PlantSoil",
+   "component": "TrickItem",
+   "set": {
+    "PCWalkPoint": {
+     "Woody": [
+      300,
+      390,
+      "lir"
+     ]
+    }
+   },
+   "source": "the Season 1 walk (tools/pcref/pc_walks_s1.py: game.exe's GOTO, walk job and movers; level.xml's rooms and doors, objects.xml's hotspots)"
+  },
+  {
+   "object": "DirtyCarpet",
+   "component": "TrickItem",
+   "set": {
+    "PCWoodySeconds": {
+     "IT_Soil": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Soil": "smile"
+    }
+   },
+   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Soil <- lir/carpet soil 25 ticks"
+  },
+  {
+   "object": "ElectricTrap",
+   "component": "TrickItem",
+   "set": {
+    "PCWoodySeconds": {
+     "IT_Cable": 2.083
+    },
+    "PCWoodyNext": {
+     "IT_Cable": "smile"
+    }
+   },
+   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Cable <- bas/outlet cable 25 ticks"
+  },
+  {
+   "object": "FirstAid",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms3",
+     "empty": "ms2"
+    }
+   },
+   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- toi/firstaid open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
+  },
+  {
+   "object": "Fridge",
+   "component": "SearchItem",
+   "set": {
+    "PCWoodySeconds": {
+     "use": 1.917,
+     "empty": 1.417
+    },
+    "PCWoodyNext": {
+     "use": "ms0",
+     "empty": "ms2"
+    }
+   },
+   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): use <- kit/fridge open 2 + take 20 + the pick 1 ticks; empty <- open 2 + woody surprise 15 ticks"
+  },
+  {
+   "object": "PlantSoil",
+   "component": "TrickItem",
+   "set": {
+    "PCWoodySeconds": {
+     "IT_Shovel": 4.0
+    },
+    "PCWoodyNext": {
+     "IT_Shovel": "ms3"
+    }
+   },
+   "source": "Woody's trick action (level_laundry's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Shovel <- lir/lockedflower shovel 25 ticks, then lir/flower open 2 + take 20 + the pick 1 ticks"
   }
  ]
 }

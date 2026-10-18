@@ -1625,6 +1625,23 @@ class Driver(Recorder):
                 return False
         return True
 
+    def run_until_clock(self, target, dodge=True):
+        """frames until the level clock (World.time, the game's seconds)
+        is within half a frame of `target`: the op after it acts before the
+        frame whose update starts at that second. The harness's own clock
+        runs in real seconds — 0.996 of the game's under the PC profile
+        (pcprofile.frame_seconds) — so a wait of the clock's rest counted on
+        it ran 0.4 % over: an oracle's click replayed after a 30 s wait
+        came 7 frames late, a tick and a half"""
+        while self.world.time < target - 0.5 / 60.0:
+            if dodge:
+                self._dodge_tick()
+            self._dex_tick()
+            self.step_world()
+            if self.world.game.got_caught or self.world.game.ending:
+                return False
+        return True
+
     def run_entrance(self, max_seconds=4.0):
         """the start. Season 1 (Woody serializes FinishedEntrance false):
         the walk-in and its Hello — the fixed 4.0 s the S1 plans were tuned
@@ -2494,6 +2511,14 @@ class Driver(Recorder):
         self._leg_item = it
         inv = self.world.inventory
         if any(e['type'] == typ for e in inv.items):
+            if os.environ.get('NFH_NO_DODGE'):
+                # a replay of the original's inputs: the click was made there
+                # too — Woody walks to the emptied container and finds
+                # nothing (106's drawer, opened three times for the one take
+                # that empties it)
+                self.select_type(None)
+                self.click_item(it)
+                return True, 'already held (clicked)'
             return True, 'already held'
         self.select_type(None)
         ok = self.wait_gate(it.zone, it.target_x, it)
@@ -3015,6 +3040,31 @@ class Driver(Recorder):
             self.step_world()
         return False, 'never arrived at x=%.2f (at %.2f)' % (x, w.sprite.x)
 
+    def leg_gopc(self, room, x):
+        """`gopc <room> <x>`: Woody sent to the x of a PC room — an
+        oracle's GoToPos replayed (tools/pcoracle/oracle2plan.py): the
+        click on the mobile floor point that maps back onto it
+        (Pawn._pc1_map), a place alone whatever stands there, with no
+        free-floor shift and no wait (the replay's clock goes on)"""
+        z = next((z for z in self.v.level.zones
+                  if getattr(z, 'pc_walk_room', None) and z.pc_walk_room['room'] == room), None)
+        if z is None:
+            return False, 'no zone for the room %s' % room
+        r = z.pc_walk_room
+        wx = z.play_left + (int(x) - r['x1']) / float(r['x2'] - r['x1']) * (z.play_right - z.play_left)
+        y = z.ty + z.height_delta + 0.2
+        self._leg_zone = z.pid
+        self._leg_x = wx
+        self._leg_item = None
+        self.look_at(wx, y)
+        sx, sy = self.v.cam.world_to_screen(wx, y, WIDTH, HEIGHT)
+        self.v.floor_only = True
+        try:
+            res = self._click(sx, sy)
+        finally:
+            self.v.floor_only = False
+        return (True, None) if res in ('world', 'stored', 'unhide') else (False, 'click %s' % res)
+
     def leg_park(self, arg):
         if arg == 'auto':
             z = self.safe_zone()
@@ -3281,10 +3331,9 @@ class Driver(Recorder):
                 continue
             if op == 'until':
                 # the level clock (World.time) reaching that second: a
-                # reference run's click replayed at its own time
-                left = float(args[0]) - self.world.time
-                if left > 0.0:
-                    self.run_seconds(left, dodge=not self._rush)
+                # reference run's click replayed at its own time — on the
+                # frame the clock gets there (run_until_clock)
+                self.run_until_clock(float(args[0]), dodge=not self._rush)
                 i += 1
                 continue
             if op == 'sneak':
@@ -3299,7 +3348,7 @@ class Driver(Recorder):
             fn = {'take': self.leg_take, 'use': self.leg_use, 'click': self.leg_click,
                   'usewith': self.leg_use, 'prime': self.leg_prime,
                   'unlock': self.leg_unlock, 'await': self.leg_await,
-                  'reclick': self.leg_reclick, 'park': self.leg_park,
+                  'reclick': self.leg_reclick, 'park': self.leg_park, 'gopc': self.leg_gopc,
                   'hide': self.leg_hide, 'icon': self.leg_icon,
                   'tutorial': self.leg_tutorial,
                   'walk': self.leg_walk,
