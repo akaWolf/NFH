@@ -68,16 +68,29 @@ if logp.endswith('.jsonl'):
     # the port's own auto-sneak decides per zone and 109's replay ran the kitchen while the PC's sneaked
     # it (its dog woke in the port alone); a re-issued walk (resneak) is the toggle alone, the port's
     # flag is read live
-    evs = []; flag = None
+    # an input the original answered with Woody's `decline` did nothing there (112's skate sent as a
+    # plain combination of the room, no click point: declined on the spot): the port must not take it
+    # either — its leg's verdict in the runner's `leg` event
+    recs = []
     for l in open(logp):
-        try: r = json.loads(l)
+        try: recs.append(json.loads(l))
         except ValueError: continue
+    declined = {r.get('leg') for r in recs if r.get('ev') == 'leg' and r.get('why') == 'declined'}
+    evs = []; flag = None
+    for r in recs:
         if r.get('ev') == 'injected' and r['step'].get('leg'):
+            if r['step']['leg'] in declined: continue
             st = r['step']; sn = bool(st.get('sneak', False))
             if sn != flag: evs.append((r['tick'], 'sneak on' if sn else 'sneak off')); flag = sn
             if not st.get('resneak'): evs.append((r['tick'], st['leg']))
+    # a bare click on the valve that ships open (113's ValveMain, MainValveOpen) is one click on the
+    # PC whatever it leaves — shut or open — where the port's `use` clicks on until the item is tricked
+    toggles = {(o.get('data') or {}).get('m_GameObject', {}).get('name') for o in raw['objects'].values()
+               if isinstance((o.get('data') or {}).get('m_GameObject'), dict) and (o.get('data') or {}).get('MainValveOpen')}
     for tick, leg in evs:
         words = leg.split()
+        if words[0].rstrip('!') == 'use' and len(words) > 1 and words[1] in toggles:
+            words[0] = 'click!'
         out.append('until %.4f' % (tick / 12.0))
         out.append(' '.join([words[0] if words[0] == 'sneak' else words[0].rstrip('!') + '!'] + words[1:]))
     s = ''

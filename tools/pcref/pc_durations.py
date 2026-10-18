@@ -92,6 +92,10 @@ VISIT_LAPS = {107: 4}
 # the visit an item's per-visit lists go round to at their end (PCVisitFrom):
 # 107's first lap paints the empty easel, the cycle is the next three laps'
 VISIT_FROM = {107: {'Drawing': 1}}
+# ... and the items whose own fire starts the list again (PCVisitResetOnFire): 107's painting — the
+# smeared picture's clean leaves bal/picture_empty, and case 18 zeroes the counter where it switches
+# the empty easel to a picture (0x458cd2), so the visit after the smear is the first lap's again
+VISIT_RESET = {107: ['Drawing']}
 
 
 # a case's other arm once another item has been tricked (PCWhenTricked): the
@@ -142,6 +146,14 @@ SEARCHES = {111: ['DirtyCarpet']}
 # case 13, 0x46a109) — the SearchItem's tricked (emptied) visit,
 # PCUseSecondsTricked
 EMPTIES = {109: ['PigKeys']}
+# a station's visit that finds its object already in the state the visit would
+# make: the case's other arm plays the neighbour's `surprise` and switches
+# nothing (PCSurpriseSeconds, the list's first update and the action). 113's
+# main valve: case 1 without bas/valve_on — Woody closed it — at 0x4521d3,
+# case 6 without bas/valve_off — Woody opened it — at 0x452e06: 26 ticks for
+# the switch's 7 (the original's runs: armearly 61.33 -> the heater's icon
+# 63.50, armlate 116.58 -> the fuse's 118.75)
+FOUND = {113: ['ValveMain']}
 # a visit's other arm once the item's trick has fired: {level: {mobile item:
 # [per visit: None (the visit's own) or (object, action, extra ticks)]}} —
 # 113's second fuse-box visit: Level_DIY's case 17 asks
@@ -150,7 +162,53 @@ EMPTIES = {109: ['PigKeys']}
 # where it would put his own back (anc/no_fuse put_fuse, 0x45381b); the list's
 # own first update is the extra tick (the oracle's run v3: the surprise's
 # call 350.58, the next case's icon 352.75 — 26 ticks)
-FIRED = {113: {'FuseBox': [None, ('neighbor', 'surprise', 1)]}}
+# a station its trick has left broken: the case's arm for it, an action through the DoAction wrapper
+# fcn.00479c70 (no list of its own: the job's ticks) — PCUseSecondsBroken. 107's statue: case 10's
+# GOTO to lir/statue, then case 11 finds lir/statue_broken, plays its `sigh` (0x458326) and yields
+# to case 14 — no GOTO to the footstool, no sculpt (the original's run past the statue's fall,
+# armnodove: he is at 710 / 420 at tick 3297, the painting's ICON 20 ticks on)
+BROKEN = {107: {'MumStatueFootStool': ('lir/statue_broken', 'sigh')}}
+# a station's later visit in a lap whose state differs: after its own fire (PCUseSecondsAfterFire, per
+# visit, None the visit's own) and once another item's trick has fired (PCWhenFired {item:
+# {PCUseSeconds, PCUseSecondsAfterFire}}, per visit). 110's barbecue, the second visit — case 14, the
+# meat off the grill: its `take` plays only where bal/barbecue's animation is not `empty`
+# (fcn.0047ac20 at 0x460d98: the object's animation name against the String at 0x5195c0; `jne` past
+# the take), and it is `empty` after the fire's repair — the original's fire lap has ICON bbq 120.42,
+# give 120.67, ICON table 121.5: 10 ticks for the 19. With the carnivore plant dead (the class byte
+# 0x1d) cases 8 and 9 yield to case 10 instead of the plant's 11: `bal/barbecue wait` through the
+# DoAction wrapper (0x460985), 16 ticks at the grill, and case 14 straight after — pour_beer 169.42,
+# wait 171.33, take and give 172.67, ICON table 174.25 (armm1), every lap from then on
+LAP_ARMS = {110: {'BBQ': {'after_fire': [None, [('bal/barbecue', 'give')]],
+                          'when_fired': ('CarnivorPlantSpray',
+                                         [None, [('bal/barbecue', 'wait'), ('bal/barbecue', 'take'),
+                                                 ('bal/barbecue', 'give')]],
+                                         [None, [('bal/barbecue', 'wait'), ('bal/barbecue', 'give')]])}}}
+# a station the class visits only on a trick's way — no stay of the idle
+# lap: {level: {mobile item: [(object, action), ...]}}, the case's list with
+# its first update, the item's PCUseSeconds, and his animation after it
+# (PCNextAnim). 103's first aid after the mailbox's trap: case 6's tricked
+# arm yields to case 7 (ICON first_aid, the GOTO to toi/firstaid) and case 8
+# plays take3 and put_plaster (0x45f48c, 0x45f4ee) — 30 ticks from his
+# arrival to the next case's ICON (armm1: ticks 2128-2158), where the
+# mobile's rush plays its TakeInventory, 1.41 s. 106's toilet after the bath
+# candy: case 16's ICON and GoTo to toi/toilet (the case's own GOTO: PCCaseGoto)
+# and case 17's list — neighbor.puke and the StopMsg, 34 ticks with its first
+# update — before case 18 yields to the milk bottle's case 5 (0x46d0cc-
+# 0x46d282; level_bath's trigger.xml has the nearobj trigger on
+# toi/toiletstuffed, so a stuffed bowl is the walk-by's on his way in and the
+# case runs again after it — armm1: ICON toilet 290.08, the doubletake 295.17,
+# ICON toilet again 309.42, the puke 309.67, ICON milk_bottle 312.58), where
+# the mobile's Puke runs 3.65 s. An int in the list is a message step's ticks;
+# `goto` marks the case's own GOTO
+RUSH_STAYS = {103: {'FirstAid': {'uses': [('toi/firstaid', 'take3'), ('toi/firstaid', 'put_plaster')]}},
+              106: {'Toilet': {'uses': [('neighbor', 'puke'), 1], 'goto': True}}}
+# 101's binoculars: the glued pair is gone with its fire (case 4's arm
+# switches nothing back), so case 3 finds neither object, walks to kit/window
+# (the same hotspot, 650 / 420) and case 4 plays `peep_no_binoculars` through
+# the DoAction wrapper (fcn.00479c70 at 0x470f65) — 25 ticks for the peep's
+# 73 (armm1: 139.58 -> the next ICON 141.67; lap 1's peep 29.5 -> 35.58)
+FIRED = {101: {'Binoculars': [('kit/window', 'peep_no_binoculars', 0)]},
+         113: {'FuseBox': [None, ('neighbor', 'surprise', 1)]}}
 
 
 def bubbles(n):
@@ -423,7 +481,8 @@ def main(argv):
             st = e.get('set') or {}
             # a case handler's own visit keeps its hand-read stay (102's and
             # 105's toilets: tools/pcref/pc_reactions.py)
-            if 'PCUseSeconds' in st and e.get('object') not in secs and not st.get('PCCaseHandler'):
+            if 'PCUseSeconds' in st and e.get('object') not in secs and not st.get('PCCaseHandler') \
+                    and 'RUSH_STAYS' not in (e.get('source') or ''):
                 st = {k: v for k, v in st.items() if k != 'PCUseSeconds'}
                 if not st:
                     continue
@@ -487,6 +546,71 @@ def main(argv):
             else:
                 ov['patches'].append({'object': item, 'component': item_kind(n, item),
                                       'set': {'PCUseSecondsTricked': v}, 'source': src})
+        for item, (bo, ba) in BROKEN.get(n, {}).items():
+            t = lap_model.Level(n).job_ticks(bo, ba)
+            e = next((e for e in ov['patches'] if e.get('object') == item
+                      and 'PCUseSeconds' in (e.get('set') or {})), None)
+            if e is None:
+                print('%d: no stay of %s for its broken arm' % (n, item)); continue
+            e['set']['PCUseSecondsBroken'] = round(t / lap_model.TICK, 3)
+            if 'BROKEN' not in e['source']:
+                e['source'] += ("; broken by its trick: %s's %s, %d ticks (tools/pcref/pc_durations.py BROKEN)"
+                                % (bo, ba, t))
+        for item in FOUND.get(n, ()):
+            t = 1 + lap_model.Level(n).job_ticks('neighbor', 'surprise')
+            e = next((e for e in ov['patches'] if e.get('object') == item
+                      and 'PCUseSeconds' in (e.get('set') or {})), None)
+            if e is None:
+                print('%d: no stay of %s for its found arm' % (n, item)); continue
+            e['set']['PCSurpriseSeconds'] = round(t / lap_model.TICK, 3)
+            if 'FOUND' not in e['source']:
+                e['source'] += ("; found in the state the visit would make: the neighbour's `surprise` with the "
+                                "list's first update, %d ticks (tools/pcref/pc_durations.py FOUND)" % t)
+        for item, arms in LAP_ARMS.get(n, {}).items():
+            L = lap_model.Level(n)
+
+            def arm_secs(visits):
+                # (the case's list: its first update and the actions' jobs)
+                return [None if v is None else round((1 + sum(L.job_ticks(o, a) for o, a in v)) / lap_model.TICK, 3)
+                        for v in visits]
+            e = next((e for e in ov['patches'] if e.get('object') == item
+                      and isinstance((e.get('set') or {}).get('PCUseSeconds'), list)), None)
+            if e is None:
+                print('%d: no per-visit stay of %s for its lap arms' % (n, item)); continue
+            if arms.get('after_fire'):
+                e['set']['PCUseSecondsAfterFire'] = arm_secs(arms['after_fire'])
+            if arms.get('when_fired'):
+                other, plain, fire = arms['when_fired']
+                br = {'PCUseSeconds': arm_secs(plain)}
+                if fire:
+                    br['PCUseSecondsAfterFire'] = arm_secs(fire)
+                e['set']['PCWhenFired'] = {other: br}
+            if 'LAP_ARMS' not in e['source']:
+                e['source'] += '; its lap arms (tools/pcref/pc_durations.py LAP_ARMS)'
+        for item, rs in RUSH_STAYS.get(n, {}).items():
+            L = lap_model.Level(n)
+            uses = [u for u in rs['uses'] if not isinstance(u, int)]
+            tus = [L.job_ticks(uo, ua) for uo, ua in uses]
+            extra = sum(u for u in rs['uses'] if isinstance(u, int))
+            nu = None
+            for uo, ua in uses:
+                nu = L.next_anim(uo, ua, nu)
+            keys = {'PCUseSeconds': round((1 + sum(tus) + extra) / lap_model.TICK, 3)}
+            if nu:
+                keys['PCNextAnim'] = nu
+            if rs.get('goto'):
+                keys['PCCaseGoto'] = True
+            src = ("the PC case the trick's way runs (level_%s's objects.xml and anims.xml through "
+                   "tools/pcref/lap_model.py, tools/pcref/pc_durations.py RUSH_STAYS): the list's first update "
+                   "and %s%s" % (canon.pc_level(n)['folder'].split('_', 1)[-1],
+                                ' and '.join("%s's %s (%d ticks)" % (uo, ua, t) for (uo, ua), t in zip(uses, tus)),
+                                ', %d more of its message steps' % extra if extra else ''))
+            e = next((e for e in ov['patches'] if e.get('object') == item
+                      and 'RUSH_STAYS' in (e.get('source') or '')), None)
+            if e is not None:
+                e['set'].update(keys); e['source'] = src
+            else:
+                ov['patches'].append({'object': item, 'component': item_kind(n, item), 'set': keys, 'source': src})
         for item, arms in FIRED.get(n, {}).items():
             vals = []
             for arm in arms:
@@ -581,6 +705,10 @@ def main(argv):
                 e['set']['PCVisitFrom'] = vf
             else:
                 e['set'].pop('PCVisitFrom', None)
+            if item in VISIT_RESET.get(n, ()):
+                e['set']['PCVisitResetOnFire'] = True
+            else:
+                e['set'].pop('PCVisitResetOnFire', None)
             wt = WHEN_TRICKED.get(n, {}).get(item)
             if wt:
                 other, instant, uses, fix, once = wt[:5]

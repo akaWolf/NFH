@@ -2971,6 +2971,31 @@ the L201/L206 openings, their mobile lessons under the mobile profile,
 L201's PC tutorial up to the demo lap and L206's PC lesson through to the
 lap under the PC one) — 88 checks.
 
+## The PC profile's Season 1 residue (2026-10-18)
+
+Thirty runs of the original — the fourteen plans and sixteen variants, a
+trick left out and run to the time limit — replay with no step of half a
+second between two bubbles (docs/PC_FIDELITY.md "The laps after the
+tricks"). What they leave, each with its number:
+
+- the port's lap is one tick short of the original's (101: 440 ticks for
+  441, lost in the walk from the window to the sofa — a drift of 0.1 s a
+  lap on every level);
+- a station's redo on the spot opens three ticks early (101's sofa after
+  the fart bag: the original takes 4 ticks from the case's ICON to the
+  `enter`);
+- 110's fire with the plain extinguisher is five ticks short over 19 s
+  (the message steps between the take, the walk back, the extinguish, the
+  shout and the repair);
+- a nearobj trigger behind a door is delivered on the original as the door
+  step ends and his mover makes its first move (105's microwave: he
+  appears at 295 on tick 897, stands three ticks and is stopped at 298 on
+  tick 900); the port delivers it on the tick he appears;
+- 105's first shout comes 0.31 s early;
+- the marbles and 112's skates have not been laid on the original yet (the
+  runner sent them as plain combinations until this date);
+- Season 2's classes have had no pass of this kind.
+
 ## Not implemented
 
 From `docs/GAMEPLAY.md` §6–§7: the mobile's trick-camera *behaviour* (the

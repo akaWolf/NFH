@@ -244,8 +244,8 @@ class Item:
                  'surprise_far_left', 'surprise_far_right', 'notice_enter',
                  'collider',
                  'use_anim', 'use_tricked_anim', 'idle', 'idle_tricked', 'animating',
-                 'required_inventory', 'trick_score', 'pc_angry_time', 'pc_use_secs', 'pc_use_visit', 'pc_visit_from', 'pc_use_secs_role', 'pc_use_visit_role',
-                 'pc_shout_index', 'pc_shout_skip', 'pc_stop_skip', 'pc_end_after', 'pc_fire_lead', 'pc_lead_stood', 'pc_visit_needs_held', 'pc_use_secs_fired', 'pc_fire_points', 'pc_react_lead', 'pc_react_tail', 'pc_case_handler', 'pc_fix_secs', 'pc_when_tricked', 'pc_when_primed', 'pc_when_fired', 'pc_second_tricked', 'pc_redo_after_urgent', 'pc_use_secs_tricked', 'pc_redo_secs', 'pc_fall_secs', 'pc_slide_to', 'pc_alarm_shout_secs', 'pc_drop_x', 'pc_drop_dx', 'pc_leave_secs', 'pc_woody_secs', 'pc_whistle_pet', 'pc_near_dx', 'pc_redo_goto', 'pc_leave_tricked', 'pc_next_case_secs', 'pc_branch_done', 'pc_then_look', 'pc_next_tricked', 'pc_rush_next', 'pc_redo_shout', 'pc_redo_icon', 'pc_no_icon', 'pc_wake_pet', 'pc_visit_posts', 'pc_after_shout', 'pc_after_shout_first', 'pc_after_shout_compound', 'pc_own_before_shout', 'pc_fix_icon', 'pc_use_secs_linked', 'pc_fire_at', 'pc_fire_at_compound', 'pc_fire_before',
+                 'required_inventory', 'trick_score', 'pc_angry_time', 'pc_use_secs', 'pc_use_visit', 'pc_visit_from', 'pc_visit_reset_on_fire', 'pc_use_secs_role', 'pc_use_visit_role',
+                 'pc_shout_index', 'pc_shout_skip', 'pc_stop_skip', 'pc_end_after', 'pc_fire_lead', 'pc_lead_stood', 'pc_visit_needs_held', 'pc_use_secs_fired', 'pc_use_secs_after_fire', 'pc_use_secs_broken', 'pc_after_fire', 'pc_lap_arm', 'pc_fire_points', 'pc_react_lead', 'pc_react_tail', 'pc_case_handler', 'pc_fix_secs', 'pc_when_tricked', 'pc_when_primed', 'pc_when_fired', 'pc_second_tricked', 'pc_redo_after_urgent', 'pc_use_secs_tricked', 'pc_redo_secs', 'pc_fall_secs', 'pc_slide_to', 'pc_alarm_shout_secs', 'pc_drop_x', 'pc_drop_dx', 'pc_leave_secs', 'pc_woody_secs', 'pc_whistle_pet', 'pc_near_dx', 'pc_redo_goto', 'pc_leave_tricked', 'pc_next_case_secs', 'pc_branch_done', 'pc_then_look', 'pc_next_tricked', 'pc_rush_next', 'pc_redo_shout', 'pc_redo_icon', 'pc_no_icon', 'pc_wake_pet', 'pc_visit_posts', 'pc_after_shout', 'pc_after_shout_first', 'pc_after_shout_compound', 'pc_own_before_shout', 'pc_fix_icon', 'pc_use_secs_linked', 'pc_fire_at', 'pc_fire_at_compound', 'pc_fire_before',
                  'pc_slip_secs', 'pc_surprise_secs', 'pc_fire_wait', 'pc_grab_secs', 'pc_fix_use_secs', 'pc_tool_use_secs', 'pc_tool_shout', 'pc_tool_repair',
                  'pc_return_secs', 'pc_icon_lead', 'pc_icon_clip', 'pc_icon', 'pc_icon_sched', 'pc_icon_clips', 'pc_icon_role', 'pc_icon_clips_role', 'pc_hurt_icon',
                  'pc_station_ends_on_trick', 'pc_run_to', 'pc_minigame_ticks', 'pc_minigame_levels',
@@ -686,6 +686,9 @@ class Item:
         # 107's painting — its first lap's picture, then three laps round,
         # tools/pcref/pc_durations.py VISIT_FROM; 0 the whole list)
         self.pc_visit_from = int(d.get('PCVisitFrom') or 0)
+        # ... and the item's own fire starts the list again (PCVisitResetOnFire: 107's painting,
+        # the class's picture counter zeroed at the empty easel)
+        self.pc_visit_reset_on_fire = bool(d.get('PCVisitResetOnFire'))
         # the seconds before a visit's end the next station's icon is up
         # (PCIconLead: the leave the next case's walk plays after its ICON,
         # tools/pcref/pc_durations.py; one value or one per visit)
@@ -888,6 +891,16 @@ class Item:
         # isObjectPresent(anc/fuse) (0x453795) and, the fuse Woody put back still in, plays the
         # neighbour's `surprise` where it would put his own back (anc/no_fuse put_fuse)
         self.pc_use_secs_fired = d.get('PCUseSecondsFired')
+        # PCUseSecondsAfterFire: per visit (None = the visit's own), the stay of the station's next visit
+        # after its own fire, once — 110's barbecue: the grill is `empty` after the fire's repair and
+        # case 14 gives without the take (Routine._pc_visit_seconds; Item.pc_after_fire marks the lap)
+        self.pc_use_secs_after_fire = d.get('PCUseSecondsAfterFire')
+        # PCUseSecondsBroken: the stay at a station its trick has left broken (FuckedUp), the PC case's own
+        # arm for it — 107's statue: `sigh` at the statue's point, the walk ending on the last PCWalkVia
+        v = d.get('PCUseSecondsBroken')
+        self.pc_use_secs_broken = float(v) if v is not None else None
+        self.pc_after_fire = False
+        self.pc_lap_arm = None               # the per-visit arm of another item's state, latched at the lap's first visit
         # the pet the reaction's list wakes on its way, and the ticks after
         # the trigger its `wakeup` reaches it (PCWakePet: 112's skate, the dog)
         self.pc_wake_pet = d.get('PCWakePet')

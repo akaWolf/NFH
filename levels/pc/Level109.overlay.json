@@ -1205,10 +1205,11 @@
     "PCIconClips": {
      "BedIn": "bubble_sleep",
      "BedSleep": "bubble_sleep",
-     "BedPinsJump": "bubble_sleep"
+     "BedPinsJump": "bubble_sleep",
+     "BedOut": "bubble_sleep"
     }
    },
-   "source": "level_pig's bed cases (tools/pcref/routine_order.py: 5(bed, bed/bed) > 6 > 7(sleep)): case 5's ICON bed over the GOTO to bed/bed, case 7's ICON sleep as the stay starts — the mobile's HUD shows the Bed's active icon (bubble_sleep) over its walk as well"
+   "source": "level_pig's bed cases (tools/pcref/routine_order.py: 5(bed, bed/bed) > 6 > 7(sleep)): case 5's ICON bed over the GOTO to bed/bed, case 7's ICON sleep as the stay starts — the mobile's HUD shows the Bed's active icon (bubble_sleep) over its walk as well; the stay's LEAVE of bed/bed_sleep — the sleep's end and the noise's wake alike (fcn.00473ea0 at 0x468aff) — runs under the sleep's icon until the next case sets its own (the original's run: bed_sleep leave 129.17, ICON teeth 130.67)"
   },
   {
    "object": "Pig",

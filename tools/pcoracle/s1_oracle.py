@@ -104,6 +104,10 @@ class PlanRunner:
     # 202 pond's put_eel at tick 290 smiled 390 ticks, until the neighbour came up and caught him)
     STANDS = ('ms0', 'ms1', 'ms2', 'ms3', 'smile')
     TIMEOUT = 12 * 120
+    @staticmethod
+    def is_floor(name):
+        """a plan leg's item is one of the port's floor tricks: Ground@Zone, GroundMarbles@Zone, GroundSkates"""
+        return re.match(r'^Ground[A-Za-z]*(@\w+)?$', name) is not None
     def __init__(self, path, n):
         sys.path.insert(0, T)
         import pcmap
@@ -227,6 +231,7 @@ class PlanRunner:
         if self.i >= len(self.legs): return []
         leg = self.legs[self.i]; op, args = leg[0], leg[1:]
         ungated = op.endswith('!'); op = op.rstrip('!')     # `!`: the port runs the leg without its gate
+        if op == 'click': op = 'use'      # (the port's one click on a toggle: the same UseObjectMsg here)
         w = self.woody()
         if w is not None and w['anim'] != getattr(self, '_last_anim', None):
             self._last_anim = w['anim']; self._anim_since = tick
@@ -308,10 +313,13 @@ class PlanRunner:
                 # until his give — the runner holds the input as the port does
                 if tick - self.leg_start > self.TIMEOUT: return self.done('timeout: carried')
                 return []
-            if op == 'usewith' and args[0].startswith('Ground@'):
-                # a floor trick: the combination of the zone's room object with the item at the drop's x
+            if op == 'usewith' and self.is_floor(args[0]):
+                # a floor trick: the combination of the zone's room object with the item at the drop's x —
+                # the port's floor items by name: Ground@Zone (the soap, the banana), GroundMarbles@Zone, and
+                # 112's GroundSkates, which stands in one zone alone (the item's own)
                 mx = next((float(o[2:]) for o in args[2:] if o.startswith('x=')), None)
-                room, px, pcname, result = self.m.floor_target(args[0].split('@', 1)[1], mx, args[1])
+                fname, _, fzone = args[0].partition('@')
+                room, px, pcname, result = self.m.floor_target(fzone or self.m.geo.item_zone(fname), mx, args[1], fname)
                 if room is None: return self.done('no floor for %s' % args[0])
                 if not ungated and self.gate_closed(room): return []
                 # (the drop's y: the room's path line — a y of 0 was declined on the spot in 103; WDBG_FLOOR_Y overrides)
@@ -360,11 +368,11 @@ class PlanRunner:
             fam_placed = any(self.m.family(o) == self.m.family(obj) for o in placed) if obj and '/' in obj else False
             guarded_fam = obj is not None and (obj + '_guarded' in placed or obj + '_guarded' in getattr(self.m, 'names', ()))
             forced = set(x for x in os.environ.get('WDBG_FORCE_PLACED', '').split(',') if x)     # (a probe: the objects to trust as placed)
-            if obj and '/' in obj and placed and obj not in placed and obj not in forced and fam_placed and not guarded_fam and not (op == 'usewith' and args[0].startswith('Ground@')):
+            if obj and '/' in obj and placed and obj not in placed and obj not in forced and fam_placed and not guarded_fam and not (op == 'usewith' and self.is_floor(args[0])):
                 # (a message on an object not in the scene crashes NFH1 — 106's tub_hair, 107's dove_free,
                 # 113's valve_off; the level places it by a switch later, which the trace does not show)
                 return self.done('unplaced %s' % obj)
-            step['to'] = (obj or '').split('/')[0] if '/' in (obj or '') else (room if op == 'usewith' and args[0].startswith('Ground@') else None)
+            step['to'] = (obj or '').split('/')[0] if '/' in (obj or '') else (room if op == 'usewith' and self.is_floor(args[0]) else None)
             step['leg'] = ' '.join(leg); step['sneak'] = self.sneak_now(w, step['to']); self.target = obj; self.phase = 'acting'; self.last_input = tick
             self.cur_step = step; self._sneak_room = self.room_of(w) if w else None
             self.acted = len(self.acts_on(obj)); self.declined = len(state['declines'])
@@ -385,7 +393,7 @@ class PlanRunner:
         if self.phase == 'acting':
             if len(state['declines']) > self.declined: return self.done('declined')
             acts = self.acts_on(self.target)
-            if op == 'usewith' and args[0].startswith('Ground@'):
+            if op == 'usewith' and self.is_floor(args[0]):
                 acts = acts + [(t, a) for t, a in state['actions'].get('woody', []) if t > self.leg_start and a not in ('start', 'fear1', 'fear2', 'fear3', 'fight', 'respawn', 'decline')]
                 acts.sort()
             if op == 'hide' and len(acts) > self.acted and tick - acts[-1][0] >= 3:

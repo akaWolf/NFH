@@ -1361,11 +1361,23 @@ class Pawn:
         if it.should_walk_up and abs(self.sprite.x - it.x) >= 0.1:
             final = [{'kind': 'point', 'x': it.target_x}, final]
         vias = self._pc1_vias(it, dest)
+        if vias and self._pc1_broken(it):
+            # the broken station's visit ends on its case's own GOTO: 107's
+            # statue point, where case 11 finds lir/statue_broken and plays
+            # its `sigh` — no GOTO to the footstool (_pc1_item_point)
+            final['x'] = vias[-1]['x']
+            vias = vias[:-1]
         if vias:
             # the PC's GOTOs to the points the station's walk passes through
             # first (PCWalkVia: 107's statue case before the footstool's)
             final = vias + (final if isinstance(final, list) else [final])
         return self._route(dest, final, on_arrive)
+
+    def _pc1_broken(self, it):
+        """the neighbour's visit to a station its trick has left broken, where
+        the PC's case has an arm of its own for it (PCUseSecondsBroken)"""
+        return pcprofile.is_pc() and not pcprofile.SEASON2 and self.role == 'Rottweiler' \
+            and it is not None and it.fucked_up and it.pc_use_secs_broken is not None
 
     def _pc1_vias(self, it, dest):
         """the point steps of a Season 1 station's PCWalkVia in its zone's PC
@@ -2632,6 +2644,8 @@ class Pawn:
         """the ticks of the job-less cases before the neighbour's PC case for
         the coming visit to `it` (PCCaseEmpty, per visit)"""
         v = getattr(it, 'pc_case_empty', None) if (it is not None and self.role != 'Woody') else None
+        if self._pc1_broken(it):
+            v = 0                         # (the broken arm is the GOTO's own next case)
         if isinstance(v, list):
             v = v[pc_visit_ix(it, len(v))] if v else 0
         return int(v or 0)
@@ -2735,6 +2749,11 @@ class Pawn:
         the PC's station lies in another room than the item's zone (the leg is
         then the mobile's own, mapped into its room)"""
         p = it.pc_walk.get(self.role) if it is not None else None
+        if self._pc1_broken(it):
+            # (the broken station: its case's GOTO point, the walk's last via)
+            vias = (it.pc_walk_via or {}).get(self.role)
+            if vias:
+                p = vias[-1]
         if it is not None and it.tricked and it.pc_walk_tricked.get(self.role):
             # the case's IsVariant walks to the tricked object's own hotspot
             # (PCWalkPointTricked: 109's case 17, GoTo anc/pigout, 0x46a4fc)
@@ -4322,6 +4341,7 @@ class Routine:
         self.pc_hold = 0.0               # the PC profile's stand at a walk-by station (_pc_use_seconds)
         self.pc_zero_visit = False       # this visit's PCUseSeconds is 0: the PC plays nothing
         self._pc_redo = None             # the ReuseAfterFix redo's item (PCRedoSeconds)
+        self._pc_rush_from = None        # the item whose trick started the rush under way (move_to_toilet)
         self._pc_redo_pose = None        # ... and the animation it leaves (PCPoseAfter)
         self._pc_alarm_listed = False    # the PC alarm's list begun (the pet's icon up)
         self.pc_mutex_left = None        # the PC profile's timed mutex (a PC stay on a MutexAction)
@@ -4595,6 +4615,16 @@ class Routine:
             # (generic objects.xml: gui/bubbles/bubble_wut), up until the
             # next case sets its own (E01's tricks: 5-13 s each)
             return self.pc_shout_icon
+        if pcprofile.is_pc() and not pcprofile.SEASON2 and self.role == 'Rottweiler' \
+                and (self._urgent_action or {}).get('name') == 'use_fixing' \
+                and self.pawn.fixing_item is not None:
+            # the class's case sets no ICON between the tool's take and its
+            # use (110's case 9, 0x460192: the take, the GOTO to
+            # bal/barbecue_burn, extinguish — the original shows the bbq's
+            # bubble from 90.5 to the plant's 109.92), where the mobile's
+            # think is the fixed item's (the fuel beer's)
+            t = self.pawn.fixing_item
+            return t.bubble_icon_active or t.bubble_icon
         if self.pc_hurt is not None and pcprofile.is_pc():
             # a co-actor's fight after a trick: the step he waits in, then
             # his handler's SHOUT and the repair step's (PCHurtIcon; 211's
@@ -4615,15 +4645,22 @@ class Routine:
             # remaster's being_hit)
             return 'being_hit'
         u = self.urgent_item
+        ukind = (self._urgent_action or {}).get('kind')
         if u is not None and pcprofile.is_pc() and not pcprofile.SEASON2 and self.role == 'Rottweiler' \
-                and (self._urgent_action or {}).get('kind') == 'surprise_near' \
+                and (ukind == 'surprise_near'
+                     or (ukind == 'surprise_far' and u.kind != 'Alerter' and u.notice_enter
+                         and not getattr(u, 'pc_run_to', False))) \
                 and self.pc_walkby_icon is not None:
             # a walk-by's handler list sets no icon (the slips' fcn.0047d0e0,
             # fcn.0047ddc0, fcn.0047b6a0, the looks' fcn.0047d9e0, fcn.0047d520,
             # fcn.0047d780, the generic fcn.0047e120: no fcn.00437f70): the
             # station's stays up until the fire's `shout` icon — E08's coffee
             # over the banana slip (218.4-221.9 s), E05's toilet rush's over
-            # the soap — where the mobile's surprise shows the floor item's
+            # the soap — where the mobile's surprise shows the floor item's.
+            # A trick noticed on his way into its room is the station's own
+            # case on the PC (107's dove: the painting's, its ICON up since
+            # the walk began — no icon between it and the fire's `shout`,
+            # 113.2 -> 127.08), where the mobile's run shows the dove's
             return self.pc_walkby_icon
         if u is not None and pcprofile.is_pc() and not pcprofile.SEASON2 and self.role == 'Rottweiler' \
                 and u.kind == 'Alerter' and self.state == self.MOVING and not self._pc_alarm_listed:
@@ -5263,6 +5300,19 @@ class Routine:
         # Item.Use's Rottweiler branch (Item.cs:1056-1095): a toggles-prime
         # item alternates prime / use; RequireUnprime makes it three-phase
         # (prime, use, unprime). The PigKeys and Pipe name-hacks are skipped.
+        valve_pc = pcprofile.is_pc() and not self.pawn.nfh2 and self.role == 'Rottweiler' \
+            and it.name == 'ValveMain' and it.rott_toggles_prime and bool(it.pc_use_secs)
+        valve_was_open = it.main_valve_open
+        if valve_pc:
+            # the main valve's two visits a lap are the class's cases 1 and 6
+            # (Level_DIY: the close before the heater, the reopen after the
+            # basin), each deciding on the valve as it stands: bas/valve_on
+            # there -> switch_off, else his `surprise` (0x4521d3); and
+            # bas/valve_off there -> switch_on, else `surprise` (0x452e06).
+            # The mobile's toggle goes by Primed, which Woody's opening click
+            # clears (Item.cs:1714-1726) — after it the port took his reopen
+            # visit for a close
+            it.primed = pc_visit_ix(it, len(it.pc_use_secs)) != 0
         if self.role == 'Rottweiler' and it.rott_toggles_prime and w is not None:
             # the PigKeys dispatch precedes the toggle (Item.cs:1057-1063):
             # taken keys reappear on the unprimed pass, primed keys are taken
@@ -5292,12 +5342,23 @@ class Routine:
                     # a closed main valve early in the loop plays the unprime
                     # set instead (Item.cs:1335-1338)
                     if it.name == 'ValveMain' and not it.main_valve_open \
-                            and self.start_index <= 3:
+                            and (self.start_index <= 3 or valve_pc):
                         leg = it.rott_unprime_anim
                     # RottweilerPrime's tail closes an open valve
                     # (Item.cs:1352-1355)
                     if it.name == 'ValveMain' and it.main_valve_open:
                         it.main_valve_open = False
+                        if valve_pc:
+                            # the water he turns off himself is no trick: the
+                            # basin's case 4 asks for toi/basin_flooded at the
+                            # repair, which only a valve open then gives —
+                            # the original's run with Woody's opening after
+                            # the repair (armlate: 105.67) has his surprise
+                            # at the reopen visit (116.58), his close on the
+                            # next lap (240.25) and the dry repair (277.75),
+                            # where the mobile's flags stayed armed
+                            it.tricked = False
+                            it.got_tricked = False
                     # the first Fifi prime swaps the put animation in
                     # (Item.cs RottweilerPrime's DogFifi arm)
                     if it.name == 'DogFifi' and not it.prime_item_aux:
@@ -5334,6 +5395,12 @@ class Routine:
                 if self.role == 'Rottweiler' and seq and pcprofile.is_pc() \
                         and pcprofile.rule('durations'):
                     pc = self._pc_visit_seconds(it)
+                    if valve_pc and leg is it.rott_unprime_anim and it.pc_surprise_secs:
+                        # (the valve found closed: his `surprise`, 26 ticks
+                        # with the list's start, for the switch's 7 —
+                        # PCSurpriseSeconds; armearly: 61.33 -> the heater's
+                        # icon 63.50)
+                        pc = float(it.pc_surprise_secs)
                     pst = pc_branch_key(self.level.items, it, 'PCPrimeSecondsTricked',
                                         getattr(it, 'pc_prime_secs_tricked', None))
                     if pc_tricked and pst is not None:
@@ -5577,6 +5644,14 @@ class Routine:
             # `pause`, 0x46b0bd) before the feeding
             self.pawn.world.pc_visit_post(it, 'use')
         pc = self._pc_use_seconds(it)
+        if valve_pc and valve_was_open and it.pc_surprise_secs:
+            # the reopen visit finds the valve open (Woody's): case 6's other
+            # arm, his `surprise` and no switch (0x452e06; armlate: 116.58 ->
+            # the fuse's icon 118.75) — the mobile's unprime set at its seconds
+            sur = [a for a in (it.rott_unprime_anim or []) if self.pawn.anim.has(a)]
+            if sur:
+                seq = sur
+            pc = float(it.pc_surprise_secs)
         if pc and pcprofile.is_pc() and self.role == 'Rottweiler' and it.rott_surprise \
                 and list(seq or []) == [a for a in it.rott_surprise if self.pawn.anim.has(a)] \
                 and getattr(it, 'pc_surprise_secs', None):
@@ -6495,6 +6570,16 @@ class Routine:
             # (the redo is the case's play again — its arm by the class's
             # state, pc_branch: 105's piano with or without its angry look)
             return float(pc_branch_key(self.level.items, it, 'PCRedoSeconds', it.pc_redo_secs))
+        if self.role == 'Rottweiler' and it.fucked_up and it.pc_use_secs_broken is not None \
+                and not pcprofile.SEASON2:
+            # the station its trick left broken: the case's arm for it
+            # (PCUseSecondsBroken: 107's statue — case 11 finds
+            # lir/statue_broken and plays its `sigh` through the DoAction
+            # wrapper, 0x458326, 20 ticks at the statue's point, then case
+            # 14; the mobile's Cry at the stool for the sculpt's 5.5 s);
+            # the visit's slot passes
+            self._pc_visit_seconds(it)
+            return float(it.pc_use_secs_broken)
         if self.role != 'Rottweiler':
             # another actor's stand at the PC data's `time` (PCUseSecondsRole)
             vals = (getattr(it, 'pc_use_secs_role', None) or {}).get(self.role)
@@ -6536,11 +6621,23 @@ class Routine:
             # visit of the PC station order all the same — the case's other
             # branch, then the chain's next case — so its slot passes
             self._pc_visit_seconds(it)
+            it.pc_after_fire = True       # (the station's next visit follows its fire: PCUseSecondsAfterFire)
+            if it.pc_visit_reset_on_fire:
+                # the class's own count of the station's visits starts again
+                # after its trick (PCVisitResetOnFire: 107's painting — the
+                # smear's clean leaves bal/picture_empty, and case 18 zeroes
+                # its picture counter with the empty easel's switch,
+                # 0x458cd2: paint1 again, 51 ticks, then paint2, paint3 and
+                # the clean — the original's run past the smear: 235.83,
+                # 289.92, 343.92, 397.92)
+                it.pc_use_visit = 0
             return float(t.pc_use_secs_tricked)
         br = pc_branch(self.level.items, it)
-        if br is not None and br.get('PCUseSeconds') is not None:
+        if br is not None and br.get('PCUseSeconds') is not None \
+                and not isinstance(br['PCUseSeconds'], list):
             # the case's other arm (PCWhenTricked: 107's painting with the
             # dove cut loose paints nonsense); its visit slot passes as any
+            # (an arm given per visit is _pc_visit_seconds' own)
             self._pc_visit_seconds(it)
             return float(br['PCUseSeconds'])
         v = self._pc_visit_seconds(it)
@@ -6561,7 +6658,20 @@ class Routine:
     def _pc1_stay_pose(self, it):
         """his animation as a Season 1 station's stay ends: the last action's
         next (PCNextAnim, per visit; the case's other arm's, PCWhenTricked;
-        the redo's after a repair, PCPoseAfter)"""
+        the redo's after a repair, PCPoseAfter) — and his place: a station
+        he occupies (a GOTOENTER's, PCCaseEnter) puts him back on its
+        hotspot with its LEAVE, wherever he entered it from: after the
+        piano's repair at the keys (710 / 410) and the play again the
+        original has him at 670 / 410, lir/score's hotspot, as the leave
+        ends (105: ms2 at 710 at tick 860, ms0 at 670 at 861) — the next
+        walk's five ticks more"""
+        if pcprofile.is_pc() and not self.pawn.nfh2 and self.role == 'Rottweiler' \
+                and it.pc_case_enter is not None and self._pc1_in_hideout(it):
+            pt = (it.pc_walk or {}).get(self.role)
+            z = self.pawn.zone
+            r = getattr(z, 'pc_walk_room', None) if z is not None else None
+            if pt and not isinstance(pt[0], list) and r is not None and (len(pt) < 3 or pt[2] == r['room']):
+                self.pawn.pc1_stand_at((pt[0], pt[1]))
         if self._pc_redo_pose:
             self.pawn.pc1_pose(self._pc_redo_pose)
             self._pc_redo_pose = None
@@ -6586,6 +6696,36 @@ class Routine:
             fv = fired[pc_visit_ix(it, len(fired))]
             if fv is not None:
                 v = fv
+        # the case's other arm by another item's state, given per visit
+        # (PCWhenFired {item: {PCUseSeconds: [...]}}: 110's barbecue with the
+        # carnivore plant dead — the class byte 0x1d sends cases 8 and 9 to
+        # case 10's `wait` at the grill, 16 ticks, in the plant's place)
+        br = pc_branch(self.level.items, it)
+        if br is not None and not isinstance(br.get('PCUseSeconds'), list):
+            br = None                     # (a scalar arm is _pc_use_seconds' own)
+        if pc_visit_ix(it, len(it.pc_use_secs)) == 0:
+            # ... decided as the lap's first visit ends (cases 8 and 9 read
+            # the byte as they yield): the plant that dies in this lap had
+            # its own visit, the wait is the next lap's
+            it.pc_lap_arm = br
+        else:
+            br = it.pc_lap_arm
+        arm = br.get('PCUseSeconds') if br is not None else None
+        if isinstance(arm, list) and arm:
+            bv = arm[pc_visit_ix(it, len(arm))]
+            if bv is not None:
+                v = bv
+        if it.pc_after_fire:
+            # the station's visit after its own fire, once (PCUseSecondsAfter
+            # Fire, per visit; the arm's own where another item's state has
+            # one): 110's barbecue is `empty` after the fire's repair and
+            # case 14 skips its `take` (fcn.0047ac20 at 0x460d98)
+            it.pc_after_fire = False
+            af = (br.get('PCUseSecondsAfterFire') if br is not None else None) or it.pc_use_secs_after_fire
+            if af:
+                av = af[pc_visit_ix(it, len(af))]
+                if av is not None:
+                    v = av
         it.pc_use_visit += 1
         return float(v)
 
@@ -7510,6 +7650,12 @@ class Routine:
             # dependency — Level102's toilet, fixed by the walk-past
             # surprise, pays the ToiletPaper on the same visit
             target = self._tricked_item(it)
+        if target is None and it is not None and pcprofile.is_pc() and not self.pawn.nfh2 \
+                and self.role == 'Rottweiler':
+            # (his animation as the rush's untricked stay ends: the case's
+            # last action's next, as a routine visit's — 103's first aid,
+            # put_plaster's ms0)
+            self._pc1_stay_pose(it)
         if target is not None:
             done = self._urgent_finished
             if pcprofile.is_pc() and not self.pawn.nfh2 and self.role == 'Rottweiler' \
@@ -7844,6 +7990,10 @@ class Routine:
         linked = self.level.items.get(it.linked_item_trick) \
             if it is not None and it.linked_item_trick else None
         replay = False
+        rush_done = (ua or {}).get('name') == 'toilet' and pcprofile.is_pc() and not nfh2
+        rush_from = self._pc_rush_from if rush_done else None
+        if rush_done:
+            self._pc_rush_from = None
         rush_next = finished.pc_rush_next if (finished is not None and kind == 'use'
                                               and pcprofile.is_pc() and not nfh2) else None
         if rush_next:
@@ -7862,10 +8012,24 @@ class Routine:
             # StopUrgentAction's SkipAction arm (ActionManager.cs:608-613):
             # a wiped drawing skips its own redo
             self._pending = 'skip'
+        elif rush_done and it is not None and it is rush_from:
+            # a rush is the level class's own cases, ending in the yield to
+            # the case after the tricked station's: the station whose trick
+            # sent him is passed where the routine still stands on it (103's
+            # letter box: case 6's tricked arm -> 7, 8, the first aid -> 1)
+            self._pending = 'skip'
         elif it is not None and it.got_tricked and not self.marbles_next and \
                 it.name not in ('WateringCan', 'ValveHot', 'ValveMain') \
                 and not (kind == 'surprise_near' and pcprofile.is_pc() and not nfh2) \
+                and not rush_done \
                 and not (pcprofile.is_pc() and it.pc_redo_after_urgent):
+            # (... and where the routine had gone on already, that next
+            # action runs whether its own trick has fired or not: 106's
+            # candy, case 4's tricked arm -> 16, the toilet's cases -> 5. The
+            # original's run past it (armm1): the candy 286.42, the toilet
+            # 290.08-309.67, ICON milk_bottle 312.58 and kit/milkbottle
+            # make_pudding 329.08, the foam pudding's own trick fired at
+            # 201.6 — where the mobile skips a GotTricked action)
             # (the PC's walk-by is a trigger: the level class's handleTrigger
             # re-runs the interrupted case — Level_Laundry's 0x454726 sets
             # the case to the one last run — and that case decides on its own
@@ -8713,15 +8877,18 @@ class Routine:
                     w.continue_angry_animation(target)   # Target.ContinueAngryAnimation
         self._urgent_finished()
 
-    def move_to_toilet(self, feel_sick):
+    def move_to_toilet(self, feel_sick, cause=None):
         """Rottweiler.MoveToToilet (Rottweiler.cs:863-867) +
         ActionManager.StartToiletAction: the sick run to the serialized
         ToiletAction item; the use end clears the flags
-        (Rottweiler.OnUseEnded cs:879-892, OnActionStopped cs:354-357)."""
+        (Rottweiler.OnUseEnded cs:879-892, OnActionStopped cs:354-357).
+        `cause`: the item whose trick sends him (the profile's
+        _urgent_finished reads it)"""
         pid = self.pawn.toilet_action.get('item')
         it = self.level.items.get(pid) if pid else None
         if it is None:
             return
+        self._pc_rush_from = cause
         self.pawn.feel_sick = feel_sick   # Pawn.MoveToToilet
         if self.pawn.toilet_action.get('is_toilet'):
             self.pawn.is_using_toilet = True
@@ -8762,6 +8929,15 @@ class Routine:
             # how Badinfos' E11 pays the vacuum 30 s after the marbles and
             # the ironing board 22 s later — the profile keeps the trigger
             if it.name == 'DirtyCarpet' and not pcprofile.is_pc():
+                continue
+            if it.tricked and it.already_tricked and pcprofile.is_pc() and not self.pawn.nfh2:
+                # a trick that has fired is no trigger of the PC's: 107's
+                # dove is gone from the scene (level_art's trigger.xml has
+                # none on `aux`; the painting's case paints nonsense from
+                # then on — the original's run: the shout 127.08, then
+                # paint_nonsense 198.42 and 256 with no stop on his way in),
+                # where the mobile's Tricked stays up and he runs to look on
+                # every entry, 1.4 s a lap
                 continue
             if it.tricked:
                 # RunToTrickedItem: PauseMovement + a startled look, then the
@@ -8812,6 +8988,8 @@ class Routine:
                 startle = it.surprise_far_left if self.pawn.facing == 'Right' \
                     else it.surprise_far_right
                 run = lambda i=it: self.start_urgent(i)
+                if pcprofile.is_pc() and not self.pawn.nfh2 and self.role == 'Rottweiler':
+                    self.pc_walkby_icon = self._pc_shown_icon()    # (the bubble up as the notice begins: pc_think_icon)
                 if pcprofile.is_pc() and not self.pawn.nfh2 and self.role == 'Rottweiler' \
                         and getattr(it, 'pc_run_to', False):
                     # the PC's antenna run (101's and 102's level classes,
@@ -10588,7 +10766,7 @@ class World:
             # (RoutineActionUse.cs:352 -> Rottweiler.cs:891) it follows
             if not nfh2:
                 pawn.can_decrease_angry = False
-            routine.move_to_toilet(item.cause_sickness)
+            routine.move_to_toilet(item.cause_sickness, cause=item)
 
     def play_angry(self, pawn, item, on_done=None):
         """Rottweiler.PlayAngryAnimation (Rottweiler.cs:552-797), the
@@ -10815,7 +10993,7 @@ class World:
                 # the trap (the first_aid icon, the gait 2 run, the GoTo to
                 # toi/firstaid, 0x45f3be; take3 and put_plaster, case 8)
                 pawn.can_decrease_angry = False
-                routine.move_to_toilet(item.cause_sickness)
+                routine.move_to_toilet(item.cause_sickness, cause=item)
 
         pair_play, item.pc_pair_play = item.pc_pair_play, False
         if item.angry_without_animations and not (pc_s1 and pc_shout > 0.0) \

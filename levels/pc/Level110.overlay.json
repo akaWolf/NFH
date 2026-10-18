@@ -70,6 +70,22 @@
     ],
     "PCPoseAfter": {
      "PCUseSecondsTricked": "pour_fuel"
+    },
+    "PCUseSecondsAfterFire": [
+     null,
+     0.833
+    ],
+    "PCWhenFired": {
+     "CarnivorPlantSpray": {
+      "PCUseSeconds": [
+       null,
+       2.917
+      ],
+      "PCUseSecondsAfterFire": [
+       null,
+       2.167
+      ]
+     }
     }
    },
    "source": "the PC station's DoActions at 12 ticks a second (level_barbecue's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): BBQ <- bbq#0 1.9 s; BBQ <- bbq#1 1.6 s"

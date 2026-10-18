@@ -1012,6 +1012,16 @@
    "set": {
     "PCThenLook": "Toilet"
    }
+  },
+  {
+   "object": "Toilet",
+   "component": "TrickItem",
+   "set": {
+    "PCUseSeconds": 2.833,
+    "PCNextAnim": "ms0",
+    "PCCaseGoto": true
+   },
+   "source": "the PC case the trick's way runs (level_bath's objects.xml and anims.xml through tools/pcref/lap_model.py, tools/pcref/pc_durations.py RUSH_STAYS): the list's first update and neighbor's puke (32 ticks), 1 more of its message steps"
   }
  ]
 }

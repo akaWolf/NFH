@@ -14,6 +14,9 @@ disambiguate as Name@ZoneName, twins in one zone as Name@ZoneName:N — the
 N-th in the level's order, from 1):
     take <Item> <Type>       click the search item until Type is held
     use <Item>               bare-hand click, success = item tricked
+    click <Item>             one bare-hand click, success = the item's
+                             state changed (a toggle shut or opened: 113's
+                             main valve — `use` would click it twice)
     usewith <Item> <Type>    select Type, click; success = tricked/armed
     prime <Item> [<Type>]    same click, success = item.primed flips (or
                              the held Type's source item primes on it)
@@ -2567,6 +2570,23 @@ class Driver(Recorder):
                                poke=poke, fire=fire)
         return done, None if done else 'predicate never held'
 
+    def leg_click(self, name):
+        """one bare-hand click on the item, done when the item has taken it
+        — a toggle's state as the click leaves it, no trick implied (113's
+        main valve: a click on the open valve shuts it, where `use` clicks
+        on until the item is tricked — twice there)"""
+        it = self.item(name)
+        self._leg_zone = it.zone
+        self._leg_x = self._floor_x(it)
+        self._leg_item = it
+        if not self.wait_gate(it.zone, self._floor_x(it), it):
+            return False, 'zone never clear'
+        sig = lambda: (it.main_valve_open, it.tricked, it.got_tricked, it.primed)
+        before = sig()
+        self._click_via(it, lambda: self.click_item(it))
+        done = self.wait_until(lambda: sig() != before, LEG_TIMEOUT)
+        return done, None if done else 'the click changed nothing'
+
     def leg_use(self, name, typ=None, *opts):
         # `x=<units>`: where Woody lays a floor trick under the PC profile
         # (the floor click's point, World.woody_click; the mobile's spot else)
@@ -3276,7 +3296,7 @@ class Driver(Recorder):
                     w.sneaking = w.sneak_toggle
                 i += 1
                 continue
-            fn = {'take': self.leg_take, 'use': self.leg_use,
+            fn = {'take': self.leg_take, 'use': self.leg_use, 'click': self.leg_click,
                   'usewith': self.leg_use, 'prime': self.leg_prime,
                   'unlock': self.leg_unlock, 'await': self.leg_await,
                   'reclick': self.leg_reclick, 'park': self.leg_park,

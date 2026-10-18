@@ -26,7 +26,8 @@
     "PCFireLead": true,
     "PCPoseAfter": {
      "PCUseSecondsTricked": "ms3"
-    }
+    },
+    "PCNextTricked": "Sofa"
    }
   },
   {
@@ -55,7 +56,10 @@
     "PCNextAnim": "ms1",
     "PCPoseAfter": {
      "PCUseSecondsTricked": "ms1"
-    }
+    },
+    "PCUseSecondsFired": [
+     2.083
+    ]
    },
    "source": "the PC station's DoActions at 12 ticks a second (level_peep's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): Binoculars <- binoculars#0 6.1 s"
   },
@@ -77,8 +81,8 @@
     "PCReactLead": 2,
     "PCReactTail": 1,
     "PCPoseAfter": {
-     "PCSurpriseSeconds": "doubletake3",
-     "PCFixSeconds": "ms0"
+     "PCFixSeconds": "ms0",
+     "PCSurpriseSeconds": "doubletake3"
     }
    },
    "source": "Woody's trick action (level_peep's objects.xml, the Loader's time at 12 a second, tools/pcref/pc_woody.py): IT_Egg <- kit/microwave egg 25 ticks"

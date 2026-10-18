@@ -311,7 +311,12 @@ NEXT_CASES = {105: {'Football': (3 + 1 + 2, [('neighbor', 'take_low')])}}
 # coffee's case 3, past the can's return (case 17, the other branch's
 # next); the mobile's RemoveActionByItem parks the can for a round and goes
 # on to the deck chair (E08: the coffee's icon over his walk from the plant)
-NEXT_TRICKED = {108: {'Plant': 'CoffeeMaker'}}
+# 101's fart bag: case 2's tricked arm ends in the yield to case 1 (`push 1`
+# 0x470b46, fcn.004706a0) — ICON sofa and the GOTOENTER again, then the whole
+# sit of the untricked arm — where the plain arm goes on to the binoculars'
+# case 3 (the original's run past it, armm1: the bag's shout 106.33, ICON
+# sofa 115.0, lir/sofa enter 115.33 and the five sits to 128.75)
+NEXT_TRICKED = {101: {'Sofa': 'Sofa'}, 108: {'Plant': 'CoffeeMaker'}}
 # ... and the case after a station visited as a rush (PCRushNext): 108's
 # toothbrush on the soil coffee's jump (case 5's tricked branch -> case 6:
 # ICON toothbrush 0x45d722, the GOTO; case 2, both arms -> 3) goes on with

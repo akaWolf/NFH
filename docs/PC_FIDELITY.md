@@ -5064,6 +5064,108 @@ neighbour's shoot_loaded (shoot_rifle, ticks 3807-3863), the give and
 shout2_extra — the port's stand for the munition alone; 36 of 36 bubbles
 within -1.64 s over 468 s, no step.
 
+**The laps after the tricks (2026-10-18).** A plan's run ends with its last
+trick, so what the neighbour does once a trick has fired — his later laps —
+was laid against the original only where another trick was still to come.
+Each level's plan less one trick was run there to the level's time limit
+(tag armm1), its inputs replayed, and every run so far — the fourteen
+standard ones and sixteen variants — re-paired on a tighter rule: no step of
+half a second between two consecutive bubbles (the 2 s of the first pass
+had hidden 107's and 110's). What they showed, each read in its class:
+101. (i) The fart bag's arm ends in the yield to case 1 (`push 1`
+0x470b46): ICON sofa again, the GOTOENTER, the whole untricked sit (enter
+115.33, the five sits to 128.75) before the binoculars — the port went
+straight on (Sofa PCNextTricked: itself). (ii) The glued binoculars are
+gone with their fire: case 3 finds neither object and walks to kit/window
+(the same hotspot), case 4 plays `peep_no_binoculars` through the DoAction
+wrapper (0x470f65), 25 ticks for the peep's 73 (PCUseSecondsFired). 20 of
+20 bubbles within -1.12 s over 289 s (+15.96 / -10.81 before).
+103. The first aid after the trap is cases 7-8: take3 and put_plaster, 30
+ticks from his arrival to the candle's ICON, where the mobile's rush played
+its TakeInventory, 1.41 s (pc_durations RUSH_STAYS -> FirstAid
+PCUseSeconds 2.5, ms0 after). 30 of 30 within -2.03 s.
+106. After the candy's rush the class goes on with the milk bottle's case 5
+(case 4's tricked arm -> 16, the toilet's cases, -> 5): ICON milk_bottle
+312.58 and make_pudding 329.08, the foam pudding's own trick long fired —
+the mobile's StopUrgentAction skips a GotTricked action and the port had
+gone on to the bath. Under the profile a rush's end passes the station
+whose trick sent him only where the routine still stands on it (103's
+letter box: Routine._pc_rush_from) and runs the action it had reached
+otherwise. The toilet's own stay there is case 17's list, puke and the
+StopMsg, 34 ticks (RUSH_STAYS; the mobile's Puke 3.65 s). 32 of 32 within
+-1.11 s (+15.90 before, four bubbles unpaired).
+110. (i) The class sets no ICON between the extinguisher's take and its
+use (case 9): the barbecue's bubble stays, where the port showed the fuel
+beer's. (ii) After the fire's repair bal/barbecue's animation is `empty`
+and case 14 skips its `take` (fcn.0047ac20 at 0x460d98 compares the
+object's animation with the String `empty`; `jne` past the take): ICON bbq
+120.42, give 120.67, ICON table 121.5 — 10 ticks for 19
+(PCUseSecondsAfterFire, the station's next visit after its own fire). (iii)
+With the carnivore plant dead (the class byte 0x1d) cases 8 and 9 yield to
+case 10 — `bal/barbecue wait` through the wrapper, 0x460985, 16 ticks at
+the grill — instead of the plant's 11, every lap from the next (PCWhenFired
+{CarnivorPlantSpray} given per visit and decided at the lap's first: the
+plant that dies in a lap had its visit). 32 of 32 within -0.96 s (steps of
++0.74 and -1.35 a lap before; both were in the standard run as well).
+113, the main valve (two probes: Woody shuts it at 10 s; Woody opens it
+behind the dry repair). Cases 1 and 6 decide on the valve as it stands:
+bas/valve_on there -> switch_off, else the neighbour's `surprise`
+(0x4521d3, 26 ticks for 7: 61.33 -> the heater's icon 63.50); bas/valve_off
+there -> switch_on, else `surprise` (0x452e06: 116.58 -> 118.75). The
+flood is the basin's own test at the repair, so the water he turns off
+himself is no trick: with Woody's opening after the repair (105.67) he is
+surprised at the reopen visit, shuts it again on the next lap (240.25) and
+repairs dry (277.75), where the port's mobile flags stayed armed and
+flooded lap 2, and took his reopen visit for a close (the mobile's toggle
+goes by Primed, which Woody's opening click clears). Carried: the visit by
+its place in the lap, the surprise's seconds (pc_durations FOUND ->
+PCSurpriseSeconds 2.167), his own close disarming the valve. The harness
+got `click <Item>` — one click, where `use` clicks on until the item is
+tricked, twice on the open valve. 13 of 13 within -0.73 s and 26 of 26
+within -1.28 s (-11.12 before).
+107. (i) The broken statue: case 10's GOTO to lir/statue, case 11 finds
+lir/statue_broken, plays its `sigh` through the wrapper (0x458326, 20
+ticks at 710 / 420) and yields to 14 — no GOTO to the footstool, no sculpt,
+where the port walked on to the stool and cried the sculpt's 5.5 s
+(pc_durations BROKEN -> PCUseSecondsBroken, the walk ending on the last
+PCWalkVia). (ii) The painting's counter is zeroed where case 18 switches
+the empty easel to a picture (0x458cd2), so the visit after the smear's
+clean is the first lap's again — paint1 235.83, paint2 289.92, paint3
+343.92, the clean with paint1 397.92 (PCVisitResetOnFire). (iii) The freed
+dove is no trigger (level_art's trigger.xml has none on `aux`): the port
+ran to look on every entry of the balcony, 1.4 s a lap in the standard run
+too, and showed the dove's bubble through the first notice — a trick that
+has fired is passed now, the station's bubble stays. 47 of 47 within
+-1.55 s (+13.55 before); the standard run 34 of 34 within -1.04 (+1.89).
+105. A station he occupies puts him back on its hotspot with its LEAVE:
+after the piano's repair at the keys (710 / 410) and the play again he is
+at 670 / 410 as the leave ends (ms2 at 710 at tick 860, ms0 at 670 at 861),
+the walk to the kitchen five ticks longer than the port's from 710
+(Routine._pc1_stay_pose). The standard run's last step, -0.52 at the
+microwave, went with it: 25 of 25 within -1.79 s. Its armm1 run is void:
+the runner sent the bowling ball's combination between two laps, when the
+football is not in the kitchen — the game took the message, and the next
+fly-in brought a football — an input the GUI cannot make.
+109. The sleep's bubble stays through the bed's LEAVE (the wake's and the
+sleep's end alike) until the next case's ICON (129.17 -> the teeth 130.67).
+112's armm1 skate had been declined by the original (the runner sent it as
+a plain combination of the room, no click point); the replay now drops an
+input the original declined (oracle2plan) and the run pairs 46 of 46 within
+-1.80 s; the runner lays the skates and the marbles as floor drops from
+here on (s1_oracle.PlanRunner.is_floor) — they had never fired there.
+102 ran eleven legs of twenty-two (a leg's timeout), 19 of 19; 104, 108,
+111 and 114 pair as before. All thirty runs: 803 bubbles, no step of half
+a second.
+Left, with their numbers: the port's lap is a tick short of the original's
+(101: 440 ticks for 441, in the walk from the window to the sofa); the
+redo of 101's sofa opens three ticks early (ICON to enter: 4 ticks on the
+original); 110's plain-extinguisher flow is five ticks short over 19 s
+(the message steps between its parts); a nearobj trigger behind a door is
+delivered as the door step ends and his mover makes its first move (105's
+microwave: he appears at 295 at tick 897, stands three ticks, is stopped at
+298 on tick 900), the port's on the tick he appears; 105's first shout
+comes 0.31 s early. And Season 2's classes have had no such pass.
+
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is
 the water turned back on after the neighbour has closed it: his lap-1
 chain closes `bas/valve_on` (61.3, case 1), vents the heater (77.3), and at

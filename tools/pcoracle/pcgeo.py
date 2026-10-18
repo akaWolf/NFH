@@ -71,6 +71,15 @@ class Geo:
         while r != src: path.append(r); r = prev[r]
         return path[::-1]
 
+    def item_zone(self, name):
+        """the zone's name of the port item of that name (a floor item named without its zone: 112's
+        GroundSkates)"""
+        for it in self.level.items.values():
+            z = self.level.zone_by_pid(it.zone) if it.name == name and it.zone is not None else None
+            if z is not None:
+                return z.name
+        return None
+
     def floor_item_x(self, name, zone_name):
         """the mobile x of a zone's floor item (`Ground@Zone`): the item's spot, tests/run_tricks.py _floor_x"""
         for it in self.level.items.values():
@@ -88,13 +97,13 @@ class MapOps:
         if z is None: return None, None
         return self.geo.pc_x(z, x)
 
-    def floor_target(self, zone, mx, it_type):
+    def floor_target(self, zone, mx, it_type, name='Ground'):
         """a floor trick (`usewith Ground@Zone IT_X [x=]`): the zone's PC room, the drop's x on its floor line
         (the leg's x=, else the zone's Ground item's spot) and the item's PC name — the combination of the
         room object with the item (level_mail's toi/groundsoap <- toi + soap); the result object last"""
         z = self.geo.zone(zone)
         if z is None: return None, None, None, None
-        if mx is None: mx = self.geo.floor_item_x('Ground', zone)
+        if mx is None: mx = self.geo.floor_item_x(name, zone)
         if mx is None: return None, None, None, None
         room, px = self.geo.pc_x(z, mx)
         if room is None: return None, None, None, None

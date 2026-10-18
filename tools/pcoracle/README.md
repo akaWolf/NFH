@@ -382,6 +382,26 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   runs a level's plan with NFH1's Trick Camera off and on (tags tcoff,
   tcon), `s1tcprobe2.sh <n> <folder> <secs> <tag>` with it on under
   WDBG_PROBE; both set `ingame.autoscroll` back to false.
+- The arms no plan reaches: a variant of a level's plan — a trick left out,
+  `~/nfh-bench/plans/arms/LevelNNN_<what>.txt` — run uncatchable to the
+  level's time limit, replayed and paired: `~/nfh-bench/wine/s1armq.sh
+  "<level> <folder> <plan> <tag> <secs>" ...` (secs is wall time: 600 covers
+  a level at the ~7.5 ticks a second of a loaded box). `replays.sh
+  <level>:<tag> ...` replays finished runs on the current tree, four at a
+  time, and prints each run's unpaired bubbles and its steps over half a
+  second between consecutive pairs; `repair.sh <tag> <level>...` re-pairs
+  without a rerun. Read a finding in `runs/replay<N>_<tag>/pairs.txt`: the
+  `== bubble` section, then both sides' animations below it; an `icon`
+  event's `ret` 0x47964d is a queued icon job, any other the case's own.
+- What the replay takes from a trace (oracle2plan.py): the runner's injected
+  legs at their ticks — but not one the original answered with Woody's
+  `decline` (its `leg` event's verdict), and a bare `use` of the valve that
+  ships open (113's ValveMain) as `click!`, the harness's one click.
+- NFH1's runner lays the port's floor tricks by name — Ground@Zone,
+  GroundMarbles@Zone, GroundSkates (the item's own zone) — as the room
+  object's combination at the click's point (PlanRunner.is_floor); before
+  2026-10-18 only Ground@Zone went that way and the marbles and the skates
+  were never laid there. A plan's `click` is its `use`.
 - `replay.sh` runs the port through `$NFH_RUN_TRICKS` where the bench sets
   one (`python3 tests/run_tricks.py` else) — the bench's wrapper keeps the
   replays off the GPU, which the box shares.

@@ -256,3 +256,22 @@ and the lotion, 113's main valve, 114's gun). The profile carries an arm as
 a key of its own, so a case whose answers last differently beside an item
 with one value is a place to read; a `?` marks a step whose object is a
 slot the extraction did not resolve.
+
+2026-10-18, the arms the variant runs found (docs/PC_FIDELITY.md "The laps
+after the tricks"). pc_durations.py: `RUSH_STAYS` — a station the class
+visits only on a trick's way (103's first aid, 106's toilet: PCUseSeconds,
+PCNextAnim, PCCaseGoto; such a patch is the writer's own, by its source
+text); `FIRED` — a visit's stay once the item's trick has fired (101's
+binoculars: peep_no_binoculars); `LAP_ARMS` — a later visit of the lap
+after the station's own fire and with another item's trick fired, per
+visit (110's barbecue: PCUseSecondsAfterFire, PCWhenFired); `FOUND` — the
+station found in the state the visit would make (113's main valve:
+PCSurpriseSeconds); `BROKEN` — the station its trick left broken (107's
+statue: PCUseSecondsBroken); `VISIT_RESET` — the per-visit list starts
+again after the item's fire (107's painting); `WHEN_TRICKED` takes a
+sixth element, the arm's lead ticks (108's deck chair under the closed
+shade). pc_reactions.py: `NEXT_TRICKED` 101's sofa onto itself;
+`RUSH_NEXT` — the case after a station visited as a rush (108's
+toothbrush -> the coffee); `REDO_ICON` — the ICON a case queues behind its
+repair (104's microwave). Both writers are idempotent on the fourteen
+overlays (run twice, no difference).

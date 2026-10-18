@@ -797,6 +797,15 @@
    "set": {
     "PCThenLook": "Toilet"
    }
+  },
+  {
+   "object": "FirstAid",
+   "component": "SearchItem",
+   "set": {
+    "PCUseSeconds": 2.5,
+    "PCNextAnim": "ms0"
+   },
+   "source": "the PC case the trick's way runs (level_mail's objects.xml and anims.xml through tools/pcref/lap_model.py, tools/pcref/pc_durations.py RUSH_STAYS): the list's first update and toi/firstaid's take3 (4 ticks) and toi/firstaid's put_plaster (25 ticks)"
   }
  ]
 }

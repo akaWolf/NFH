@@ -113,7 +113,8 @@
     "PCPoseAfter": {
      "PCUseSecondsTricked": "ms3",
      "PCGrabSeconds": "ms0"
-    }
+    },
+    "PCSurpriseSeconds": 2.167
    },
    "source": "the PC station's DoActions at 12 ticks a second (level_DIY's objects.xml and anims.xml through tools/pcref/lap_model.py, paired in tools/pcref/pc_durations.py): ValveMain <- valve#0 0.6 s; ValveMain <- valve#1 0.6 s"
   },
