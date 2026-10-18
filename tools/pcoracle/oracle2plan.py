@@ -187,6 +187,15 @@ if logp.endswith('.jsonl'):
         chosen = max((r['tick'] for r in ins if r['tick'] <= tk), default=None)
         if chosen is None:
             continue
+        # (... unless that one came while he was still on his way from the one before — the runner's
+        # window retry into a walk under way: the walk and the take are the earlier input's. 210's bra:
+        # sent in 581, the walk from 582, sent again in 598 with him 17 px short of the hotspot, the
+        # container's `open` in 602 — replayed from 598 the walk set off 17 ticks late)
+        order = sorted(r['tick'] for r in ins if r['tick'] <= tk)
+        i = order.index(chosen)
+        while i > 0 and not (wa.get(order[i]) or '').startswith('ms'):
+            i -= 1
+        chosen = order[i]
         marks = {}
         walked1 = False
         for r in ins:
@@ -260,9 +269,31 @@ if logp.endswith('.jsonl'):
         for e in ov['patches']:
             ap = ((e.get('set') or {}).get('PCApproach') or {}).get('Woody')
             if ap and ap.get('obj') == obj and isinstance(ap.get('x'), (int, float)):
-                x0, x1 = wx.get(tick), wx.get(end + 12)
-                if x0 is not None and x1 is not None and abs(x1 - ap['x']) <= 2 and abs(x0 - ap['x']) > 2:
+                # (at the hotspot by the verdict, or within a second of it: 202's weed on the laid rake —
+                # declined in 5182 with him at the sea's 1150, off again on the next leg from 5190)
+                x0 = wx.get(tick)
+                x1s = [wx.get(t) for t in range(end, end + 13)]
+                if x0 is not None and abs(x0 - ap['x']) > 2 \
+                        and any(x1 is not None and abs(x1 - ap['x']) <= 2 for x1 in x1s):
                     return gopc(patch_room(e, st['to']), ap['x'], tick)
+        # (... to the hotspot of a variant the overlay has no approach of — the laid rake's, pond/
+        # rake_ground: where the verdict finds him standing, off where the input found him. The room is
+        # the one his place there lies in, by the overlay's rooms' spans)
+        x0, x1, a1 = wx.get(tick), wx.get(end), wa.get(end)
+        if x0 is not None and x1 is not None and abs(x1 - x0) > 2 and str(a1 or '').startswith('ms'):
+            room = None
+            for e in ov['patches']:
+                pr = (e.get('set') or {}).get('PCRoom')
+                if pr and pr.get('room') == st['to']:
+                    room = pr['room']
+            cand = [(e.get('set') or {}).get('PCRoom') for e in ov['patches'] if (e.get('set') or {}).get('PCRoom')]
+            y1 = wy.get(end)
+            near = [pr for pr in cand if pr['x1'] - 60 <= x1 <= pr['x2'] + 60
+                    and y1 is not None and abs(y1 - pr['floor']) <= 120]
+            if near:
+                room = min(near, key=lambda pr: abs(y1 - pr['floor']))['room']
+            if room is not None:
+                return gopc(room, x1, tick)
         return None
     evs = []; flag = None
     for r in recs:
@@ -285,12 +316,18 @@ if logp.endswith('.jsonl'):
                     ap = ((e.get('set') or {}).get('PCApproach') or {}).get('Woody')
                     if ap and ap.get('obj') == obj and isinstance(ap.get('x'), (int, float)):
                         x0, x1 = wx.get(r['tick']), wx.get(end)
-                        if x0 is not None and x1 is not None and abs(x1 - ap['x']) <= 2 and abs(x0 - ap['x']) > 2:
+                        y0, y1 = wy.get(r['tick']), wy.get(end)
+                        # (... along the floor, or straight up or down to an object over the one he stood
+                        # at: 210's octopus from the pool valve, 299 / 564 to 299 / 534)
+                        if x0 is not None and x1 is not None and abs(x1 - ap['x']) <= 2 \
+                                and (abs(x0 - ap['x']) > 2 or (y0 is not None and y1 is not None and abs(y1 - y0) > 2)):
                             if sn != flag: evs.append((r['tick'], 'sneak on' if sn else 'sneak off')); flag = sn
                             # (the port's own walk to the item, no use: `visit` — he stands at the
                             # item's height and his next walk leaves from there, 214's cloth)
+                            # (... the place of the leg's end: his height at the input is the object's
+                            # he left where the two share an x)
                             evs.append((r['tick'], 'visit %s %s' % (st['leg'].split()[1], gopc(
-                                patch_room(e, st['to']), ap['x'], r['tick']).split(' ', 1)[1])))
+                                patch_room(e, st['to']), ap['x'], end).split(' ', 1)[1])))
                         break
                 continue
             if r['tick'] in resent:

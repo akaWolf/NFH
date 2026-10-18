@@ -492,6 +492,22 @@ from another room the step runs again in his room (run moves + 2);
 move; `hit_mad` — her own action before the run, with the two ticks to
 her first move.
 
+2026-12-26, Woody's walks (runtime/README.md "Woody's walks").
+`pc_walks_s2.py`'s `WOODY` pairs a search item the mini-game opens with
+the game's object — the one with Woody's `failed` beside the action that
+starts the game, whose job hands on to the container's `open` and `take`
+where he stands (205's shop/duckcage, 206's topleft/kukidentomat, 208's
+altar/rat: the containers before, their own hotspots 86 to 172 px off
+and never walked to) —, 204's rice bowl's priming item with Elvis (his
+`rice_empty`; the gong before), 208's magician with amusement/fakir and
+209's cow with holy_cow/cow (none before); `WOODY_FIRST` gives the object
+in a station's place before its dexterity round (-> PCApproach Woody
+`first`: 214's hatch_open, the carpet's); and each of his records gets
+the stand his own actions on the object's family leave him in (`ms`
+{action: 1 right | 3 left}, objects.xml `actornextanim`). Every input of a
+run against these records: the bench's `legobj.py` (the injected message's
+object, its `woody` hotspot, the overlay's x and px).
+
 `python3 tools/pcref/pc_arms.py [levels] [--all] [--summary]` is the arm
 audit of those scripts: per case, every path through its tests (IsVariant /
 IsTricked / isPresent / LOOKUP / INV / a class byte) with the steps' ticks

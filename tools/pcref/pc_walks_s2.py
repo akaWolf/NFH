@@ -218,13 +218,30 @@ STATIONS = {
 # By hand: 212's parrot nest (its ruby is `ruby_2`), 202's and 207's crayfish (the
 # game object and the container share the hotspot), 208's rake and Fifi (the
 # primary objects' `use`), 210's octopus (spelled `octopus`), 204's gong grease (the
-# gong: the PC takes no rice there). No PC object: 208's Indian magician, 209's cow.
+# rice bowl's priming item is Elvis on the PC: his `rice_empty` fills the bowl — the
+# original's run walks to wallleft/elvis' 180 / 440 for it; the gong until 2026-12-26).
+# A search item the mini-game opens is the game's object — the one with Woody's
+# `failed` beside the action that starts the game: its job hands on to the
+# container's `open` and `take` where he stands (205's duck cage on the original:
+# `use` at 556 / 277, the container's open and take there in 100 and 103, its own
+# hotspot at 470 / 430 never walked to; 206's denture machine, 208's rat — the
+# containers until 2026-12-26; 202's, 203's, 204's and 207's share the hotspot).
+# 208's Indian magician is amusement/fakir (the balloon's combination) and 209's cow
+# holy_cow/cow (the flowers') — no object until 2026-12-26.
 # ... and the object his own trick puts in its place, where the item's next
 # action takes him: 202's rake — `use` on pond/rake (505/450 in the room) lays
 # it on the ground, the weed goes on pond/rake_ground (450/420); the original's
 # run: his `use` walks to 1315/617
 WOODY_TRICKED = {
     202: {'Rake': 'pond/rake_ground'},
+}
+# ... and the object that stands in the item's place until the neighbour's first
+# fix turns it into its dexterity round (Item.HatchFixBehavior, Item.cs:2550-2579):
+# 214's hatch — bottomright/hatch_open carries Woody's `carpet`, the hatch_closed he
+# shuts it into the `shards` and the mini-game; the original's run lays the carpet
+# from 880 / 776 (`first`, world.pc_ap_of)
+WOODY_FIRST = {
+    214: {'Hatch': 'bottomright/hatch_open'},
 }
 WOODY = {
     201: {
@@ -270,7 +287,7 @@ WOODY = {
         'PullKart': 'groundleft/rickshaw',
         'UmbrellaStand': 'groundleft/shadesocket',
         'Karate': 'groundleft/headbanging',
-        'GongGrease': 'wallleft/gong',
+        'GongGrease': 'wallleft/elvis',
         'GongDrumstick': 'wallleft/gong',
         'ToyDispenser': 'wallleft/toy_o_mat_container',
         'Bricks': 'wallright/bricks',
@@ -287,7 +304,7 @@ WOODY = {
         'SandSculpture': 'beachleft/sandlion',
         'Eals': 'shop/eelbasket',
         'Glasses': 'shop/glasses',
-        'DuckCage': 'shop/duckcage_container',
+        'DuckCage': 'shop/duckcage',
         'BicycleTubeBox': 'pond/box_open',
         'HammerNails': 'pond/hammer',
         'LionStatue': 'pond/statue',
@@ -298,7 +315,7 @@ WOODY = {
         'Weights': 'bottomright/dumbbell',
         'LaunchPad': 'bottomleft/ramp',
         'Harpoon': 'bottomleft/harpoon',
-        'DentureAdhesive': 'topleft/kukidentomat_open',
+        'DentureAdhesive': 'topleft/kukidentomat',
         'FleaBlanket': 'topleft/fleablanket',
         'Pipe': 'topright/ventpipe',
         'Pillows': 'topright/pillows',
@@ -338,10 +355,12 @@ WOODY = {
         'ShoeMachine': 'tadj_mahal/shoe_cleaner',
         'ArmsBowl': 'altar/statue',
         'ElectricTap': 'elephant/tap',
-        'Mouse': 'altar/rat_container',
+        'Mouse': 'altar/rat',
+        'IndianMagician': 'amusement/fakir',
         'SeeSaw': 'amusement/seesaw',
     },
     209: {
+        'Cow': 'holy_cow/cow',
         'Basket': 'tadj_mahal/basket',
         'HotShoe': 'tadj_mahal/shoe_mat',
         'Drain': 'tadj_mahal/gully',
@@ -657,11 +676,31 @@ def approaches(n):
                 # action on the item goes (`xt` / `pxt`, world.pc_ap_tricked)
                 q = g.point(ot, 'woody', exact=True)
                 per['Woody']['xt'], per['Woody']['pxt'] = q[0], q[1] - g.floor(r)
+            of = WOODY_FIRST.get(n, {}).get(name)
+            if of is not None:
+                # the object in its place before its dexterity round (`first`)
+                q = g.point(of, 'woody', exact=True)
+                per['Woody']['first'] = {'obj': of, 'x': q[0], 'px': q[1] - g.floor(g.room_of(of))}
             # his own action's <translation object="false"> on the object (the
             # action is the inventory the mobile item takes: 208's
             # chalk_sponge on the elephant's line, -45): his next walk leaves
             # from x + tx
             dm = S.Data(n)
+            # the stand his own actions on the object's family leave him in,
+            # by the action's name (`actornextanim` ms1 right / ms3 left): a
+            # walk that way along the floor line from there takes the gait's
+            # `start` px with its first step (`ms`, Pawn._pc_arrived)
+            fam = (obj.rpartition('/')[0], obj.rpartition('/')[2].split('_')[0])
+            msd = {}
+            for k2 in sorted(dm.objects):
+                r2, _, b2 = k2.rpartition('/')
+                if (r2, b2.split('_')[0]) != fam:
+                    continue
+                for (actor, nm), at in sorted(dm.objects[k2]['act'].items(), key=lambda kv: str(kv[0])):
+                    if actor == 'woody' and at.get('actornextanim') in ('ms1', 'ms3'):
+                        msd[nm] = 1 if at['actornextanim'] == 'ms1' else 3
+            if msd:
+                per['Woody']['ms'] = msd
             for inv in (d.get('RequiredInventory'), d.get('SecondRequiredInventory')):
                 if not inv or inv == 'IT_NONE':
                     continue

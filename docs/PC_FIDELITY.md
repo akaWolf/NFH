@@ -5252,9 +5252,21 @@ hideout's leave by their steps, her next icon in the stay's last tick, a
 wait's release by the behaviour that ends it, a fight's run split by the
 room its GoTo starts in, the walk back from the fight's place, a paused
 door pass, the walk check on a pass's run and on the neighbour in his
-reaction) — but 208's Mother from the tick a walking Woody stands her.
-Woody's own walks past 201, and the actors meeting a walking Woody, are
-the open part (runtime/README.md, the same section).
+reaction).
+Then Woody's own walks, 240 of them on the fourteen runs, each start and
+end on the original's tick, and 208's Mother with them (runtime/README.md
+"Woody's walks": his tick against the others' — the door poll and the
+walk check read an earlier actor a frame and a move ahead —, the mover's
+flag down until a first step and through a stopped one, an actor placed
+on its run up to a station and down from a back door, the clicks that
+walk nowhere, the straight run on the target's x, a back door's walk up
+to his own use window and its wait with the far strip, a click on a
+pass's run down; his place the object his input went to — the mini-game's
+object, the open hatch, Elvis — and his stand after an action its
+`actornextanim`). 212's two plans wait for the Mother's step off the
+floor since. Open there: the run up to a station where the scene has a
+climb is not checked (205 `armnoglass`, -11 at the chef's), 209's crap
+shows 11.6 ticks before the cow's action ends.
 
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is
 the water turned back on after the neighbour has closed it: his lap-1

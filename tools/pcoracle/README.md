@@ -423,7 +423,19 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   (`park Zone02`) left the point to the port's harness, 29 px off on 104;
   and under `NFH_NO_DODGE` a `take` of something already held is clicked
   all the same (the original's Woody walked to the emptied container:
-  106's drawer, three times).
+  106's drawer, three times). Since 2026-12-26: a pick-up the runner sent
+  again into the walk the first input had set off keeps that first input
+  (210's bra: 581 and, 17 px short of the hotspot, 598 — the walk is 582's);
+  a pick-up the original walked him to and never made is a `visit` where
+  only his height changed too (210's octopus straight over the pool valve,
+  299 / 564 to 299 / 534), its place the leg's end; a declined leg's walk
+  is looked for through the twelve ticks after its verdict, and one with
+  no approach of the overlay's is the place he stands at then (`gopc`
+  with its height: 202's rake); and a replayed `take` of an item whose
+  collider is still off walks him there at once and takes at his arrival,
+  as the original's message did with the object out of sight (209's cow
+  crap, `leg_take`). `pcmap.use_target` sends a search item's take to the
+  family's container where the overlay names the mini-game's object.
 - A leg the original declined after Woody had walked to its object replays
   as that walk (`gopc <room> <x>`, his x at the decline: 214's bridge 1065,
   212's throne room 1180, 205's pond 968), and so does a plain `use` the
@@ -512,7 +524,11 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   the trace's or the replay's end cuts pairs by its start, one over before
   the actor's first record with nothing (Olga has no
   bubble to pair; `Woody` his own — a scene's pause cuts a walk on both
-  sides, his arrival is the last frame of his last move's tick, and an
+  sides, and so do a back door's clips (the walk up to it and the run down
+  behind it are walking: the pawn's `door_climb` and `descend`) and a tick
+  the walk step's check stops (the row's `pc_stop`); his arrival is the
+  last frame of his last move's tick, a state his own frame sets there
+  moves from the next tick, and an
   actor the records first show under way, the moving flag 0x80000 up, made
   its first move the tick before: 201's neighbour from the bridge, its
   Woody after the welcome box); `places.py <n> <tag> <t0> <t1> [role] [--all]` the

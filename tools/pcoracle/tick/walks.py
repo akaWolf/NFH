@@ -45,11 +45,15 @@ po = []; prev = None; start = None; item = None
 for l in open(os.path.join(pod, 'state.jsonl')):
     r = json.loads(l)
     if ROLE == 'Woody':
-        # (Woody: his pawn's own state — a walk from `idle` to `idle`, the climb to an item with it; a
-        # scene's pause cuts it as it cuts the original's moves)
+        # (Woody: his pawn's own state — a walk from `idle` to `idle`, the climb to an item with it, and a
+        # back door's: the walk up to its hotspot before the door's clips and the run down to the far floor
+        # after them are the movement's own steps on the original; a scene's pause cuts it as it cuts the
+        # original's moves, and so does a tick the walk step's check stops — the recorder's `pc_stop`)
         w = r['woody']
         held = 'Woody' in ((r.get('hud') or {}).get('frozen') or ())
-        rt = {'state': 'paused' if held else ('moving' if w['state'] in ('walk', 'item_climb') else w['state']),
+        rt = {'state': 'paused' if held else ('stood' if w.get('pc_stop') else
+                                             'moving' if w['state'] in ('walk', 'item_climb', 'door_climb', 'descend')
+                                             else w['state']),
               'item': w.get('anim')}
     else:
         rt = next((x for x in r['routines'] if x['role'] == ROLE), None)
@@ -65,7 +69,10 @@ for l in open(os.path.join(pod, 'state.jsonl')):
     f = int(round(r['t'] / 0.0166)); t = f / 5.0 + 1
     st = rt['state']
     if st != prev:
-        if st == 'moving': start = t
+        if st == 'moving':
+            # (a state Woody's own frame sets in the last frame of a tick — the run down from a back door
+            # as its strip ends — moves from the next tick's first)
+            start = float(int(t) + 1) if (ROLE == 'Woody' and abs(t - int(t) - 0.8) < 0.01) else t
         elif prev == 'moving' and start is not None:
             # (Woody arrives in the last frame of his last move's tick: the original's arrival tick is the next)
             te = float(int(t) + 1) if (ROLE == 'Woody' and abs(t - int(t) - 0.8) < 0.01) else t

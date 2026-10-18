@@ -204,6 +204,12 @@ class PCMap(pcgeo.MapOps):
         """a bare-hand click: a SearchItem's take on the overlay's object, a trick item's own `use`"""
         obj = self.objs.get(mobile_item) or self.stations.get(mobile_item)
         if obj is None: return None
+        if self.kinds.get(mobile_item) == 'SearchItem' and not self.contents.get(obj):
+            # (the overlay names the mini-game's object of a search item the game opens — where he walks
+            # to; the take's message goes to the family's container: 205's shop/duckcage_container)
+            fam = self.family(obj)
+            cont = sorted(o for o, c in self.contents.items() if c and self.family(o) == fam)
+            if len(cont) == 1: return cont[0]
         if self.kinds.get(mobile_item) != 'SearchItem':
             base = obj.split('/')[-1].split('_')[0]
             cands = sorted(u for u in self.uses if u.split('/')[-1].split('_')[0] == base and u.split('/')[0] == obj.split('/')[0])
