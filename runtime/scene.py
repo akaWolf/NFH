@@ -245,7 +245,7 @@ class Item:
                  'collider',
                  'use_anim', 'use_tricked_anim', 'idle', 'idle_tricked', 'animating',
                  'required_inventory', 'trick_score', 'pc_angry_time', 'pc_use_secs', 'pc_use_visit', 'pc_visit_from', 'pc_visit_reset_on_fire', 'pc_use_secs_role', 'pc_use_visit_role',
-                 'pc_shout_index', 'pc_shout_skip', 'pc_stop_skip', 'pc_end_after', 'pc_fire_lead', 'pc_lead_stood', 'pc_visit_needs_held', 'pc_use_secs_fired', 'pc_pass_after', 'pc_use_secs_after_fire', 'pc_use_secs_broken', 'pc_after_fire', 'pc_lap_arm', 'pc_fire_points', 'pc_react_lead', 'pc_notice_lead', 'pc_react_tail', 'pc_case_tail', 'pc_case_handler', 'pc_fix_secs', 'pc_when_tricked', 'pc_when_primed', 'pc_when_fired', 'pc_second_tricked', 'pc_redo_after_urgent', 'pc_use_secs_tricked', 'pc_redo_secs', 'pc_redo_cut', 'pc_fall_secs', 'pc_slide_to', 'pc_come_back_point', 'pc_breath_point', 'pc_alarm_shout_secs', 'pc_drop_x', 'pc_drop_dx', 'pc_leave_secs', 'pc_woody_secs', 'pc_woody_next', 'pc_whistle_pet', 'pc_near_dx', 'pc_redo_goto', 'pc_leave_tricked', 'pc_leave_point', 'pc_next_case_secs', 'pc_branch_done', 'pc_then_look', 'pc_next_tricked', 'pc_rush_next', 'pc_redo_shout', 'pc_redo_icon', 'pc_no_icon', 'pc_wake_pet', 'pc_visit_posts', 'pc_after_shout', 'pc_after_shout_first', 'pc_after_shout_compound', 'pc_own_before_shout', 'pc_fix_icon', 'pc_fix_icon_at', 'pc_use_secs_linked', 'pc_fire_at', 'pc_fire_at_compound', 'pc_fire_before',
+                 'pc_shout_index', 'pc_shout_skip', 'pc_stop_skip', 'pc_end_after', 'pc_fire_lead', 'pc_lead_stood', 'pc_visit_needs_held', 'pc_use_secs_fired', 'pc_pass_after', 'pc_use_secs_after_fire', 'pc_use_secs_broken', 'pc_after_fire', 'pc_lap_arm', 'pc_fire_points', 'pc_react_lead', 'pc_notice_lead', 'pc_react_tail', 'pc_case_tail', 'pc_case_handler', 'pc_fix_secs', 'pc_when_tricked', 'pc_when_primed', 'pc_when_fired', 'pc_second_tricked', 'pc_linked_alone', 'pc_alone_on', 'pc_redo_after_urgent', 'pc_use_secs_tricked', 'pc_redo_secs', 'pc_redo_cut', 'pc_fall_secs', 'pc_slide_to', 'pc_come_back_point', 'pc_breath_point', 'pc_alarm_shout_secs', 'pc_drop_x', 'pc_drop_dx', 'pc_leave_secs', 'pc_woody_secs', 'pc_woody_next', 'pc_whistle_pet', 'pc_near_dx', 'pc_redo_goto', 'pc_leave_tricked', 'pc_leave_point', 'pc_next_case_secs', 'pc_branch_done', 'pc_then_look', 'pc_next_tricked', 'pc_rush_next', 'pc_redo_shout', 'pc_redo_icon', 'pc_no_icon', 'pc_wake_pet', 'pc_visit_posts', 'pc_after_shout', 'pc_after_shout_first', 'pc_after_shout_compound', 'pc_own_before_shout', 'pc_fix_icon', 'pc_fix_icon_at', 'pc_use_secs_linked', 'pc_fire_at', 'pc_fire_at_compound', 'pc_fire_before',
                  'pc_slip_secs', 'pc_surprise_secs', 'pc_fire_wait', 'pc_grab_secs', 'pc_grab_secs_tricked', 'pc_fix_use_secs', 'pc_tool_use_secs', 'pc_tool_shout', 'pc_tool_repair',
                  'pc_return_secs', 'pc_icon_lead', 'pc_icon_clip', 'pc_icon', 'pc_icon_sched', 'pc_icon_clips', 'pc_icon_arrive', 'pc_icon_role', 'pc_icon_clips_role', 'pc_hurt_icon',
                  'pc_station_ends_on_trick', 'pc_run_to', 'pc_minigame_ticks', 'pc_minigame_levels',
@@ -944,6 +944,16 @@ class Item:
         # scene: the stand 9.08 s, SHOUT 2, the credit 1.5 s in), swapped in
         # with the tricked set by DoubleRequiredItemsBehavior (world.py)
         self.pc_second_tricked = dict(d.get('PCSecondTricked') or {}) or None
+        # PCLinkedAlone {the linked flow's keys}: the PC's step plays the
+        # LINKED item's trick at this station with the station's own not
+        # laid — the mobile plays a linked flow only with both
+        # (TrickItem.cs:804-817). 212's cliff with the boat under it and no
+        # shit on the ledge: the jump, the boat's `crash` and its record,
+        # SHOUT 0 (GameLogic.dll 0x10035388; tools/pcref/lap_model_s2.py
+        # LINKED_ALONE). pc_alone_on: such a visit is playing
+        # (Routine._pc_alone_start)
+        self.pc_linked_alone = dict(d.get('PCLinkedAlone') or {}) or None
+        self.pc_alone_on = False
         # the PC's part of a ReuseAfterFix station after the fire (PCRedoSeconds:
         # the case's actions after the repair and the station's tail — 110's
         # table redoes no `give`, 108's brush no first `take3`), which the

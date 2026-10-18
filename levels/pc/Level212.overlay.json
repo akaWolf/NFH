@@ -132,24 +132,39 @@
      "shout",
      2
     ],
-    "PCUseSecondsTricked": 8.916667,
-    "PCUseSecondsLinked": 10.916667,
+    "PCUseSecondsTricked": 8.25,
+    "PCUseSecondsLinked": 10.25,
     "PCShout": 0,
     "PCFixSeconds": 0,
     "PCShoutTail": 0.25,
-    "PCCreditAt": 0.916667,
+    "PCCreditAt": 0.25,
     "PCJingleAt": [
-     0.916667
+     0.25
     ],
+    "PCLinkedAlone": {
+     "PCUseSecondsLinked": 11.166667,
+     "PCShoutLinked": 0,
+     "PCFixSecondsLinked": 0,
+     "PCShoutTailLinked": 0.25,
+     "PCLinkedPaysAt": 4.25,
+     "PCJingleAtLinked": [
+      4.25
+     ],
+     "PCSceneLinked": [
+      0.166667,
+      "shout",
+      2
+     ]
+    },
     "PCJingleAtLinked": [
-     0.916667,
-     4.0
+     0.25,
+     3.333333
     ],
-    "PCCreditAtLinked": 0.916667,
+    "PCCreditAtLinked": 0.25,
     "PCShoutLinked": 2,
     "PCFixSecondsLinked": 0,
     "PCShoutTailLinked": 0.333333,
-    "PCLinkedPaysAt": 4.0,
+    "PCLinkedPaysAt": 3.333333,
     "PCUseSeconds": 9.25
    }
   },

@@ -177,6 +177,10 @@ def pc_branch_of(items, it):
     # +0x18 in the kick's branch, 0x46e203, and the piano's case 4 reads it,
     # 0x46da58: play_piano_noangry from then on), ahead of the arm of a trick
     # merely laid (the ball in the football's place: no look, case 5's lookup)
+    if getattr(it, 'pc_alone_on', False) and getattr(it, 'pc_linked_alone', None):
+        # the visit plays the linked item's trick alone (PCLinkedAlone: the
+        # linked flow's keys for it — Routine._pc_alone_start)
+        return '', it.pc_linked_alone
     for name, keys in (getattr(it, 'pc_when_fired', None) or {}).items():
         o = next((x for x in items.values() if x.name == name), None) \
             if items is not None else None
@@ -6224,6 +6228,7 @@ class Routine:
                 self.pawn.anim.anim.name), file=sys.stderr)
         if it is None:
             self._pending = 'advance'; self.state = self.IDLE; return
+        self._pc_alone_start(it)
         if self.routine_behavior is not None:
             # ActionManager.StartAction fires the hook right before the
             # action itself starts (ActionManager.cs:165-168)
@@ -6935,6 +6940,20 @@ class Routine:
             return list(it.use_anim.get('Rottweiler') or []), \
                 (lambda: w.play_use_item_anim(it))
         if linked is not None and linked.tricked and it.tricked \
+                and it.use_tricked_linked and it.pc_alone_on:
+            # the linked trick alone (PCLinkedAlone): the plain visit's
+            # clips with the linked trick's own where the linked set
+            # differs from the tricked one — 212's CliffJump, CliffBoatCrash,
+            # CliffExitWater for the cliff's `use`, the boat's `crash` and
+            # the water's exit
+            it.current_sequence = 'RottweilerUseLinkedTricked'
+            plain = list(it.use_anim.get('Rottweiler') or [])
+            own = list(it.use_tricked_anim.get('Rottweiler') or [])
+            both = list(it.use_tricked_linked)
+            seq = [both[k] if (k >= len(own) or both[k] != own[k] or k >= len(plain)) else plain[k]
+                   for k in range(len(both))]
+            return seq, (lambda: w.play_use_item_anim(it))
+        if linked is not None and linked.tricked and it.tricked \
                 and it.use_tricked_linked:            # cs:804-817
             it.current_sequence = 'RottweilerUseLinkedTricked'
             if it.name == 'SandCastle':               # cs:806-811
@@ -7220,6 +7239,32 @@ class Routine:
             tgt.tricked = not tgt.tricked  # RoutineActionUse.cs:298-301
         if it.kind in TRICK_KINDS and it.is_bed:
             it.is_rottweiler_sleeping = True   # cs:302-306
+
+    def _pc_alone(self, it):
+        """the PC step of this station plays its linked item's trick with
+        the station's own not laid (Item.pc_linked_alone): the linked item
+        tricked and its record not paid yet, the station plain"""
+        if it is None or not it.pc_linked_alone or self.role != 'Rottweiler' \
+                or not (pcprofile.is_pc() and pcprofile.SEASON2):
+            return False
+        lk = self.level.items.get(it.linked_item_trick) if it.linked_item_trick else None
+        return lk is not None and lk.tricked and not lk.already_tricked and not it.tricked \
+            and not it.pc_masked and not it.fucked_up
+
+    def _pc_alone_start(self, it):
+        """the visit that plays the linked trick alone (_pc_alone): carried
+        by the mobile's linked flow — the station reads tricked for the
+        visit, the keys are the alone arm's (pc_branch_of), its clips the
+        plain visit's with the linked trick's own in their places
+        (_pick_use_sequence), and only the linked record pays
+        (_pc_s2_arm, World._on_trick_done); the reaction's end puts both
+        back (World.play_angry: the PC switches the linked object back, the
+        station was never tricked)"""
+        if not self._pc_alone(it):
+            return False
+        it.tricked = True
+        it.pc_alone_on = True
+        return True
 
     def _tricked_item(self, it):
         """RoutineActionUse.GetTrickedItem"""
@@ -7611,6 +7656,14 @@ class Routine:
         pair = self._pc_pair_played(it)
         if pair is not None and pair.get('credit') is not None:
             at = pair['credit']           # the shared step's rest (PCPair `credit`)
+        if it.pc_alone_on and target is not None:
+            # (the linked trick alone: no record of the station's own — the
+            # linked one's tick below pays and completes, the reaction pays
+            # nothing more)
+            at = None
+            target.pc_credited = True
+            target.pc_credit_overflow = False
+            target.pc_done_due = True
         if at is not None and target is not None and not target.pc_credited:
             self.pc_credit_timer = float(at)
             self.pc_credit_item = target
@@ -12026,7 +12079,7 @@ class World:
             # mat — is tricked for the visit to come, WasPriming or not)
             will = item.is_tricked(routine.level.items) or (
                 item.tricked and item.was_priming and not item.neutral and not item.use_at_other_place
-                and not item.fucked_up and not item.pc_masked)
+                and not item.fucked_up and not item.pc_masked) or routine._pc_alone(item)
             return tok == self._pc_scene_token and routine.state == routine.USING and routine.item is station \
                 and will
 
@@ -12735,6 +12788,17 @@ class World:
             self._pc_scene_shout_end(item)
             self.pc_end_after('reaction', item)
             fetch = self._try_fix(item, pawn)
+            if item.pc_alone_on:
+                # the linked trick alone is over: the PC's flow switches the
+                # linked object back (212: the boat to the rental,
+                # 0x10035388's last SWITCH) and the station was never
+                # tricked (Routine._pc_alone_start)
+                item.pc_alone_on = False
+                item.tricked = False
+                item.got_tricked = False
+                lk = items.get(item.linked_item_trick) if item.linked_item_trick else None
+                if lk is not None and lk.tricked:
+                    self._fix(lk)
             pawn.can_decrease_angry = True         # Rottweiler.OnUseEnded
             if pcprofile.is_pc() and item.pc_fix_depart and played_angry:
                 # the PC's repair walked him to the repaired object (211's
@@ -13556,6 +13620,18 @@ class World:
         score = self.trick_score(item)
         linked = self.level.items.get(item.linked_item_trick) \
             if item.linked_item_trick else None
+        if item.pc_alone_on:
+            # the linked trick alone (PCLinkedAlone): its record is the
+            # flow's only one — the station's own trick stays unspent
+            if linked is not None and not linked.already_tricked:
+                linked.already_tricked = True
+                self.game.linked_trick = False
+                self.game.trick_done(self.trick_score(linked))
+            if pcprofile.is_pc() and self.hud is not None \
+                    and self.game.total > 0 \
+                    and self.game.completed >= self.game.total:
+                self.hud.statue_anim.restart()
+            return
         # (a pair whose first record booked its coin on its tick under the
         # profile: pc_s2_credit, Game.pc_record_coin)
         booked, item.pc_coin_booked = item.pc_coin_booked, False

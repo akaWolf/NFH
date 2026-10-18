@@ -18,7 +18,7 @@
      0.166667,
      "shout"
     ],
-    "PCUseSecondsTricked": 15.083333,
+    "PCUseSecondsTricked": 15.0,
     "PCShout": 0,
     "PCFixSeconds": 1.833333,
     "PCCreditAt": 11.25,
@@ -67,22 +67,22 @@
      "ToiletPaper",
      0.166667
     ],
-    "PCUseSecondsTricked": 5.833333,
+    "PCUseSecondsTricked": 5.583333,
     "PCShout": 0,
     "PCFixSeconds": 1.833333,
-    "PCCreditAt": 2.0,
+    "PCCreditAt": 1.75,
     "PCJingleAt": [
-     2.0
+     1.75
     ],
     "PCPair": {
      "ToiletPaper": {
       "shout": 2,
       "repair": 1.916667,
       "tail": 0.0,
-      "tricked": 5.5,
-      "credit": 1.666667,
+      "tricked": 5.583333,
+      "credit": 1.75,
       "jingles": [
-       1.666667
+       1.75
       ]
      }
     },

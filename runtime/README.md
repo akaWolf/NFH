@@ -3356,6 +3356,24 @@ place); the linked flow's parked reaction resumes on its own record's tick
 (PCExtraPaysAfterHit) and a scene may drop some ticks after the SHOUT's
 end (PCScene `shout+N`).
 
+212's cliff plays the boat's trick with the ledge's own not laid: no
+shit on the ledge and the coin's boat under it, the step swaps the water's
+`use` for the boat's `crash` — the cliff's `enter` and `use`, the crash
+with its record `boat` on its first tick (84 ticks after the arrival),
+the water's exit, SHOUT 0 at 167 and the boat switched back to the rental
+(GameLogic.dll 0x10035388). The mobile plays a linked flow only with both
+tricks laid (TrickItem.cs:804-817) and the plain visit here, so under the
+profile such a visit is carried by the linked flow (PCLinkedAlone,
+`lap_model_s2.LINKED_ALONE`; `Routine._pc_alone_start`): the station reads
+tricked for the visit, the keys are the alone arm's, the clips the plain
+visit's with the linked trick's own in their places (CliffJump,
+CliffBoatCrash, CliffExitWater), only the linked record pays and completes
+(`World._on_trick_done`), and the reaction's end puts both back — the
+ledge was never tricked, its own trick stays to be played. A flow that
+another station's part opens after its first elements leaves that
+station's whole stay to it, the lap's share of the step's ticks included
+(the pre-ledge's 33 for the `enter`'s 25: `lap_model_s2` `own.over`).
+
 211's laxative chain is the sweets' flow to its last step. The mobile
 restarts the action the rush interrupted as the toilet ends
 (ActionManager.cs:647) and holds its walk through the WaitInFear; the PC's
@@ -3404,28 +3422,22 @@ scenes' pauses off their tick, of those paired — `visits.py <n> armm1
 | 209 | 34 | 0 | 0 | 0 / 0 | 6 | 0 | 8 | 0 |
 | 210 | 37 | 35 | 22 | 0 / 5 | 7 | 7 | 7 | 7 |
 | 211 | 28 | 0 | 0 | 0 / 0 | 6 | 0 | 10 | 0 |
-| 212 | 50 | 8 | 2 | 0 / 1 | 7 | 1 | 12 | 2 |
+| 212 | 50 | 0 | 0 | 0 / 0 | 7 | 0 | 12 | 0 |
 | 213 | 30 | 26 | 19 | 1 / 3 | 8 | 8 | 12 | 12 |
 | 214 | 45 | 0 | 0 | 0 / 0 | 4 | 0 | 8 | 0 |
 
 A span is an icon to the next; one span off shifts every icon after it, so
-"off their tick" counts the shifted ones too. 203, 204, 207, 208, 209, 211
-and 214 are on the original's ticks through the whole run — every icon,
-arrival, first move, credit and pause of the neighbour's, 207's and 214's
-Mother with him (her 50 and 28 icons: the chair, the pool, her check for
-him at the bar's end); 212 to tick 10811 of its 13080, 202 to 3694 of
-5880. 208's replay takes the two legs the original never played (a `use`
+"off their tick" counts the shifted ones too. 203, 204, 207, 208, 209, 211,
+212 and 214 are on the original's ticks through the whole run — every
+icon, arrival, first move, credit and pause of the neighbour's, 207's and
+214's Mother with him (her 50 and 28 icons: the chair, the pool, her check
+for him at the bar's end); 202 to 3694 of 5880. 208's replay takes the two legs the original never played (a `use`
 of the rake and of Fifi it timed out on, Woody standing at their hotspots)
 as walks there (`tools/pcoracle/oracle2plan.py`), as it does a declined
 leg he walked to (214's bridge, 212's throne room, 205's pond).
 
 Open, with numbers:
 
-- 212: the cliff tricked with the boat alone. The original's step swaps the
-  water's `use` for the boat's `crash` (enter, the cliff's `use` 52, the
-  crash 40 with the record `boat` at 0: the credit 84 ticks after the
-  arrival, the SHOUT at 167); the mobile plays a linked trick only with both
-  set, so the port's visit is the plain one there.
 - 202: the tricked mat sets no null and no `beer` icon (the clips' icons are
   the plain visit's), its credit 1.2 ticks early and no icon lead after the
   tricked stay; the shark's swim 45 ticks long.
