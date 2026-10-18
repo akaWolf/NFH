@@ -944,6 +944,9 @@ class Pawn:
         self.velocity = (0.0, 0.0)       # Pawn.Velocity — a field that
                                          # outlives the frame (cs:855-880)
         self._pc_point_x = None          # the PC x of the floor point the next walk ends at (_pc_floor_marks)
+        self._pc_fix_walk = None         # Season 2: in a tricked flow's own walk — 'lead' before it, 'walk' on it (World._pc_flow_walk)
+        self._pc_fix_away = False        # ... its repair walked him off the station, to the repaired object (World._pc_fix_walk_go)
+        self._pc_fix_went = False        # ... the repair's walk was built
         self._pc_path_secs = None        # the PC seconds of the next walk as a whole (pc_time_path), set by a level script
         self._item_snap = None           # MoveToItem's head, deferred one
                                          # frame past TryUseItem (cs:1735)
@@ -1586,6 +1589,8 @@ class Pawn:
         # a new path aborts the one walked: its door-pass step lets its pair
         # go (the step's cleanup, GameLogic 0x10004169 -> 0x100033d4)
         self._pc_release()
+        if self._pc_fix_walk == 'walk':
+            self._pc_fix_walk = None      # (another walk took a flow's own over: World._pc_flow_walk)
         H = self._helpers()
         woody = self.world.woody if self.world else None
         # FindPath's head (Helpers.cs:81-85): the helper flag latches only
@@ -2708,6 +2713,14 @@ class Pawn:
                 ap = st['item'].pc_approach.get(self.role)
                 end = after = pc_ap_x(ap, st['item']) if ap else None
                 ty = (pc_ap_px(ap, st['item']) or 0) if ap else 0
+            elif st is steps[-1] and st.get('pc_point_at') is not None:
+                # a walk to a place of the PC room a tricked flow's repair
+                # names (World._pc_fix_walk_go: the repaired object's
+                # hotspot): the stretch ends on its x, the movement's target
+                # its height — for the walk step's check, and the run there
+                # from the line (_pc_point_run)
+                end = after = st['pc_point_at'][0]
+                ty = st['pc_point_at'][1]
             elif st is steps[-1] and self._pc_point_x is not None:
                 # a walk to a place on the floor line a level script names
                 # in the PC room's own px (206's lesson: the Mother to 50 px
@@ -4611,8 +4624,14 @@ class Pawn:
         if not ap or room is None or pcprofile.s2_walk_rec(self.role, self._pc_gait(), self.sneaking) is None:
             return
         x, fy = pc_ap_x(ap, it), room['floor']
+        # (`passed`: the actors the floor stretch before the run walked round
+        # already, its detour's ticks stood out there — on the original the
+        # detour is the movement's one way to the hotspot: 211's neighbour to
+        # the wc's sign round Olga at the kid's, off the line at 423 and up
+        # to the sign's 410 / 344 at 352, 31 moves for the path's 30)
         st['pc_arr'] = {'cur': (x, fy), 'target': (x, fy + (pc_ap_px(ap, it) or 0)), 'wps': [],
-                        'f': 0, 'live': False, 'moved': True, 'done': None}
+                        'f': 0, 'live': False, 'moved': True, 'done': None,
+                        'passed': (st.get('pc_floor') or {}).get('passed') or []}
 
     def _pc_arrive_check(self, st):
         """the walk step's check (_pc_walk_check) over the run a walk ends
@@ -4649,7 +4668,9 @@ class Pawn:
         fy = room['floor']
         nxt = pcprofile.s2_walk_next(cur, wps, target, fy, rec, None)
         by = None
-        others = self._pc_check_others(z)
+        # (`passed`: the actors the floor stretch before the run walked
+        # round already, _pc_arrive_begin)
+        others = self._pc_check_others(z, arr.get('passed') or ())
         if others:
             nxt, by = pcprofile.s2_walk_check(cur, nxt, wps, target, fy, (room['x1'], room['x2']),
                                               rec, others)
@@ -4783,7 +4804,7 @@ class Pawn:
             return cur
         fy = room['floor']
         nxt = pcprofile.s2_walk_next(cur, wps, target, fy, rec, None)
-        others = self._pc_check_others(z)
+        others = self._pc_check_others(z, arr.get('passed') or ())
         if others:
             nxt, _by = pcprofile.s2_walk_check(cur, nxt, wps, target, fy, (room['x1'], room['x2']),
                                                rec, others)
@@ -4951,6 +4972,12 @@ class Pawn:
         """the ticks of Woody's run from the room's floor line to the height
         of the replayed point his walk ends on (the harness's `gopc`:
         `_pc_goto_y`), 0 where there is none or it is stood out already"""
+        if s.get('pc_point_at') is not None and not self.steps and s.get('kind') == 'point' \
+                and not s.get('pc_point_run') and pcprofile.is_pc() and pcprofile.SEASON2:
+            # (a walk a tricked flow makes to its repair's place: the height
+            # the step itself names — World._pc_fix_walk_go)
+            return pcprofile.s2_pass_ticks(self.role, self._pc_gait(), {'in': s['pc_point_at'][1]},
+                                           self.sneaking) or 0
         if self.role != 'Woody' or self.steps or s.get('kind') != 'point' or s.get('pc_point_run') \
                 or not (pcprofile.is_pc() and pcprofile.SEASON2):
             return 0
@@ -5109,7 +5136,7 @@ class Pawn:
             if mag <= self._min_dist() or passed:
                 s = self._step
                 if self.walk_hook is not None and pcprofile.is_pc() and not self.nfh2 \
-                        and not s.get('pc_noticed'):
+                        and not s.get('pc_noticed') and not self._pc_fix_walk:
                     # game.exe's nearobj triggers are tested every tick wherever
                     # he stands (fcn.00472390 over fcn.00471bc0), the tick he
                     # arrives in too — the frame of the arrival runs
@@ -5150,6 +5177,18 @@ class Pawn:
                     s['pc_secs'] = up / pcprofile.TICKS_PER_SECOND
                     s['pc_len'] = 0.0
                     self._pc_step_t = 0.0
+                    at = s.get('pc_point_at')
+                    room = getattr(self.zone, 'pc_room', None) if self.zone is not None else None
+                    if at is not None and room is not None:
+                        # (a repair's place, World._pc_fix_walk_go: the run
+                        # is the PC's own movement tick for tick, as the one
+                        # to a station's hotspot — _pc_arrive_begin,
+                        # _pc_arrive_check; it ends on a tick)
+                        self._pc_step_t = -((5 - pcprofile.FRAME % 5) % 5) * pcprofile.GameClock.STEP
+                        s.pop('pc_run0', None)
+                        s['pc_arr'] = {'cur': (at[0], room['floor']), 'target': (at[0], room['floor'] + at[1]),
+                                       'wps': [], 'f': 0, 'live': False, 'moved': True, 'done': None,
+                                       'passed': (s.get('pc_floor') or {}).get('passed') or []}
                     self.velocity = (0.0, 0.0)
                     self._stand()
                     return
@@ -5326,8 +5365,11 @@ class Pawn:
             # WalkOnPath: dominant axis picks the force and the animation, and
             # IsInUrgentMove switches to the Running magnitudes; _walk_anim
             # holds each pawn's UpdateWalkingAnimation override
-            if self.walk_hook is not None:
+            if self.walk_hook is not None and not self._pc_fix_walk:
                 # WalkOnPath -> UpdateWalking (Pawn.cs:981, Rottweiler.cs:833)
+                # (not on a walk a tricked flow's own step makes under the
+                # profile, World._pc_flow_walk: the mobile's flow has no
+                # walk for the notice to run in)
                 self.walk_hook()
                 if self.state != self.WALK:
                     return                # a near-surprise took the pawn over
@@ -6700,7 +6742,9 @@ class Routine:
             cur = sp.anims[sp.current].name \
                 if 0 <= getattr(sp, 'current', -1) < len(sp.anims) else None
             fix = set(hit.fix_sequence or ()) | ({hit.fix_animation} if hit.fix_animation else set())
-            fixing = phase == 'shout' and cur in fix
+            # (the repair's step from its first run: its GoTo's walk to the
+            # repaired object too — World._pc_fix_walk_go)
+            fixing = phase == 'shout' and (cur in fix or bool(self.pawn._pc_fix_walk))
             at = hit.pc_hurt_icon.get('fix_at')
             wt = getattr(self.pawn.world, 'time', None)
             if fixing and at and wt is not None and self._pc_fix_t0 is not None \
@@ -7132,6 +7176,7 @@ class Routine:
             # previous action's final position, the kid hooks, the hide
             # releases, the gramophone skip and the spent-action removal
             w = self.pawn.world
+            away, self.pawn._pc_fix_away = self.pawn._pc_fix_away, False
             prev = None
             if self.actions:
                 prev_i = (self.index - 1) % len(self.actions)
@@ -7142,7 +7187,12 @@ class Routine:
                 # (ActionManager.cs:180-191): UseFinalPositionsInBeginning,
                 # the WaterPuddle unconditionally, then the one-shot reset
                 if prev.use_final_positions_in_beginning \
-                        and not self.pawn.normal_pos_aux:
+                        and not self.pawn.normal_pos_aux and not away:
+                    # (not where the profile's repair has walked him off the
+                    # station — World._pc_fix_walk_go: the shift is the
+                    # station's stand's, 203's microphone 0.4 u left, and
+                    # the PC's next walk leaves the repaired object's
+                    # hotspot, PCFixDepart)
                     w.check_final_position(self.pawn, prev)
                 if prev.name == 'WaterPuddle':
                     w.check_final_position(self.pawn, prev)
@@ -8706,6 +8756,13 @@ class Routine:
             return
         dont_on_owner = it.dont_use_on is not None and \
             w.pawn_by_pid(it.dont_use_on) is self.pawn
+        if self.pawn._pc_fix_away:
+            # (the profile's repair has walked him off the station, to the
+            # repaired object — World._pc_fix_walk_go: the exit deltas are
+            # steps off the station's own stand, 203's microphone 0.4 u
+            # left, and the PC's next walk leaves that object's hotspot,
+            # PCFixDepart; the aux flags below go on as they do)
+            dont_on_owner = True
         dx, dy = it.rott_use_item_exit_delta
         if (dx > 0 or dy > 0) and not it.exit_delta_aux and it.tricked:
             if not dont_on_owner:                      # cs:428-440
@@ -15095,10 +15152,15 @@ class World:
                                       'PCShoutLinked', getattr(item, 'pc_shout_linked', None)) is not None:
                 tail_secs = pc_branch_key(self.level.items if self.level is not None else None, item,
                                           'PCShoutTailLinked', getattr(item, 'pc_shout_tail_linked', None))
+            # (the walk back inside that tail, the arm's: PCShoutTailWalk)
+            tail_walk = pc_branch_key(self.level.items if self.level is not None else None, item,
+                                      'PCShoutTailWalk', None) if both else None
             if plain:
                 tail_secs = plain.get('tail')          # its switch back
+                tail_walk = None
             if pair is not None:
                 tail_secs = pair.get('tail')
+                tail_walk = None
 
             def step_s2(played_angry=True):
                 # the flow's end is the tick the script's next step runs in:
@@ -15185,6 +15247,9 @@ class World:
                 if tail_secs:
                     pawn.anim.time_scale = 1.0
                     pawn._stand()
+                    if tail_walk and self._pc_tail_walk_go(pawn, item, tail_walk, tail_secs,
+                                                           lambda: step_s2(played_angry)):
+                        return            # (the tail's walk back to the station)
                     self.call_later(tail_secs, lambda: step_s2(played_angry), owner=pawn)
                 else:
                     step_s2(played_angry)
@@ -15211,6 +15276,12 @@ class World:
                     else:
                         routine.pc_fix_icon = item.pc_fix_icon
                 if fixes:
+                    plan = self._pc_fix_walk_plan(pawn, item, fix_secs) if fix_secs else None
+                    if plan is not None:
+                        # the repair's GoTo walks him to the repaired object
+                        # first (_pc_fix_walk_go)
+                        self._pc_fix_walk_go(pawn, item, fixes, plan, tail_s2)
+                        return
                     if fix_secs:
                         mobile = pawn.anim.sequence_seconds(fixes)
                         if mobile > 0.0:
@@ -15342,6 +15413,209 @@ class World:
         affected.anim.time_scale = pcprofile.Paced(mobile / (secs if secs else mad))
         affected.anim.play_sequence(clips, as_sequence=False)
         afr._pc_mad_played = tuple(clips)
+        return True
+
+    def _pc_fix_walk_plan(self, pawn, item, fix_secs):
+        """the walk a tricked flow's repair starts with, where its GoTo takes
+        him to another place than he stands at: {'x', 'px', 'from', 'item',
+        'lead', 'walk', 'repair'} — the place in his room (PCFixDepart: the repaired
+        object's hotspot), the place a GoTo element of the reaction's own
+        list walks from (PCFixWalk `from`: where the flow left him, None
+        where he walks from his own), the scene's item on that place (the
+        mobile's FixItemTrick — 203's generator, 211's sign —, else the
+        tricked item: 207's board, 212's bench, 210's chair, 208's tap —
+        None where his station at it is another place), the seconds
+        from the SHOUT's end to the walk's first move, the movement's
+        (pcprofile.s2_walk_ticks) and the repair's own, PCFixSeconds less
+        the two; None where he stands on the place. The
+        lead: a step's GoTo — the repair's step runs the tick its icon is
+        set, PCFixIconAt, and its movement steps the tick after; a GoTo
+        element of the list steps in the tick it is pushed in (PCFixWalk
+        `lead`, none). The original's runs: 211's sign — the SHOUT's last
+        tick 3452, ICON toilet and the GoTo in 3453, the walk in 3454-3484,
+        `repair` built in 3485, the next step in 3512; 203's generator
+        1533-1564 and 1565-1587, 207's spring 2890-2937 and 2938-2961, 212's
+        bench 10217-10270 and 10271-10294; 210's chair, a GoTo element —
+        the SHOUT's clip to 5828, the walk in 5829-5843, the repair's
+        uselow from 5845, the chair's `enter` built in 5859"""
+        walk = item.pc_fix_walk
+        if not (pcprofile.is_pc() and pcprofile.SEASON2) or pawn.zone is None \
+                or not (item.pc_fix_depart or walk):
+            return None
+        z = pawn.pc_room()
+        room = getattr(z, 'pc_room', None) if z is not None else None
+        rec = pcprofile.s2_walk_rec(pawn.role, pawn._pc_gait(), pawn.sneaking)
+        if room is None or z is not pawn.zone or rec is None or pawn.state != pawn.IDLE:
+            return None
+        tk = 1.0 / pcprofile.TICKS_PER_SECOND
+        frm = None
+        if walk:
+            frm = (int(round(walk['from'][0])), int(round(walk['from'][1])))
+            pl = (frm[0], room['floor'] + frm[1], False)
+            x, px = int(round(walk['to'][0])), int(round(walk['to'][1]))
+            lead = (walk.get('lead') or 0) * tk
+        else:
+            pl = pawn._pc_place()
+            dep = pawn._pc_depart
+            if dep is not None and dep[4] is not None and dep[4].zone == z.pid:
+                # (the place his walk leaves: the station's hotspot or where
+                # its actions left him — _pc_departure_step; the walk step's
+                # check passes him over at some, _pc_place)
+                pl = (dep[0], room['floor'] + dep[1], False)
+            x, px = int(round(item.pc_fix_depart[0])), int(round(item.pc_fix_depart[1]))
+            lead = float(item.pc_fix_icon_at or tk) + tk
+        if os.environ.get('NFH_DETOUR_LOG'):
+            print('FIXWALK t=%.2f %s %s: place %s to %s room %s' % (
+                self.time, pawn.role, item.name, pl, (x, px), (room['x1'], room['x2'], room['floor'])),
+                flush=True)
+        if pl is None:
+            return None
+        fy = room['floor']
+        cur = (int(round(pl[0])), int(round(pl[1])))
+        if cur == (x, fy + px) or not room['x1'] <= x <= room['x2']:
+            return None
+        t0 = pcprofile.s2_walk_ticks(cur, (x, fy + px), fy, (room['x1'], room['x2']), rec, ())
+        repair = float(fix_secs) - lead - t0 * tk
+        if t0 <= 0 or repair < 2 * tk:
+            return None
+        # the scene's item on the place — the repaired object: the mobile's
+        # FixItemTrick, else the tricked item itself; the walk ends at its
+        # use location. One the neighbour has a station at is the place
+        # only where its hotspot is (else the scene has no item for it)
+        items = self.level.items if self.level is not None else {}
+        fx = items.get(item.fix_item_trick) if item.fix_item_trick else None
+        tgt = fx if fx is not None else item
+        ap = tgt.pc_approach.get(pawn.role) if tgt.pc_approach else None
+        if tgt.zone != z.pid or (ap is not None and (pc_ap_x(ap, tgt), pc_ap_px(ap, tgt) or 0) != (x, px)):
+            tgt = None
+        return {'x': x, 'px': px, 'from': frm, 'item': tgt, 'lead': lead, 'walk': t0 * tk, 'repair': repair}
+
+    def _pc_flow_walk(self, pawn, lead, route, done):
+        """a walk a tricked flow's own step makes under the profile's
+        Season 2 (a repair's GoTo to the repaired object, the step after a
+        SHOUT back to its station): he stands the `lead` out, then
+        `route(on_arrive)` builds the walk — False where it has none to
+        build — and `done()` runs at its end. His movement, which a flow
+        that waited in fear holds until its end (_start_wait_in_fear,
+        continue_angry_animation), is the flow's own for the walk; the
+        walk-by notice stays off it (Pawn._pc_fix_walk, _walk_on_path)"""
+        held = [pawn.movement_paused]
+        pawn._pc_fix_walk = 'lead'
+
+        def fin():
+            pawn._pc_fix_walk = None
+            pawn.movement_paused = held[0]
+            done()
+
+        def go():
+            held[0] = pawn.movement_paused
+            pawn.movement_paused = False
+            if route(fin):
+                pawn._pc_fix_walk = 'walk'
+            else:
+                fin()
+        pawn.anim.time_scale = 1.0
+        pawn._stand()
+        # (a frame on: his walk's first frame is the tick's second, as on a
+        # walk his routine sets off after his turn of the tick's first)
+        self.call_later(max(lead, 0.0) + pcprofile.FRAME_DT, go, owner=pawn)
+
+    def _pc_fix_walk_go(self, pawn, item, fixes, plan, done):
+        """the repair's walk and then its clips (_pc_fix_walk_plan): he
+        stands the lead out, walks to the repaired object's place as any
+        movement of his goes — the run off his station, the floor, the run to
+        the place's height, the walk step's check on the way: a detour is the
+        walk's own ticks — and repairs there for the repair's own time. The
+        walk goes to the scene's item on that place, to its use location as
+        a visit's does (the room's linear map of the PC x is tens of px off
+        the item's: 203's generator 0.78 u, 207's board 0.44) — an item the
+        neighbour has no station at takes the repair's place for his
+        hotspot there (PCFixDepart is that object's `neighbor` hotspot) —,
+        to the mapped x on the floor line where the scene has no item for
+        it, the run to the place's height stood out there"""
+        z = pawn.zone
+        pr = z.pc_room
+        mx = z.left + (plan['x'] - pr['x1']) * (z.right - z.left) / float((pr['x2'] - pr['x1']) or 1)
+        tgt = plan.get('item')
+
+        def repair():
+            if pawn._pc_fix_went:
+                pawn._pc_depart = (float(plan['x']), float(plan['px']), pawn.sprite.x, pawn.sprite.y,
+                                   tgt if tgt is not None
+                                   else _PCStartPoint(z.pid, {pawn.role: {'x': plan['x'], 'px': plan['px']}}))
+            # (off the station: its stand shift at the next action's start
+            # is not his — Routine's CheckFinalPosition)
+            pawn._pc_fix_away = pawn._pc_fix_went and tgt is not item
+            # (no walk built — he was moved meanwhile: its seconds on the
+            # clips, where he stands)
+            secs = plan['repair'] if pawn._pc_fix_went else plan['repair'] + plan['walk']
+            mobile = pawn.anim.sequence_seconds(fixes)
+            pawn.anim.time_scale = pcprofile.Paced(mobile / secs) if mobile > 0.0 else 1.0
+            pawn.anim.play_sequence(fixes, on_end=done)
+
+        def route(fin):
+            if pawn.zone is not z or pawn.state != pawn.IDLE:
+                return False              # (moved meanwhile)
+            frm = plan.get('from')
+            if frm is not None:
+                # (where the flow's actions left him: PCFixWalk `from`)
+                pawn._pc_depart = (float(frm[0]), float(frm[1]), pawn.sprite.x, pawn.sprite.y,
+                                   _PCStartPoint(z.pid, {pawn.role: {'x': frm[0], 'px': frm[1]}}))
+            if tgt is not None:
+                if not (tgt.pc_approach or {}).get(pawn.role):
+                    tgt.pc_approach = dict(tgt.pc_approach or {},
+                                           **{pawn.role: {'x': plan['x'], 'px': plan['px']}})
+                pawn._pc_fix_went = bool(pawn.goto_item(tgt, on_arrive=fin))
+            else:
+                pawn._pc_fix_went = bool(pawn._route(
+                    z, {'kind': 'point', 'x': mx, 'pc_point_at': (plan['x'], plan['px'])}, fin))
+            return pawn._pc_fix_went
+        pawn._pc_fix_went = False
+        self._pc_flow_walk(pawn, plan['lead'], route, repair)
+
+    def _pc_tail_walk_go(self, pawn, item, walk, tail_secs, done):
+        """the walk back to the station inside the rest of a SHOUT's step
+        (PCShoutTailWalk {'from', 'to', 'ticks'}: tools/pcref/lap_model_s2.py
+        primed_flows — the place the flow left him at, the station's hotspot
+        and the movement's ticks between them, both against the room's floor
+        line): the tail's ticks before the movement stood out, then the walk
+        to the station as any of his — a detour its own ticks — and `done`
+        on the arrival; False where the station's hotspot is not the walk's
+        end or the tail is too short for it. 210's basket over the drained
+        pool on the original: the SHOUT's end in 4586, ICON fifi in 4587, 46
+        moves from the pool's 432 / 286 to the bone's 647 / 240 in
+        4588-4633, `take_bone` in 4634"""
+        z = pawn.zone
+        room = getattr(z, 'pc_room', None) if z is not None else None
+        ap = item.pc_approach.get(pawn.role) if item.pc_approach else None
+        frm, to = walk.get('from'), walk.get('to')
+        lead = float(tail_secs) - (walk.get('ticks') or 0) / pcprofile.TICKS_PER_SECOND
+        if room is None or not ap or not frm or not to or lead < -pcprofile.TIMER_EPS \
+                or item.zone != z.pid or pawn.state != pawn.IDLE \
+                or (pc_ap_x(ap, item), pc_ap_px(ap, item) or 0) != (to[0], to[1]):
+            return False
+        # (where the flow's actions left him: his walk's start, and his
+        # place for the walk step's check of the others meanwhile)
+        pawn._pc_depart = (float(frm[0]), float(frm[1]), pawn.sprite.x, pawn.sprite.y,
+                           _PCStartPoint(z.pid, {pawn.role: {'x': frm[0], 'px': frm[1]}}))
+
+        went = [True]
+
+        def arrived():
+            if went[0]:
+                pawn._pc_depart = (float(to[0]), float(to[1]), pawn.sprite.x, pawn.sprite.y, item)
+            done()
+
+        def route(fin):
+            if pawn.zone is z and pawn.state == pawn.IDLE and pawn.goto_item(item, on_arrive=fin):
+                return True
+            # (no walk to build — he was moved meanwhile: the movement's
+            # ticks stood out where he is, as the tail's are without one)
+            went[0] = False
+            self.call_later(max((walk.get('ticks') or 0) / pcprofile.TICKS_PER_SECOND - pcprofile.FRAME_DT, 0.0),
+                            fin, owner=pawn)
+            return True
+        self._pc_flow_walk(pawn, max(lead, 0.0), route, arrived)
         return True
 
     def _pc_fix_walk_detour(self, pawn, item):

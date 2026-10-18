@@ -74,7 +74,18 @@
       "PCUseSecondsLinked": 13.166667,
       "PCShoutLinked": 2,
       "PCPrimeSecondsTricked": 2.75,
-      "PCShoutTailLinked": 4.0
+      "PCShoutTailLinked": 4.0,
+      "PCShoutTailWalk": {
+       "from": [
+        432,
+        -4
+       ],
+       "to": [
+        647,
+        -50
+       ],
+       "ticks": 46
+      }
      }
     },
     "PCScene": [
@@ -159,6 +170,18 @@
      0.166667,
      3.75
     ],
+    "PCFixWalk": {
+     "from": [
+      162,
+      -15
+     ],
+     "to": [
+      209,
+      -10
+     ],
+     "ticks": 15,
+     "lead": 0
+    },
     "PCShout": 0,
     "PCFixSeconds": 2.5,
     "PCSceneLinked": [

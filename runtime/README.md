@@ -948,9 +948,11 @@ predicate, then the all-tricks win.
   after the stage, 208's plain tap after the electrified one's shock) or
   back from where a hideout's leave put him (212's bench; 207's spring
   board from the pool's neighbor_out after the dive, and from the
-  Mother's deck chair after her fight) plays where he stands for the
-  walk and the repair (PCFixSeconds) and his next walk leaves that
-  object's hotspot (`Pawn._pc_depart`). 207's board is a scene step's
+  Mother's deck chair after her fight) is walked under Season 2
+  (`World._pc_fix_walk_plan`, `_pc_fix_walk_go`, below: "The walks inside
+  a tricked flow") — the walk's ticks and the repair's are PCFixSeconds —
+  and his next walk leaves that object's hotspot (`Pawn._pc_depart`).
+  207's board is a scene step's
   flow (lap_model_s2.SCENE_STEPS), whose hand-over to the spring's
   repair step — 0x1001665a after the awning's crash and the pool,
   0x1001683b after the fight's SHOUT, each a GoTo to the spring board,
@@ -3944,15 +3946,86 @@ the plan takes it as before. The run's own `take` was sent in 400 and
 played by the original's message with the object still out of sight — the
 replay walks him there at once and takes at his arrival (`leg_take`).
 
+**The walks inside a tricked flow.** A tricked flow's own steps walk him
+on the original where the mobile plays its clips in one place and puts
+him on the next: these are walks of the port's now (`World._pc_flow_walk`:
+his movement, which a flow that waited in fear holds, is the flow's for
+the walk; the mobile's walk-by notice stays off it — its flow has no walk
+to run it in).
+
+- The repair's walk (`_pc_fix_walk_plan`, `_pc_fix_walk_go`). A step's
+  GoTo: the repair's step runs the tick after the SHOUT's end, sets its
+  icon, and its movement steps the tick after (PCFixIconAt + a tick) —
+  203's generator 1533-1564 (`repair` built in 1565, the next step in
+  1587), 207's spring 2890-2937 (2938, 2961), 211's sign 3454-3484 round
+  Olga at the kid's (3485, 3512), 212's bench 10217-10270 (10271, 10294).
+  A GoTo element of the reaction's own list (PCFixWalk, from where the
+  flow's `leave` put him: `lap_model_s2._goel_walk`) steps in the tick it
+  is pushed in — 210's hedgehog chair: the SHOUT's clip to 5828, back to
+  the chair from 162 / 585 in 5829-5843, the repair's uselow from 5845,
+  the chair's `enter` built in 5859; 208's tap the same way, in no run.
+  The walk goes to the scene's item on that place and ends at its use
+  location as a visit's does: the mobile's FixItemTrick (203's
+  generator, 211's sign — the neighbour has no station there: the
+  repair's place, PCFixDepart, is his hotspot at it) or the tricked item
+  itself where the repair is at its own hotspot (207, 210, 212) — the
+  room's linear map of the PC x is 0.78 u off the generator and 0.44 off
+  the board. Off the station the mobile's stand shifts are not his
+  (`Pawn._pc_fix_away`: the exit deltas of `_stop_side_effects` and
+  CheckFinalPosition at the next action's start — 203's microphone 0.4 u
+  left), and the bubble of a fight's repair step is up from its first
+  run, over the walk too (`pc_think_icon`: 211's toilet in 3453).
+- The way back to the station after a SHOUT (PCShoutTailWalk on the
+  item's arm, `_pc_tail_walk_go`; `lap_model_s2.primed_flows`). 210's
+  basket over the drained pool: the SHOUT's end in 4586, ICON fifi in
+  4587, 46 moves from the pool's 432 / 286 to the bone's 647 / 240 in
+  4588-4633, `take_bone` in 4634 — the tail's 48 ticks less the
+  movement's stood before it, the rest walked; the mobile's clips shift
+  him there and back.
+- A detour on such a walk is the walk's own ticks, as on any (the
+  earlier accounting added the model's detour to the clips,
+  `_pc_fix_walk_detour`: left for a repair with no walk plan). The run
+  that ends a walk at a station's hotspot leaves out the actors its
+  floor stretch has walked round (`pc_arr` `passed`, `_pc_arrive_begin`):
+  on the original the detour is the movement's one way there — 211's
+  neighbour off the floor line at 423 and up to the sign's 410 / 344 at
+  352, 31 moves for the path's 30 —, where the stood-out run after the
+  stood-out detour walked round her a second time, three ticks.
+- A walk a flow starts shows in the pawn's own state from its first
+  frame, the second of the tick it moves in (`tools/pcoracle/tick/walks.py`
+  takes it for the tick's; the routine's `moving` of a visit's walk shows
+  from the first).
+
+With them the fourteen runs' walks pair but for seven: 206's dynamite
+(three visits: 2336, 3912, 5328 — below), the `beat` exits (a GoTo
+element in depth alone, the scene's x kept: 211's neighbour out of the
+women's wc, 495 / 349 to 399 in 3316-3321; 213's out of the water, 1175 /
+1102 to 1072 in 4389-4398) and 213's Olga's run from her boat to the
+fight (4413-4466), whose mobile scene has her beside him in the boat.
+
 Open, with numbers:
 
+- 206's dynamite: the take at the bag (1164 / 378, 18 ticks), twelve
+  moves to the rail's 1250 / 380 and the rest there (`lookaround`, the
+  rail's `explode`) — three times in the run, 2336-2347, 3912-3923,
+  5328-5339. The mobile plays the visit as one clip where he took it
+  (DynBoom, 26 frames; the plain visit's the same way): the 86 px are not
+  walked, his next walk leaves the rail's place (PCApproach `tx`). To
+  walk it the clip would have to be cut at the take's end, which its data
+  does not mark.
 - What is left of the others' clocks. 213's Olga's run to the fight at the sunk boat
-  (4413-4467) is a part of her clips, not a walk of the port's. 205's
+  (4413-4466) is a part of her clips, not a walk of the port's — the
+  mobile's boat lies beside his place in the water, the PC's 179 px left
+  of it. 205's
   Olga's first move, three px up to the mat's hotspot in tick 2, is a
   frame. Olga's leaves of the hideouts that show her by their own clips —
   204's rickshaw, 207's mat, 214's shower — before her run to a fight are
   the object's clip of the mobile's affect, not timed to the leave's
   ticks.
+- A flow's walk is not interrupted by a walk-by trick on its way (the
+  notice is off it); 208's tap's repair walk is the code's alone (no run
+  of the original has it: 28 ticks from the altar's 186 on the floor
+  line to the plain tap's 249 / 59 above).
 - The tricked pistol (214) and 207's hedgehog towel are in no run of the
   original — their stands are the code's (100 ticks; the lay-down and
   `hurt_low`, 53), not seen on its ticks. The other direct placements of
@@ -3972,8 +4045,8 @@ Open, with numbers:
   still read by the workout's own start here, where the original's list
   was built with the put.
 - The walk check is made for floor pieces, the run off a station, the run
-  up or down to one — stood out or climbed by the scene —, a repair's
-  stood-out walk and a back door's walk up. Left: Woody's own run to a
+  up or down to one — stood out or climbed by the scene —, a flow's own
+  walks and a back door's walk up. Left: Woody's own run to a
   station is not checked (`_pc_arrive_begin`: the others' alone), a
   standing actor in a back door's walk up is not walked round
   (`_pc_climb_check`), a pass's own runs at its doors and the run down
