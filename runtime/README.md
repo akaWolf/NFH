@@ -1418,7 +1418,27 @@ predicate, then the all-tricks win.
 - **The PC profile's return to a tricked station** (PCTrickReturn,
   `Routine._pc_defer_angry` / `_pc_return_use`): the tricked use pays as
   it ends and its angry set waits for the station's next visit, reached
-  at a run, after `pant` seconds standing (205's nailed skis).
+  at a run, after `pant` seconds standing (205's nailed skis). The step
+  that runs him back is run in the ride's last tick and its mover moves
+  the tick after (the goto in 3279 on the original, the first move 3281,
+  the ski reached in 3305); the run ends on that step's own hotspot
+  (`x`, `px`: the nailed guarded skis', 5 px lower than the put's — the
+  next walk leaves from there, two ticks longer); the stand is the list's
+  tick and `pant`'s job (36 ticks to the SHOUT, the arrival's frame none
+  of them: `_pc_hold_skip`). The return stands in the lap's place of the
+  station's next visit — no `putski` that lap —: its slot of the per-visit
+  values passes with it and the item is left as the put's leg would leave
+  it (the mobile's prime toggle), else the lap after played the put first.
+- **A trick the PC plays only once another item is taken**
+  (PCTrickNeedsTaken, `Routine._pc_kept_start`): 205's chef takes the
+  tube out of the eel basket while he has his glasses — his step,
+  0x10024929, takes the chef that is in the scene, and he is blind only
+  once his count ends on glasses that are gone (his own script,
+  0x10023902). The visit that finds the trick laid and the glasses in
+  place plays the other arm at its seconds (`take_tyre`, the tube's hide,
+  `cut_eel`, `eat_eel`: 111 ticks to the next icon, no SHOUT, no record)
+  and the trick is out of the scene (`World._fix`: the eel basket takes
+  another tube). The mobile pays the tube whatever the glasses.
 - **The PC profile's 207 board** (`Level207MotherBehavior`): the board's
   sets keep their WaitWatch, released as the Mother sits in her deck
   chair (her DeckChair use); at her get-up — the end of her chair's bar,
@@ -3444,7 +3464,7 @@ scenes' pauses off their tick, of those paired — `visits.py <n> armm1
 | 202 | 39 | 0 | 0 | 0 / 0 | 2 | 0 | 2 | 0 |
 | 203 | 16 | 0 | 0 | 0 / 0 | 4 | 0 | 3 | 0 |
 | 204 | 28 | 0 | 0 | 0 / 0 | 5 | 0 | 4 | 0 |
-| 205 | 25 | 15 | 13 | 0 / 0 | 3 | 3 | 4 | 4 |
+| 205 | 24 | 0 | 0 | 0 / 0 | 4 | 0 | 4 | 0 |
 | 206 | 30 | 30 | 24 | 0 / 1 | 4 | 4 | 7 | 7 |
 | 207 | 35 | 0 | 0 | 0 / 0 | 6 | 0 | 8 | 0 |
 | 208 | 32 | 0 | 0 | 0 / 0 | 2 | 0 | 2 | 0 |
@@ -3456,15 +3476,35 @@ scenes' pauses off their tick, of those paired — `visits.py <n> armm1
 | 214 | 45 | 0 | 0 | 0 / 0 | 4 | 0 | 8 | 0 |
 
 A span is an icon to the next; one span off shifts every icon after it, so
-"off their tick" counts the shifted ones too. 202, 203, 204, 207, 208, 209,
-211, 212 and 214 are on the original's ticks through the whole run —
+"off their tick" counts the shifted ones too. 202, 203, 204, 205, 207, 208,
+209, 211, 212 and 214 are on the original's ticks through the whole run —
 every icon, arrival, first move, credit and pause of the neighbour's,
 207's and 214's Mother with him (her 50 and 28 icons: the chair, the pool,
 her check for him at the bar's end), 202's Olga with him (her twelve
 walks between her mat and the sub: `walks.py 202 armm1 Olga`). 208's replay takes the two legs the original never played (a `use`
 of the rake and of Fifi it timed out on, Woody standing at their hotspots)
 as walks there (`tools/pcoracle/oracle2plan.py`), as it does a declined
-leg he walked to (214's bridge, 212's throne room, 205's pond).
+leg he walked to (214's bridge, 212's throne room, 205's pond). A pick-up
+the original walked him to and never made is the item's walk alone
+(`visit`: 214's cloth — he stands at its height and his next walk is the
+15 ticks down longer, as the original's from the hotspot), and a
+combination the original then played without the item hands it to him
+(`give`: the injected CombineMsg is not checked against his pockets).
+
+205 has three runs of the original. `armm1` is the plan's own (the tube
+box opened and the glasses taken in the chef's window by the fixed
+runner: all four tricks in one lap, credits in 3132, 3588, 4016 and 4222)
+and is the table's row. `armnoglass` (the tube laid with the glasses
+still on the chef: the seeing chef's arm, the nailed skis) and `armearly`
+(the tricks laid a lap early, the skis not nailed) are on their ticks but
+for one event each — the neighbour meeting a *walking* Woody, below.
+What 205 took: the put's next icon in its last tick (a Season 2 prime leg
+is a stay of the script's as any other, where its next step walks under an
+icon of its own — 209's shoes and the Taj's curtain have none), the
+nailed skis' return (above), the kid's rebuild step after the sand lion's
+repair (the lap's passing steps follow a tricked flow as the plain one:
+PCShoutTail a tick — the repair done in 2696, ICON pingpong in 2697) and
+the seeing chef's arm.
 
 Open, with numbers:
 
@@ -3489,9 +3529,22 @@ Open, with numbers:
   `hurt_low`, 53), not seen on its ticks. The other direct placements of
   the scripts (fcn.100418f6: 201's `neighbor_entry`, Fifi on 208 and 210)
   are not read by the model.
-- 205: the replay's `usewith!` of the eels has no item (a leg the original
-  timed out on), the laps after it are not comparable; 206, 210 and 213 are
-  not gone through yet.
+- A walking Woody is no place in Season 2 (`Pawn._pc_place`: his standing
+  places only — a station's, a replayed point's): the neighbour's walk
+  check does not see him cross. 205 `armnoglass`: Woody leaves the chef's
+  counter as the neighbour comes up to it and the original sidesteps him
+  — 278 / 278, 300 / 275, back to 270 / 272 — arriving in 2155 for the
+  port's 2144 (+11, everything after shifted by it); 205 `armearly`: Woody
+  crosses the ski walk and the original stands the neighbour three ticks
+  at 216 / 600 (`ms1` 1966-1968), the skis' stay 277 for 275 (+2). Both
+  runs are on their ticks up to those and by the same offset after.
+- 205's chef turns blind when his 60-tick count ends on the missing
+  glasses, or as the neighbour comes for his eel with the glasses down
+  (0x10023be8); the port takes the glasses' pick-up itself as the moment.
+  The tube box holds a thousand tubes on the PC (objects.xml `count`), one
+  in the mobile's data: a tube the seeing chef took out cannot be laid
+  again here.
+- 206, 210 and 213 are not gone through yet.
 - The walk check is made for floor pieces, the run off a station and a
   repair's stood-out walk: the climb to a station, a door's runs and
   Woody's unmarked walks are not checked or placed, and a detour is stood

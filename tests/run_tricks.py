@@ -50,6 +50,9 @@ N-th in the level's order, from 1):
     whenanim <Role> <Anim>   park safe until that pawn plays the animation
                              (a stationary catcher's phase on its own clock)
     whenin <Role> <ZoneName> park safe until that pawn stands in the zone
+    give <Type>              the inventory item in his hands, its source
+                             untouched (a replay's combination the original
+                             played with an item its Woody never took)
     whistle                  blow the dog whistle (114's IT_Dogwhistle
                              held): its icon pressed — the DirectUse clip,
                              every Alerter woken; under the PC profile
@@ -3040,6 +3043,36 @@ class Driver(Recorder):
             self.step_world()
         return False, 'never arrived at x=%.2f (at %.2f)' % (x, w.sprite.x)
 
+    def leg_visit(self, name, room=None, x=None, pcy=None):
+        """`visit <Item> [<room> <x> <y>]`: Woody walked to the item's
+        place with nothing played there — a replay's pick-up the original
+        walked him to and never made (tools/pcoracle/oracle2plan.py: a
+        `take` input with no `take` of the object after it — 214's cloth,
+        not to be had yet; 205's glasses still on the chef): the walk the
+        item's click makes (World.woody_use: Pawn.goto_item, the floor
+        point under it and the step up to it) with no Woody.TryUseItem at
+        its end, whether the item takes a click yet or not — he stands at
+        the item's height, as the original's at the object's hotspot, and
+        his next walk leaves from there; the floor point of `gopc` where
+        the walk cannot be made"""
+        it = self.item(name)
+        wd = self.v.woody
+        arrived = []
+        ok = False
+        if it is not None and wd is not None and not wd.frozen:
+            self._leg_zone = it.zone
+            self._leg_x = it.target_x
+            self._leg_item = it
+            self.select_type(None)
+            wd.start_move_flags()
+            if wd.goto_item(it, on_arrive=lambda: arrived.append(it)):
+                ok = self.wait_until(lambda: bool(arrived), LEG_TIMEOUT, dodge=False)
+        if ok:
+            return True, None
+        if room is not None:
+            return self.leg_gopc(room, x, pcy)
+        return False, 'never arrived at %s' % name
+
     def leg_gopc(self, room, x, pcy=None):
         """`gopc <room> <x> [<y>]`: Woody sent to the x of a PC room — an
         oracle's GoToPos replayed (tools/pcoracle/oracle2plan.py): the
@@ -3356,6 +3389,23 @@ class Driver(Recorder):
                 self.run_until_clock(float(args[0]), dodge=not self._rush)
                 i += 1
                 continue
+            if op == 'give':
+                # an inventory item put in his hands as its source hands it
+                # over, the source untouched — a replay's combination the
+                # original played with an item its Woody never took (the
+                # oracle's injected CombineMsg names it and the game's
+                # handler does not ask: tools/pcoracle/oracle2plan.py)
+                typ = args[0]
+                src = next((it for it in self.v.level.items.values()
+                            if any(e.get('type') == typ for e in (it.inventory_items or ()))), None)
+                if src is not None and not self.world.inventory.has(typ):
+                    self.world.inventory.add([dict(e, item=src.pid) for e in src.inventory_items
+                                              if e.get('type') == typ])
+                self.results.append({'leg': ' '.join(leg), 'ok': src is not None,
+                                     'why': None if src is not None else 'no source of %s' % typ,
+                                     't': round(self.t, 1), 'restarts': self.restarts})
+                i += 1
+                continue
             if op == 'sneak':
                 w = self.v.woody
                 self.sneak_manual = args[0] not in ('auto', 'pet')
@@ -3369,6 +3419,7 @@ class Driver(Recorder):
                   'usewith': self.leg_use, 'prime': self.leg_prime,
                   'unlock': self.leg_unlock, 'await': self.leg_await,
                   'reclick': self.leg_reclick, 'park': self.leg_park, 'gopc': self.leg_gopc,
+                  'visit': self.leg_visit,
                   'hide': self.leg_hide, 'icon': self.leg_icon,
                   'tutorial': self.leg_tutorial,
                   'walk': self.leg_walk,

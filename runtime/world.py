@@ -245,6 +245,12 @@ def pc_ap_x(ap, it):
     the left slip — GameLogic 0x1002847f, 0x10028ea6) — the visit about to
     play, the item's PCUseSeconds slot; the tricked target's (`xt`) while
     the trick is in the scene (pc_ap_tricked)"""
+    tr = getattr(it, 'pc_trick_return', None)
+    if tr and it.pc_return_on and tr.get('x') is not None and ap is it.pc_approach.get('Rottweiler'):
+        # the run back to the tricked station and the visit it makes there
+        # (PCTrickReturn `x`, `px`: the step's own GoTo — 205's nailed skis,
+        # 0x10024fc2, to the guarded nailed skis' hotspot)
+        return tr['x']
     x = ap.get('xt') if pc_ap_tricked(ap, it) else ap.get('x')
     if isinstance(x, list):
         return x[pc_visit_ix(it, len(x))] if x else None
@@ -258,6 +264,9 @@ def pc_ap_px(ap, it):
     step to the guarded skis, 5 px higher — pc_walks_s2.VISIT_OBJECTS), the
     visit about to play, the item's PCUseSeconds slot; the tricked target's
     (`pxt`) while the trick is in the scene (pc_ap_tricked)"""
+    tr = getattr(it, 'pc_trick_return', None)
+    if tr and it.pc_return_on and tr.get('px') is not None and ap is it.pc_approach.get('Rottweiler'):
+        return tr['px']                   # (the run back's place: pc_ap_x)
     px = ap.get('pxt') if pc_ap_tricked(ap, it) else ap.get('px')
     if isinstance(px, list):
         return px[pc_visit_ix(it, len(px))] if px else 0
@@ -3827,11 +3836,12 @@ class Pawn:
         if at is not None and at[1] == z.pid and abs(self.sprite.x - at[2]) <= 1e-6 \
                 and abs(self.sprite.y - at[3]) <= 1e-6:
             gy = getattr(self, '_pc_goto_y', None)
-            if gy is not None and gy[0] == z.pid and abs(self.sprite.x - gy[3]) <= 0.02:
+            if gy is not None and gy[0] == z.pid and abs(self.sprite.x - gy[3]) <= 0.05:
                 # (the place a replayed GoToPos left him at, the harness's
                 # `gopc <room> <x> <y>`: the oracle's x where the click fell
                 # short of it, and its height — the mobile scene has no
-                # depth)
+                # depth; his walk ends within a step of the click, 0.024 short
+                # on 214's cloth)
                 return gy[1], (gy[2] if gy[2] is not None else fy), False
             return at[0], fy, False       # where his last walk to a floor point went
         return int(round(pc_room_x(z, self.sprite.x))), fy, False
@@ -5029,6 +5039,7 @@ class Routine:
         self.timer = 0.0
         self._pc_hold = 0.0
         self._pc_hold_frame = -1         # the frame a hold was set in (the pc_hold property)
+        self._pc_hold_skip = -1          # the frame a hold does not count (Season 2: one set in an arrival's tick, _pc_return_use)
         self._pc_hold_now = False        # its callback acts in the frame it is called in (a walk, a use, a clip)
         self.pc_hold = 0.0               # the PC profile's stand at a walk-by station (_pc_use_seconds)
         self.pc_zero_visit = False       # this visit's PCUseSeconds is 0: the PC plays nothing
@@ -5042,6 +5053,7 @@ class Routine:
         self.pc_mutex_left = None        # the PC profile's timed mutex (a PC stay on a MutexAction)
         self.pc_hold_cb = None           # what a pc_hold ends in, when not the use's own end
         self.pc_return = None            # the tricked station whose shout waits for the return (PCTrickReturn)
+        self._pc_kept = None             # the visit's seconds on the arm of a trick whose item is not taken (PCTrickNeedsTaken)
         self.pc_pair_pending = None      # a partner's reaction the shared step plays after the next station (PCPairNext)
         self._pc_wait = None             # the PC profile's held clip of this use (_pc_clip_use)
         self._pc_wait_spent = None       # the action index whose hold has released (_pc_wait_tick)
@@ -6280,7 +6292,10 @@ class Routine:
         if it is None:
             self._pending = 'advance'; self.state = self.IDLE; return
         self._pc_last_clip_icon = None
+        if it.pc_return_on and self.pc_return is not it and self.role == 'Rottweiler':
+            it.pc_return_on = False       # (the station's own visit again: its hotspots by the visit)
         self._pc_alone_start(it)
+        self._pc_kept_start(it)
         if self.routine_behavior is not None:
             # ActionManager.StartAction fires the hook right before the
             # action itself starts (ActionManager.cs:165-168)
@@ -6468,6 +6483,24 @@ class Routine:
                             self.pawn.anim.time_scale = pcprofile.Paced(mobile / pc)
                         self.pc_icon_due = None
                         self._pc1_icon_lead(it, pc)   # (104's pie taken: the microwave's ICON a tick on)
+                        self.pc_icon_at = 0.0
+                        nic = self._pc_next_icon() if pcprofile.SEASON2 else None
+                        if nic and nic != self._pc_shown_icon() and not self._pc_next_here(it):
+                            # Season 2: the leg is a stay of the script's as any other — the next step
+                            # sets its icon on its first run (fcn.100422a5) and its GoTo's mover moves
+                            # the tick after (the plain stay's rule below; 205's skis put: `putski`
+                            # from 636, ICON eel in 646, the first move in 647 — the eleven ticks of
+                            # its PCUseSeconds with the icon in the last). A next step with no icon
+                            # of its own to show has no walk either — the bar the leg's own `enter`
+                            # put him behind (209's shoes off and the Taj's curtain: the null icon in
+                            # 251, the leg's last tick)
+                            lead = 1.0 / pcprofile.TICKS_PER_SECOND
+                            if it.pc_icon_lead:
+                                lead = it.pc_icon_lead[pc_visit_ix(it, len(it.pc_icon_lead),
+                                                                   max(it.pc_use_visit, 1) - 1)] or lead
+                            if 0.0 < lead < pc:
+                                self.pc_icon_at = pc - lead
+                                self._pc_arm_frame = pcprofile.FRAME
                     elif it.pc_clip_secs:
                         # a stay timed per clip: the prime leg's clips at
                         # their PC seconds too (202's mat: its lay-down,
@@ -7811,6 +7844,31 @@ class Routine:
             v = max(v - self._pc_redo_cut, 0.0)
         return v
 
+    def _pc_kept_start(self, it):
+        """Season 2, a trick the PC plays only once another item is in
+        Woody's pockets (PCTrickNeedsTaken: 205's chef — his step, GameLogic
+        0x10024929, takes the chef that is in the scene, shop/chef or
+        shop/chef_blind, and the chef is blind once his count ends on
+        glasses that are gone, 0x10023902): the visit that finds the trick
+        laid and that item still in its place plays the station's other arm
+        — the seeing chef takes the tube out of the basket, `take_tyre`,
+        hides it (Ef82b shop/tube) and cuts the eel as on any visit: no
+        SHOUT, no record, the trick gone and the basket free for another
+        tube. The arm's seconds stand for the visit's (_pc_use_seconds);
+        the original's run with the tube alone: 111 ticks to the next icon"""
+        self._pc_kept = None
+        spec = getattr(it, 'pc_trick_needs_taken', None) if it is not None else None
+        if not spec or not pcprofile.is_pc() or not pcprofile.SEASON2 or self.role != 'Rottweiler' \
+                or not it.is_tricked(self.level.items):
+            return
+        need = next((x for x in self.level.items.values() if x.name == spec.get('item')), None)
+        if need is None or need.item_removed or not need.inventory_items:
+            return                        # (taken: the trick plays)
+        w = self.pawn.world
+        if w is not None:
+            w._fix(it)                    # Item.Fix: the trick out of the scene, its FixItemTrick with it
+        self._pc_kept = float(spec.get('PCUseSeconds') or 0.0)
+
     def _pc_pair_played(self, it):
         """Season 2: the partner's entry of a step two stations share
         (PCPair) when the partner's trick played in this visit — his use
@@ -7828,6 +7886,13 @@ class Routine:
         redo, self._pc_redo = self._pc_redo, None
         if it is None or not pcprofile.is_pc() or not pcprofile.rule('durations'):
             return 0.0
+        kept, self._pc_kept = self._pc_kept, None
+        if kept and self.role == 'Rottweiler':
+            # the station's other arm while the item its trick needs is not
+            # taken (PCTrickNeedsTaken, _pc_kept_start); the visit's slot
+            # passes as its own would
+            self._pc_visit_seconds(it)
+            return kept
         if redo is it and getattr(it, 'pc_redo_secs', None) is not None and self.role == 'Rottweiler':
             # the mobile's redo of the normal use after the fix (ReuseAfterFix)
             # stands for the PC case's own actions after the repair
@@ -8194,6 +8259,23 @@ class Routine:
         if not target.pc_credited:
             w.pc_s2_credit(self.pawn, target)
         self.pc_return = target
+        target.pc_return_on = True        # (its place is the run's until the station's next own visit: pc_ap_px)
+        if pcprofile.SEASON2:
+            # the step that runs him back is run in this tick and its GoTo's
+            # mover makes its first move the tick after, as any step's (205:
+            # the nailed ride's list done and the goto in 3279, the run's
+            # first move in 3281 and the ski reached in 3305 — the plain
+            # ride's walk back the same, the goto in 581, the first move 583)
+            def go():
+                self._action_stopped()
+                self._pending = 'advance'
+                self._check_parked_runs()
+            self.state = self.USING
+            self.timer = 0.0
+            self.pc_hold = 1.0 / pcprofile.TICKS_PER_SECOND
+            self.pc_hold_cb = go
+            self._pc_hold_now = True
+            return True
         self._action_stopped()
         self._pending = 'advance'
         self._check_parked_runs()
@@ -8233,6 +8315,19 @@ class Routine:
         self.timer = 0.0
         w = self.pawn.world
         self.pawn._stand()
+        # the return stands in the place of the station's next visit of the
+        # lap (205: the script goes from the nailed ride's step to this one,
+        # 0x10024fc2, and on to the chef's — no `putski` step that lap; its
+        # repair switches the plain skis back in, 0x10025132-): the visit's
+        # slot of the per-visit values passes with it, and the item is as
+        # the put's leg would have left it — the mobile's toggle
+        # (RottweilerUseTogglesPrime, Item.cs:1066-1090), which this visit
+        # does not come through. Without it the lap after played the put
+        # first and rode from there (the original's lap after: the ride from
+        # 4760, `putski` 5025, ICON eel 5035)
+        self._pc_visit_seconds(it)
+        if it.rott_toggles_prime and not it.require_unprime and not it.primed and w is not None:
+            w.set_primed(it, True)
 
         def shout():
             self._angry_target = it
@@ -8242,6 +8337,9 @@ class Routine:
             self.pc_hold = pant
             self.pc_hold_cb = shout
             self._pc_hold_now = True
+            # (the list is built in the arrival's tick and its jobs update
+            # from the next: the arrival's own frame is none of the stand's)
+            self._pc_hold_skip = pcprofile.FRAME
         else:
             shout()
 
@@ -10969,9 +11067,10 @@ class Routine:
             # through `_pending`, a frame on, and counts the frame it is set
             # in (109's pig out fired at f16984 for tick 3398; 103's leave
             # before the run to the first aid began at f8814 for 1764)
-            now = self._pc_hold_frame == pcprofile.FRAME and not pcprofile.SEASON2 \
-                and ((self.pc_hold_cb is not None and self._pc_hold_now)
-                     or (self.pc_hold_cb is None and self._pc_stand_tricked and not self.pc_fire_at > 0.0))
+            now = (self._pc_hold_frame == pcprofile.FRAME and not pcprofile.SEASON2
+                   and ((self.pc_hold_cb is not None and self._pc_hold_now)
+                        or (self.pc_hold_cb is None and self._pc_stand_tricked and not self.pc_fire_at > 0.0))) \
+                or self._pc_hold_skip == pcprofile.FRAME
             if not now:
                 self.pc_hold -= dt
             # (the ticks counted in frames: what the subtractions leave of a

@@ -245,13 +245,13 @@ class Item:
                  'collider',
                  'use_anim', 'use_tricked_anim', 'idle', 'idle_tricked', 'animating',
                  'required_inventory', 'trick_score', 'pc_angry_time', 'pc_use_secs', 'pc_use_visit', 'pc_visit_from', 'pc_visit_reset_on_fire', 'pc_use_secs_role', 'pc_use_visit_role',
-                 'pc_shout_index', 'pc_shout_skip', 'pc_stop_skip', 'pc_end_after', 'pc_fire_lead', 'pc_lead_stood', 'pc_visit_needs_held', 'pc_use_secs_fired', 'pc_pass_after', 'pc_use_secs_after_fire', 'pc_use_secs_broken', 'pc_after_fire', 'pc_lap_arm', 'pc_fire_points', 'pc_react_lead', 'pc_notice_lead', 'pc_react_tail', 'pc_case_tail', 'pc_case_handler', 'pc_fix_secs', 'pc_when_tricked', 'pc_when_primed', 'pc_when_fired', 'pc_second_tricked', 'pc_linked_alone', 'pc_alone_on', 'pc_redo_after_urgent', 'pc_use_secs_tricked', 'pc_redo_secs', 'pc_redo_cut', 'pc_fall_secs', 'pc_slide_to', 'pc_come_back_point', 'pc_breath_point', 'pc_alarm_shout_secs', 'pc_drop_x', 'pc_drop_dx', 'pc_leave_secs', 'pc_woody_secs', 'pc_woody_next', 'pc_whistle_pet', 'pc_near_dx', 'pc_redo_goto', 'pc_leave_tricked', 'pc_leave_point', 'pc_next_case_secs', 'pc_branch_done', 'pc_then_look', 'pc_next_tricked', 'pc_rush_next', 'pc_redo_shout', 'pc_redo_icon', 'pc_no_icon', 'pc_wake_pet', 'pc_visit_posts', 'pc_after_shout', 'pc_after_shout_first', 'pc_after_shout_compound', 'pc_own_before_shout', 'pc_fix_icon', 'pc_fix_icon_at', 'pc_use_secs_linked', 'pc_fire_at', 'pc_fire_at_compound', 'pc_fire_before',
+                 'pc_shout_index', 'pc_shout_skip', 'pc_stop_skip', 'pc_end_after', 'pc_fire_lead', 'pc_lead_stood', 'pc_visit_needs_held', 'pc_use_secs_fired', 'pc_pass_after', 'pc_trick_needs_taken', 'pc_use_secs_after_fire', 'pc_use_secs_broken', 'pc_after_fire', 'pc_lap_arm', 'pc_fire_points', 'pc_react_lead', 'pc_notice_lead', 'pc_react_tail', 'pc_case_tail', 'pc_case_handler', 'pc_fix_secs', 'pc_when_tricked', 'pc_when_primed', 'pc_when_fired', 'pc_second_tricked', 'pc_linked_alone', 'pc_alone_on', 'pc_redo_after_urgent', 'pc_use_secs_tricked', 'pc_redo_secs', 'pc_redo_cut', 'pc_fall_secs', 'pc_slide_to', 'pc_come_back_point', 'pc_breath_point', 'pc_alarm_shout_secs', 'pc_drop_x', 'pc_drop_dx', 'pc_leave_secs', 'pc_woody_secs', 'pc_woody_next', 'pc_whistle_pet', 'pc_near_dx', 'pc_redo_goto', 'pc_leave_tricked', 'pc_leave_point', 'pc_next_case_secs', 'pc_branch_done', 'pc_then_look', 'pc_next_tricked', 'pc_rush_next', 'pc_redo_shout', 'pc_redo_icon', 'pc_no_icon', 'pc_wake_pet', 'pc_visit_posts', 'pc_after_shout', 'pc_after_shout_first', 'pc_after_shout_compound', 'pc_own_before_shout', 'pc_fix_icon', 'pc_fix_icon_at', 'pc_use_secs_linked', 'pc_fire_at', 'pc_fire_at_compound', 'pc_fire_before',
                  'pc_slip_secs', 'pc_surprise_secs', 'pc_fire_wait', 'pc_grab_secs', 'pc_grab_secs_tricked', 'pc_fix_use_secs', 'pc_tool_use_secs', 'pc_tool_shout', 'pc_tool_repair',
                  'pc_return_secs', 'pc_icon_lead', 'pc_icon_lead_tricked', 'pc_icon_clip', 'pc_icon', 'pc_icon_sched', 'pc_icon_clips', 'pc_icon_clip_at', 'pc_scene_clip', 'pc_icon_arrive', 'pc_icon_role', 'pc_icon_clips_role', 'pc_hurt_icon',
                  'pc_station_ends_on_trick', 'pc_run_to', 'pc_minigame_ticks', 'pc_minigame_levels',
                  'pc_minigame_failed', 'pc_minigame_failed_ticks', 'pc_behaviour_at', 'pc_post_at', 'pc_behaviour_at_end', 'pc_minigame_failed_clip', 'pc_minigame_lift', 'pc_sit_secs', 'pc_sleep_secs', 'pc_getup_secs',
                  'pc_clip_secs', 'pc_clip_secs_tricked', 'pc_clip_secs_role', 'pc_wait_for', 'pc_wait_for_role',
-                 'pc_put', 'pc_put_at_role', 'pc_began', 'pc_mark_index', 'pc_item_clip_secs', 'pc_cut_pending', 'pc_trick_return',
+                 'pc_put', 'pc_put_at_role', 'pc_began', 'pc_mark_index', 'pc_item_clip_secs', 'pc_cut_pending', 'pc_trick_return', 'pc_return_on',
                  'pc_credit_in_clip', 'pc_linked_credit_in_clip', 'pc_plain', 'pc_pair', 'pc_pair_next', 'pc_pair_play', 'pc_credited', 'pc_credit_overflow',
                  'pc_linked_due', 'pc_linked_paid', 'pc_linked_overflow', 'pc_linked_amount',
                  'pc_done_due', 'pc_extra_due', 'pc_masked', 'pc_coin_booked',
@@ -809,6 +809,7 @@ class Item:
         # after a run (PCTrickReturn, pc_reactions.py RETURN_S2: 205's nailed
         # skis — {'pant': seconds} standing before the shout)
         self.pc_trick_return = dict(d.get('PCTrickReturn') or {}) or None
+        self.pc_return_on = False        # the run back is under way or the visit it made the last one (world.pc_ap_px)
         # the tricked use's clip its record pays inside, {clip: seconds into
         # it} (PCCreditInClip, pc_durations_s2.py CREDIT_IN: 202's crab on the
         # mat and shark in the sea, 205's egg on the table); pc_credited —
@@ -945,6 +946,12 @@ class Item:
         # nothing and goes on to the next in one tick — with its icon set first, or before it (214's bouquet,
         # 214's hatch) — where the mobile takes the action out of the routine (Routine._pc_pass)
         self.pc_pass_after = d.get('PCPassAfter')
+        # PCTrickNeedsTaken {'item': name, 'PCUseSeconds': s}: the PC plays the item's trick only once the
+        # named item is in Woody's pockets, and the station's other arm at these seconds until then, the
+        # trick taken back out of the scene (205's chef: blind once his glasses are gone, GameLogic
+        # 0x10023902; with the tube in the basket and the glasses on him `take_tyre`, the tube's hide and
+        # the eel as ever, 0x10024929 — Routine._pc_kept_start)
+        self.pc_trick_needs_taken = d.get('PCTrickNeedsTaken')
         # PCUseSecondsAfterFire: per visit (None = the visit's own), the stay of the station's next visit
         # after its own fire, once — 110's barbecue: the grill is `empty` after the fire's repair and
         # case 14 gives without the take (Routine._pc_visit_seconds; Item.pc_after_fire marks the lap)

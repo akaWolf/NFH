@@ -44,7 +44,9 @@
    "set": {
     "PCLaugh": 3,
     "PCTrickReturn": {
-     "pant": 2.92
+     "pant": 3.0,
+     "x": 320,
+     "px": 8
     },
     "PCScene": [
      0.166667,
@@ -81,6 +83,10 @@
     "PCJingleAt": [
      4.25
     ],
+    "PCTrickNeedsTaken": {
+     "item": "Glasses",
+     "PCUseSeconds": 9.333333
+    },
     "PCUseSeconds": 4.916667
    }
   },
@@ -117,6 +123,7 @@
     "PCUseSecondsTricked": 6.25,
     "PCShout": 0,
     "PCFixSeconds": 1.833333,
+    "PCShoutTail": 0.083333,
     "PCCreditAt": 5.083333,
     "PCJingleAt": [
      5.083333
@@ -723,14 +730,14 @@
       "inv": true
      }
     },
-    "PCBehaviourAt": 0.333333,
-    "PCUseSeconds": 6.5,
     "PCItemClipSeconds": {
      "N2TrickItemExtra1": 0.916667,
      "N2TrickItemUseNormal": 7.583333,
      "N2TrickItemExtra3": 2.916667,
      "N2TrickItemExtra2": 0.75
-    }
+    },
+    "PCBehaviourAt": 0.333333,
+    "PCUseSeconds": 6.5
    }
   },
   {
