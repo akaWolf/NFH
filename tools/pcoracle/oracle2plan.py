@@ -304,6 +304,15 @@ if logp.endswith('.jsonl'):
             # builds the action in (its animation the update after: the leg runs a tick on, `until`)
             evs.append((r['tick'], 'decline'))
             continue
+        if n >= 200 and r.get('ev') == 'action' and len(r.get('args') or []) > 2 \
+                and r['args'][1] == 'woody' and r['args'][2] == 'decline':
+            # Season 2: the same — the input is not given to the port (above), his walk to the object is
+            # (`gopc` / `visit`) and the clip plays where the original played it: its animation is set
+            # the update after the action's, the update of the walk's last move (a Season 2 row is the
+            # record of its tick: the leg a tick on). The stand it ends in, ms2, is what his next walk
+            # leaves (214: the grog's decline at 975, the walk to the wheel 17 px in its first tick)
+            evs.append((r['tick'] + 1, 'decline'))
+            continue
         if r.get('ev') == 'injected' and r['step'].get('leg'):
             if r['step']['leg'] in declined:
                 walk = walked(r['step'], r['tick'])
@@ -372,6 +381,8 @@ if logp.endswith('.jsonl'):
     # PC whatever it leaves — shut or open — where the port's `use` clicks on until the item is tricked
     toggles = {(o.get('data') or {}).get('m_GameObject', {}).get('name') for o in raw['objects'].values()
                if isinstance((o.get('data') or {}).get('m_GameObject'), dict) and (o.get('data') or {}).get('MainValveOpen')}
+    if n >= 200:
+        evs.sort(key=lambda e: e[0])      # (a decline's leg is a tick behind its record: stable, by tick)
     for tick, leg in evs:
         words = leg.split()
         if words[0].rstrip('!') == 'use' and len(words) > 1 and words[1] in toggles:

@@ -697,7 +697,7 @@ def write_tricked_keys(ov, n, clips):
               'PCCreditAt', 'PCCreditAtLinked', 'PCShoutLinked', 'PCFixSecondsLinked',
               'PCLinkedPaysAt', 'PCHitSeconds', 'PCHitSecondsLinked', 'PCHitPlaceLinked', 'PCAffectAt', 'PCResumeHeadSeconds',
               'PCExtraCoinLinked', 'PCExtraPaysAfterHit', 'PCExtraPaysAtLinked', 'PCTrickArm', 'PCTrickFire',
-              'PCToiletPaysAt', 'PCToiletPostAt', 'PCToiletPlace', 'PCFixDepart', 'PCFixWalk', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun', 'PCHitIconLead', 'PCHitLeaveClip', 'PCHitMad',
+              'PCToiletPaysAt', 'PCToiletPostAt', 'PCToiletPlace', 'PCFixDepart', 'PCFixWalk', 'PCNearX', 'PCStandTricked', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun', 'PCHitIconLead', 'PCHitLeaveClip', 'PCHitMad',
               'PCScene', 'PCSceneLinked', 'PCScenePre', 'PCJingleAt', 'PCJingleAtLinked', 'PCHitJinglesLinked',
               'PCUseSecondsCompound', 'PCCreditAtCompound', 'PCJingleAtCompound', 'PCExtraPaysAt',
               'PCSecondTricked', 'PCLinkedAlone', 'PCIconLeadTricked', 'PCIconLeadClip'):
@@ -910,6 +910,15 @@ def write_tricked_keys(ov, n, clips):
     # element's object, the movement's ticks, no tick before its first move)
     for item, walk in sorted(lap_model_s2.scene_step_fix_walks(n).items()):
         _set_key(ov['patches'], item, 'PCFixWalk', walk)
+    # the stand a tricked flow leaves him in where it faces along the floor
+    # (PCStandTricked: the flow's last action's actornextanim, 1 right / 3
+    # left — 202's weeded rake, its repair's ms1)
+    for item, ms in sorted(lap_model_s2.scene_step_stands(n).items()):
+        _set_key(ov['patches'], item, 'PCStandTricked', ms)
+    # a nearobj trigger's object: the PC x its test reads (PCNearX: the
+    # object's hotspot of the actor's name — 208's electrified tap, 179)
+    for item, x in sorted(lap_model_s2.nearobj_points(n).items()):
+        _set_key(ov['patches'], item, 'PCNearX', x)
     departs, icons = {}, {}
     for item, react in sorted(lap_model_s2.scene_step_reactions(n).items()):
         level, repair, tail, dep, icon = react

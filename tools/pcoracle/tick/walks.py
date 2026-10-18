@@ -41,7 +41,7 @@ pc = []
 for m in moved:
     if pc and m - pc[-1][1] <= GAP: pc[-1][1] = m
     else: pc.append([m, m])
-po = []; prev = None; start = None; item = None
+po = []; prev = None; start = None; item = None; pheld = False
 for l in open(os.path.join(pod, 'state.jsonl')):
     r = json.loads(l)
     if ROLE == 'Woody':
@@ -57,7 +57,12 @@ for l in open(os.path.join(pod, 'state.jsonl')):
               'item': w.get('anim')}
     else:
         rt = next((x for x in r['routines'] if x['role'] == ROLE), None)
-        if rt is not None and rt['state'] == 'moving' and rt.get('pstate') == 'idle' and not rt.get('pc_run'):
+        if rt is not None and rt.get('pc_stop') and rt.get('pstate') == 'walk':
+            # (a tick the walk step's check stops — the mover's flag down, no move on the original: a first
+            # step held at its station is no walk yet, a held one inside a walk parts it as it parts the
+            # original's moves)
+            rt = dict(rt, state='stood', held=True)
+        elif rt is not None and rt['state'] == 'moving' and rt.get('pstate') == 'idle' and not rt.get('pc_run'):
             # (a walk is over where the pawn has stopped: a co-actor's run to her fight stands its step's
             # last tick out beside him, the routine's move with it)
             rt = dict(rt, state='stood')
@@ -76,13 +81,16 @@ for l in open(os.path.join(pod, 'state.jsonl')):
             # (a state Woody's own frame sets in the last frame of a tick — the run down from a back door
             # as its strip ends — moves from the next tick's first)
             start = float(int(t) + 1) if (ROLE == 'Woody' and abs(t - int(t) - 0.8) < 0.01) else t
-            if rt.get('own') and abs(t - int(t) - 0.2) < 0.01:
+            if (rt.get('own') or pheld) and abs(t - int(t) - 0.2) < 0.01:
+                # (... and a step the check held goes on in the pawn's own turn, the second frame of its tick)
                 start = float(int(t))
         elif prev == 'moving' and start is not None:
             # (Woody arrives in the last frame of his last move's tick: the original's arrival tick is the next)
             te = float(int(t) + 1) if (ROLE == 'Woody' and abs(t - int(t) - 0.8) < 0.01) else t
+            if rt.get('held') and abs(t - int(t) - 0.2) < 0.01:
+                te = float(int(t))        # (held in the pawn's own turn of the tick after its last move's)
             po.append((start, te, rt['item'], st)); start = None
-    prev = st
+    prev = st; pheld = bool(rt.get('held'))
 if prev == 'moving' and start is not None:
     # (a walk the replay's end cut: the original's run ends there too — the starts alone are compared)
     po.append((start, None, rt['item'] if rt else '', 'cut'))

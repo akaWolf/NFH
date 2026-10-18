@@ -173,7 +173,16 @@ real thing without reading videos.
   zone is not the PC's on 204, 207-209 (the PC lap or the respawn puts him
   in the neighbour's room): WDBG_NOCATCH=1 stubs the mode-1 trigger
   predicate fcn.1003f573 (`xor eax, eax; ret 0x10` at the first tick —
-  tools/pcref/pc_catch_s2.py) for an idle lap with Woody uncatchable. When
+  tools/pcref/pc_catch_s2.py) for an idle lap with Woody uncatchable. (A
+  plan run's patch is the predicate's exit instead, `CatchExit`: the
+  predicate is every trigger's of the level, and a blanket "no" kept
+  208's nearobj `electrify` from ever firing. Its arguments are still on
+  the stack at the `ret 0x10` — the trigger's actor at esp+8, its object
+  at esp+0xc, the flags at esp+0x10 — and the catch is two entries of
+  generic/trigger.xml, a neighbour's `fight` on the object woody and
+  Woody's `die` on neighbor / mother: a yes naming Woody on either side
+  becomes a no, any other stays and is logged, `trigger`. Letting the
+  `die` through had Woody in his fear at the first sighting.) When
   the ticks stall six seconds the watchdog takes a screenshot
   (stall_<level>.xwd: Season 1's FAILED screen — a catch ends a Season 1
   level, Woody's `fear` is the catch; its idle laps park him in the hall's
@@ -436,6 +445,18 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   as the original's message did with the object out of sight (209's cow
   crap, `leg_take`). `pcmap.use_target` sends a search item's take to the
   family's container where the overlay names the mini-game's object.
+- Clicks the Season 2 runner sends as the GUI does (2026-10-18): a bare
+  `use` of a `singleuse` object (`PCMap.singleuse`: 202's pond/rake, 208's
+  altar/rat, bazar/rake_primary / _secondary, bazar/fifi_primary /
+  _secondary) is the NULL CombineMsg — NFH2's game.exe tests the flag
+  0x80 in its click handler too (fcn.00408161, 0x408268-0x40828a); a
+  UseObjectMsg had only walked him to the rakes and to Fifi, on every run
+  before. 208's rake and Fifi are a pair of bare tricks, each `_primary`
+  with an unseen `_secondary` twin (the same `use`, his smile after it):
+  the first one made, the level's script switches the other to its twin,
+  and a message on the `_primary` one walks him to a `decline` (Fifi's,
+  61 ticks after the rake's) — the runner names the twin once a
+  `_primary` has been used (`primaries`).
 - A leg the original declined after Woody had walked to its object replays
   as that walk (`gopc <room> <x>`, his x at the decline: 214's bridge 1065,
   212's throne room 1180, 205's pond 968), and so does a plain `use` the
@@ -503,7 +524,14 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   a Season 1 replay the run's own draws of the two clips (`option idles
   IdleClock,IdleKnock,…`: idle1 / idle2 as the trace has them) and his
   `decline` of an input the port is not given (the leg `decline`, in the
-  update the original builds the action in).
+  update the original builds the action in). Season 2's declines are
+  replayed the same way since 2026-10-18, a tick behind the action's
+  record (its animation is set the update after, and a Season 2 row is
+  the record of its tick): the stand it ends in is what his next walk
+  leaves. A replay's leg ends where the next input came during his
+  trick's action (`_next_until` in `wait_until`): the original cut the
+  action there (214 `armwheel`, the swiffer on the glass), and so does
+  the port's click (`World.pc_cut_action`).
   Season 2 (a level from 201 on: the traces in `wine/logs`, SetIcon per
   actor, `goto` / SHOUT / credit / bar events; `tickcmp.py` takes
   `--role=Mother|Olga`, `--bars`, `--rage`): `visits.py <n> <tag>

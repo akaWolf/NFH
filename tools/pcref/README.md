@@ -424,6 +424,23 @@ PCTrickReturn's stand is the list's tick and the jobs' (36 ticks, 3.0 s
 — it was the jobs' 35 rounded to 2.92), and it carries the run's own
 hotspot (`x`, `px`: the object the continuation step's GoTo names).
 
+2026-10-18, the probed branches. `lap_model_s2`: `nearobj_points`
+(PCNearX: a nearobj trigger's object position plus its hotspot of the
+actor's name, for the SCENE_STEPS flow whose scene shows it — 208's tap,
+179); `_goel_walk`'s lead is the list's tick elements between the SHOUT
+and the GoTo element (208's tap: its SET, 1; 210's chair: 0);
+`scene_step_stands` (PCStandTricked: the flow's last action's
+actornextanim where it faces along the floor — 202's and 208's rakes 1,
+208's elephant line and 209's fakir 3); `scene_step_leads` runs a
+TRICKED_SCENE flow's own step again where the flow names no next one
+(202's rake: 2, as the mat's); `code_stays_kept` gives the arm its scene
+(PCTrickNeedsTaken's PCScene: the rise at the list's first element, the
+drop at the wrapper's own tick — the stay is a lap's, two ticks longer
+than the list). `pc_durations_s2.py --code-keys <levels>` writes them;
+it is the mode that needs no idle-lap file (the plain `--write` pairs
+the video's spans against `s2_idle_visits.json` in NFH_SCRATCH) and may
+reorder a level's keys with nothing changed.
+
 2026-10-18, 206 whole. `lap_model_s2`: `TAKEN_ARMS` / `code_stays_taken`
 (PCWhenTaken: a station's visits once Woody has taken an item out of its
 scene — Fifi's take 14 and put 15 with the basket's blanket gone),

@@ -3845,6 +3845,63 @@ def scene_step_fix_walks(n):
     return out
 
 
+def nearobj_points(n):
+    """{mobile item: x}: the level's nearobj triggers (trigger.xml: an
+    actor's behaviour posted while he is in the object's room, on its floor
+    line and less than 15 px across from the object — GameLogic.dll
+    fcn.1003f573 at 0x1003f77f-0x1003f7d3, the object's position plus its
+    hotspot of the actor's name, fcn.10049e01) as the PC x the test reads,
+    for the SCENE_STEPS flow whose scene shows the object: 208's
+    elephant/tap_electricity, `neighbor` 430 px from its -251 — 179. On the
+    original he comes along the altar's floor from the elephant door at 8
+    px a tick, 196 in the record of 3979 and 188 in 3980's: the trigger in
+    the update of that move, 3979, the walk cut there"""
+    d = Data(n)
+    g = d.geom()
+    out = {}
+    try:
+        s = canon.read('%s/nfh2/x/%s/trigger.xml' % (canon.ROOT, canon.pc_level(n)['folder']))
+    except OSError:
+        return out
+    for am in re.finditer(r'<actor name="(\w+)">(.*?)</actor>', s, re.S):
+        for tm in re.finditer(r'<trigger object="([^"]+)" position="nearobj"', am.group(2)):
+            pt = g.point(tm.group(1), am.group(1), exact=True)
+            if pt is None:
+                continue
+            for item, row in SCENE_STEPS.get(n, {}).items():
+                if tm.group(1).replace('/', '_') in row[1]:
+                    out[item] = pt[0]
+    return out
+
+
+def scene_step_stands(n):
+    """{mobile item: 1 | 3}: the stand a SCENE_STEPS flow leaves him in
+    where it faces along the floor — its last action's record's
+    actornextanim, as code_stands reads the plain visit's (ms1 right, ms3
+    left; a SHOUT or a GoTo element after that action makes the stand
+    theirs: left out). A walk that way from the floor line starts with the
+    gait's `start` px: 202's weeded rake, whose `repair` (uselow0, ms1) is
+    the flow's last action — on the original he leaves the rake's 1170 for
+    the sea with 16 px in the first tick, 4190, and is there in 20"""
+    d = Data(n)
+    out = {}
+    for item in SCENE_STEPS.get(n, {}):
+        try:
+            ev = _scene_step_events(n, item)
+        except Exception:
+            continue
+        a = None
+        for e in ev:
+            if e[0] == 'DO' and len(e[1]) >= 2 and not str(e[1][0]).startswith('$'):
+                rec = d._record(d.real.get(e[1][0], e[1][0]), e[1][1], 'neighbor')
+                a = (rec[1].get('actornextanim') or '') if rec else ''
+            elif e[0] in ('SHOUT', 'GOEL', 'GO', 'ODO', 'WAITEVENT', 'PLACE'):
+                a = None
+        if a in ('ms1', 'ms3'):
+            out[item] = int(a[2])
+    return out
+
+
 def scene_step_leads(n):
     """{mobile item: ticks}: from the next icon to the first move after a
     SCENE_STEPS flow whose next steps pass under that icon — a step that
@@ -3852,17 +3909,23 @@ def scene_step_leads(n):
     of its own before that step's (202's mat with the crab: the rake's
     step, ICON goswim and no rake laid, then the swim step's — the repair
     done in 4076, ICON goswim in 4076 and 4077, the first move in 4078;
-    the plain visit's PCIconLead counts the same two). Flows with no such
-    step are left out"""
+    the plain visit's PCIconLead counts the same two). A flow of a trick's
+    own step (TRICKED_SCENE) that names no next step runs that step again,
+    its trick switched back, and the step then passes the same way (202's
+    weeded rake on the original: the repair done in 4188, ICON goswim there
+    by the rake's step and in 4189 by the swim's, the first move in 4190).
+    Flows with no such step are left out"""
     out = {}
     stepset = {r[1] for r in lap_steps(n)[0]}
     for item in SCENE_STEPS.get(n, {}):
-        if item in TRICKED_SCENE.get(n, ()):
-            continue
         try:
             _ev, _lv, nx = _scene_step_events(n, item, with_next=True)
         except Exception:
             continue
+        if item in TRICKED_SCENE.get(n, ()):
+            if nx is not None:
+                continue
+            nx = SCENE_STEPS[n][item][0][0]
         # (the steps after it in the lap's own state: nothing else laid)
         lv = Level(n)
         for hid, shown in LAP_PRESENT.get(n, ()):
@@ -4162,10 +4225,13 @@ def primed_flows(n):
 
 def code_stays_kept(n):
     """{mobile item: {'item': the item to be taken first, 'PCUseSeconds': the
-    stay}} of KEPT_ARMS: the station's steps run in the arm's scene, their
-    flow's ticks and the tick of the walk after it as a lap stay's
-    (code_stays); an arm with a SHOUT or a part of unknown length is left
-    out"""
+    stay, 'PCScene': its scene}} of KEPT_ARMS: the station's steps run in
+    the arm's scene, their flow's ticks and the tick of the walk after it as
+    a lap stay's (code_stays); an arm with a SHOUT or a part of unknown
+    length is left out. The arm's list is a wrapped one as the trick's is
+    (_scene_span: 205's seeing chef — the camera from the list's first
+    element to the stand's end, flags 6; on the original Woody stands
+    paused from 3550 to 3658, the chef reached in 3548 and left in 3659)"""
     d = Data(n)
     out = {}
     for item, (needs, steps, shown, hidden) in KEPT_ARMS.get(n, {}).items():
@@ -4179,6 +4245,19 @@ def code_stays_kept(n):
         if any(kind in ('shout', 'unknown') for _t, kind, _x in fl):
             continue
         out[item] = {'item': needs, 'PCUseSeconds': _secs(fl[-1][0] + 1)}
+        sp = _scene_span(d, ev)
+        if sp is not None and sp[1] == 'use':
+            # (the stay is a lap's, its seconds the flow's and the walk's
+            # tick after it: the wrapper's end is its own tick of them, not
+            # the stand's)
+            off = [t for t, k, x in fl if k == 'instant' and x.lstrip('O') in SCENE_OFF]
+            if off:
+                fl0 = sp.flags
+                sp = _Span((sp[0], off[-1]))
+                sp.flags = fl0
+        sc = _scene_secs(sp)
+        if sc:
+            out[item]['PCScene'] = sc
     return out
 
 
@@ -4358,19 +4437,26 @@ def _goel_walk(n, d, ev, actor='neighbor'):
     step's placement, the GoTo's station: _station_parts' position) to the
     element's object's hotspot, both against their room's floor line, the
     movement's ticks (walk_span) and the ticks from the SHOUT's end to its
-    first move: none — the element is pushed with a first run (the
-    sequence's update 0x1000ad52, fcn.10049246) and steps in it. 210's
-    hedgehog chair: out of it at 162 px, 15 above the floor, and back to
-    its 209 / 10 above — 15 ticks, the original's 5829-5843, the `repair`'s
-    uselow from 5845. None without one, or where its start is not placed
-    or in another room"""
+    first move: the list's elements between the two, a tick each
+    (TICK_ELEMENTS), and none for the GoTo itself — the element is pushed
+    with a first run (the sequence's update 0x1000ad52, fcn.10049246) and
+    steps in it. 210's hedgehog chair: out of it at 162 px, 15 above the
+    floor, and back to its 209 / 10 above — 15 ticks, the original's
+    5829-5843 right behind the shout's 5803-5829, the `repair`'s uselow from
+    5845. 208's tap has its SET between the SHOUT and the GoTo: the shout's
+    3998-4024, ms2 in 4025 and the walk in 4025-4052, 28 ticks. None without
+    one, or where its start is not placed or in another room"""
     g = d.geom()
     ctx = {'actor': actor}
     shout = False
+    lead = 0
     for e in ev or []:
         if e[0] == 'SHOUT':
             shout = True
+            lead = 0
             continue
+        if shout and e[0].lstrip('O') in TICK_ELEMENTS:
+            lead += 1
         if e[0] in ('GO', 'AT'):
             # (as _flow places him: the step's GoTo leaves him at the
             # object's hotspot)
@@ -4388,7 +4474,7 @@ def _goel_walk(n, d, ev, actor='neighbor'):
             if not frm or not to or not t or frm[0] != to[0] or frm[0] not in g.rooms:
                 return None
             fy = g.floor(frm[0])
-            return {'from': [frm[1], frm[2] - fy], 'to': [to[1], to[2] - fy], 'ticks': t, 'lead': 0}
+            return {'from': [frm[1], frm[2] - fy], 'to': [to[1], to[2] - fy], 'ticks': t, 'lead': lead}
     return None
 
 

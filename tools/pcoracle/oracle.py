@@ -320,6 +320,13 @@ class PlanRunner:
                 if obj + '_guarded' not in getattr(self.m, 'names', ()) and not any(o == obj + '_guarded' for o in getattr(self.m, 'placed', ())):
                     obj = self.m.placed_variant(obj, getattr(self, 'variants', {}).get(self.m.family(obj)))
                 obj = next((o[4:] for o in args[1:] if o.startswith('obj=')), obj)      # (a probe names the object)
+                # a pair of bare tricks (208's rake and Fifi: bazar/rake_primary, bazar/fifi_primary, each with
+                # an unseen `_secondary` twin whose `use` ends in his smile): the first one made, the level's
+                # script switches the other to its twin, and a message on the `_primary` one — no longer in
+                # the scene — walked him there to a decline (208: Fifi's, sent 61 ticks after the rake's)
+                if op == 'use' and obj.endswith('_primary') and getattr(self, 'primaries', None) and obj not in self.primaries \
+                        and obj[:-len('_primary')] + '_secondary' in getattr(self.m, 'singleuse', ()):
+                    obj = obj[:-len('_primary')] + '_secondary'
                 # a container that a click opens first (PCMap.closed_form: 205's tube box, pond/box, opens
                 # into pond/box_open — a message on the unseen open one was declined): the GUI's NULL
                 # combine on the closed one, then the take proper once its action has run (`_opening`)
@@ -329,9 +336,13 @@ class PlanRunner:
                     self._opening = obj; obj = closed
                     step = {'tick': tick, 'kind': 'combine', 'args': [obj, None]}
                 elif op in ('use', 'prime', 'take') and ((self.m.single_combo(obj) and obj not in getattr(self.m, 'uses', ()))
-                                                        or obj in getattr(self.m, 'games', ())):
+                                                        or obj in getattr(self.m, 'games', ())
+                                                        or (op == 'use' and obj in getattr(self.m, 'singleuse', ()))):
                     # a bare trick that is a single-object combination (101's TV), or a `game` object (206's
-                    # kukidentomat: its `use` action is the game's own clip): the GUI's NULL combine
+                    # kukidentomat: its `use` action is the game's own clip): the GUI's NULL combine. So a
+                    # `singleuse` object's bare click (the click handler's test of the flag 0x80, NFH2's game.exe
+                    # fcn.00408161 at 0x408268-0x40828a): 202's and 208's rakes, 208's Fifi — a UseObjectMsg
+                    # only walked him there
                     step = {'tick': tick, 'kind': 'combine', 'args': [obj, None]}
                 else:
                     step = {'tick': tick, 'kind': 'use', 'args': [obj]}
@@ -408,6 +419,9 @@ class PlanRunner:
                         self.acted = len(self.acts_on(obj)); self.declined = len(state['declines'])
                         return [again]
                 if op in ('usewith', 'use'): self.tricked[args[0]] = tick
+                if op == 'use' and isinstance(self.target, str) and self.target.endswith('_primary'):
+                    if not hasattr(self, 'primaries'): self.primaries = set()
+                    self.primaries.add(self.target)
                 if op == 'use' and self.cur_step.get('kind') == 'combine' and self.cur_step['args'][1] is None:
                     res = next((name for name, ings, game in self.m.combos if len(ings) == 1 and ings[0] == self.cur_step['args'][0] and '/' in name), None)
                     if res:
@@ -621,6 +635,19 @@ class CatchExit(gdb.Breakpoint):
         try:
             eax = int(gdb.parse_and_eval('$eax')) & 0xffffffff
             if eax & 0xff:
+                # (the catch alone: the predicate is the level's every trigger's — its arguments are still
+                # on the stack at the `ret 0x10`: the trigger's actor, its object, the flags — and the catch
+                # is two of them, generic/trigger.xml's: a neighbour's `fight` on the object woody and
+                # Woody's `die` on the object neighbor / mother. One that names Woody on neither side is
+                # no catch: 208's nearobj `electrify` at the tap, which the blanket no had kept from ever
+                # firing in an uncatchable run)
+                esp = int(gdb.parse_and_eval('$esp')) & 0xffffffff
+                who, target = as_string(u32(esp + 8)), as_string(u32(esp + 0xc))
+                if who is not None and target is not None and who != 'woody' and target != 'woody':
+                    if state['tick'] - getattr(self, 'last_trigger', -100) >= 12:
+                        emit({'tick': state['tick'], 'ev': 'trigger', 'who': who, 'target': target, 'flags': u32(esp + 0x10)})
+                    self.last_trigger = state['tick']
+                    return False
                 gdb.execute('set $eax = 0', to_string=True)
                 if int(gdb.parse_and_eval('$eax')) & 0xff:
                     # the proxy took no register write: the entry stub, and this hook retires

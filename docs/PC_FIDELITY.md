@@ -5298,6 +5298,48 @@ lengths: none of the 137 clips of the 38 runs was on its tick. Under the
 profile the job is the original's (runtime/README.md "his idle job"): all
 137 on their ticks, start and length (`tools/pcoracle/tick/idle.py`).
 
+**The branches no run had played (2026-10-18).** Three faults of the
+oracle's runner had kept whole flows of the profile off the original. Its
+uncatchable patch answered "no" at the exit of the level's trigger
+predicate (fcn.1003f573) for every trigger, so 208's nearobj `electrify`
+— a trick of tricks.xml — never fired in any run: the predicate's
+arguments are still on the stack at its `ret 0x10` (the trigger's actor,
+its object, the flags) and the catch is two of generic/trigger.xml's
+entries, a neighbour's `fight` on the object woody and Woody's `die` on
+neighbor / mother; only those are answered now. A bare click on a
+`singleuse` object (the Loader's flag 0x80: 202's pond/rake, 208's
+altar/rat, bazar/rake_* and bazar/fifi_*) is the GUI's CombineMsg with no
+second object (game.exe fcn.00408161, 0x408268-0x40828a), where the
+runner's UseObjectMsg only walked him to it. And 208's rake and Fifi are
+a pair — each `_primary` with an unseen `_secondary` twin whose `use` ends
+in his smile; the first one made, the script switches the other to its
+twin and a message on the `_primary` walks him to a `decline`. Probed
+with the runner mended: 202 `armfull` (the rake laid and weeded: five
+records), 207 `armtowel` / `armtowel2` (the hedgehog towel alone, the
+dive onto the Mother's chair), 208 `armfull` (the tap: the trigger in
+3979) and `armfull2` (the whole plan, seven records, the level done in
+4643), 214 `armwheel` (the loaded pistol; the grog and the wheel
+declined — the grog is `grog_guarded` while the captain drinks, the
+wheel's bridge/steering there only after his `crash`).
+
+What they showed, carried (runtime/README.md "The branches no run had
+played"): an input during Woody's Season 2 action cuts it — the queue's
+query fcn.1004abcf over the jobs' interruptible byte, his pick-up the one
+that is not —; his `decline` is fifteen records and leaves him in ms2;
+the tap's trigger is the PC's place on the PC's tick (188 px, the update
+of the move, where the scene's distance had it 1.4 ticks early: the
+table of nearobj items had never been read, the test asked the pawn's
+NFH2Path and only Woody has one) and its handler's flow sets no icon;
+the weeded rake's step walks where the unlaid one passes and its repair
+leaves him facing his way; the seeing chef's arm has the camera as the
+blind one's has; a back door with no climb in the scene still takes its
+walk up. 202, 205, 208's tap and 214 are on their ticks for every role
+with it. Not yet: 208's rake with Fifi gone (the call taken 23 ticks
+after it is built, the neighbour by then on his way; 64 ticks early at
+the flow's end here) and 207's dive onto the Mother's chair (her chair's
+`leave` before her walk, the scene from the dive, 13 ticks early at the
+repair) — listed with their numbers in the same place.
+
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is
 the water turned back on after the neighbour has closed it: his lap-1
 chain closes `bas/valve_on` (61.3, case 1), vents the heater (77.3), and at
