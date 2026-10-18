@@ -252,7 +252,11 @@ class Recorder:
                 'state': wd.state, 'anim': wd.anim.anim.name,
                 'locked': wd.input_locked, 'hidden': wd.hidden,
                 'sprite_hidden': wd.sprite.hidden,
-                'sneak': wd.sneaking},
+                'sneak': wd.sneaking,
+                # (the PC profile's walk step stopped for a tick by a walking
+                # actor ahead — Pawn._pc_walk_check: no move, the mover's
+                # flag down; a key of that profile's rows alone)
+                **({'pc_stop': 1} if (wd._step is not None and wd._step.get('pc_stop')) else {})},
             'cam': [round(v.cam.x, 3), round(v.cam.y, 3)],
             'mouse': [round(self.mouse[0]), round(self.mouse[1])],
             'doors_active': doors,

@@ -788,7 +788,12 @@
       "obj": "bottomright/rubberbag",
       "x": 990,
       "px": -80,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "close": 1,
+       "open": 1,
+       "take": 1
+      }
      }
     }
    }
@@ -929,7 +934,12 @@
       "obj": "bottomleft/toybox",
       "x": 990,
       "px": -80,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "close": 3,
+       "open": 3,
+       "take": 3
+      }
      }
     }
    }
@@ -1073,9 +1083,9 @@
    "set": {
     "PCApproach": {
      "Woody": {
-      "obj": "topleft/kukidentomat_open",
-      "x": 389,
-      "px": -13,
+      "obj": "topleft/kukidentomat",
+      "x": 396,
+      "px": -38,
       "routes": {}
      }
     }

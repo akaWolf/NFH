@@ -3509,29 +3509,32 @@ the original calls a paid record's credit again and adds nothing — 201's
 the whole run — every icon, arrival, first move, credit and pause of the
 neighbour's — and the others' clocks with him (the Mother's bubble by
 `visits.py <n> armm1 --role=Mother`; each actor's walks, the first move
-and the tick after the last, by `walks.py <n> armm1 <role>`):
+and the tick after the last, by `walks.py <n> armm1 <role>` — Woody's
+with them since 2026-12-26, "Woody's walks" below):
 
-| level | the Mother's icons | off | her walks | off | Olga's walks | off | the neighbour's walks | off |
-|---|---|---|---|---|---|---|---|---|
-| 201 | – | – | – | – | 3 | 0 | 17 | 0 |
-| 202 | – | – | – | – | 13 | 0 | 19 | 0 |
-| 203 | – | – | – | – | – | – | 15 | 0 |
-| 204 | – | – | – | – | 1 | 0 | 28 | 0 |
-| 205 | – | – | – | – | 11 | 0 | 34 | 0 |
-| 206 | 8 | 0 | 3 | 0 | – | – | 35 | 0 |
-| 207 | 50 | 0 | 20 | 0 | 5 | 0 | 28 | 0 |
-| 208 | 32 | 14 | 21 | 10 | – | – | 22 | 0 |
-| 209 | 28 | 0 | 19 | 0 | – | – | 25 | 0 |
-| 210 | 20 | 0 | 3 | 0 | 4 | 0 | 31 | 0 |
-| 211 | – | – | 20 | 0 | 16 | 0 | 26 | 0 |
-| 212 | 55 | 0 | 55 | 0 | – | – | 42 | 0 |
-| 213 | 15 | 0 | 15 | 0 | 11 | 0 | 29 | 0 |
-| 214 | 28 | 0 | 19 | 0 | 15 | 0 | 39 | 0 |
+| level | the Mother's icons | off | her walks | off | Olga's walks | off | the neighbour's walks | off | Woody's walks | off |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 201 | – | – | – | – | 3 | 0 | 17 | 0 | 21 | 0 |
+| 202 | – | – | – | – | 13 | 0 | 19 | 0 | 14 | 0 |
+| 203 | – | – | – | – | – | – | 15 | 0 | 10 | 0 |
+| 204 | – | – | – | – | 1 | 0 | 28 | 0 | 12 | 0 |
+| 205 | – | – | – | – | 11 | 0 | 34 | 0 | 12 | 0 |
+| 206 | 8 | 0 | 3 | 0 | – | – | 35 | 0 | 11 | 0 |
+| 207 | 50 | 0 | 20 | 0 | 5 | 0 | 28 | 0 | 17 | 0 |
+| 208 | 32 | 0 | 21 | 0 | – | – | 22 | 0 | 17 | 0 |
+| 209 | 28 | 0 | 19 | 0 | – | – | 25 | 0 | 12 | 0 |
+| 210 | 20 | 0 | 3 | 0 | 4 | 0 | 31 | 0 | 22 | 0 |
+| 211 | – | – | 20 | 0 | 16 | 0 | 26 | 0 | 16 | 0 |
+| 212 | 55 | 0 | 55 | 0 | – | – | 42 | 0 | 25 | 0 |
+| 213 | 15 | 0 | 15 | 0 | 11 | 0 | 29 | 0 | 25 | 0 |
+| 214 | 28 | 0 | 19 | 0 | 15 | 0 | 39 | 0 | 26 | 0 |
 
 A walk the port plays as a part of a clip pairs with nothing there (the
 neighbour's runs inside a tricked flow — a rush, a repair's walk —, 213's
-Olga out of the sunk boat to her fight); 208's Mother is off from 3258 by
-the one thing left open for her, below. 208's replay takes the two legs the original never played (a `use`
+Olga out of the sunk boat to her fight). Woody's are cut where the
+original's are: at a back door's clips (the walk up to its hotspot and
+the run down from the far door are his movement's steps on either side),
+at a scene's pause and at a tick the walk step's check stops him. 208's replay takes the two legs the original never played (a `use`
 of the rake and of Fifi it timed out on, Woody standing at their hotspots)
 as walks there (`tools/pcoracle/oracle2plan.py`), as it does a declined
 leg he walked to (214's bridge, 212's throne room, 205's pond). A pick-up
@@ -3827,13 +3830,85 @@ repair (the lap's passing steps follow a tricked flow as the plain one:
 PCShoutTail a tick — the repair done in 2696, ICON pingpong in 2697) and
 the seeing chef's arm.
 
+**Woody's walks** (2026-12-26) — his 240 walks of the fourteen runs start
+and end on the original's ticks, the walk up to a back door and the run
+down behind it with them (`walks.py <n> armm1 Woody`; the table above).
+His walks are the same movement as the others' (fcn.10009889 a tick, one
+axis a step, fcn.10009177's waypoints); what the port's own frames and
+the mobile scene had put between:
+
+- **His tick.** Woody's walks set off in the last frame of a tick and
+  his tick is the five frames from the next one's first; the others'
+  starts a frame on. His poll of a held door pair reads the holder's
+  movement that frame ahead (`Pawn._pc_lets_go`: 203's neighbour through
+  the wall's stairs, his last step in 1311 and Woody, listed before him,
+  down from the door in 1312), and his walk step's check asks an actor
+  listed before him for its move of the tick to come
+  (`Pawn._pc_place_ahead`'s `lead`, with the peeks of that actor's own
+  check — `_pc_walk_peek`, `_pc_run_peek`, `_pc_arrive_peek`: 208's
+  Mother ahead of him along the altar's floor, 990 after her move as he
+  steps to 1044 in 4937; 213's neighbour on his way round him). A hideout's
+  `leave` ends on its last tick's last frame (212's statue: built in 3358,
+  the first move in 3368).
+- **A frame counted once.** A stretch or a door's run stood out on a step
+  whose own run before it (`pc_prehold`) ended in that frame has no frame
+  behind it (`pc_pre_end`: 203's oil can, the stairs' run from 801; 214's
+  pillar over its stairs, from 8694).
+- **The mover's flag.** 0x80000 comes up with a movement's first step
+  (0x1000991b) and goes down on a stopped one: a walk set off and not yet
+  moved is a standing actor to those before it in the tick (`_pc_fresh`),
+  and a stopped step stays one through its retry (`pc_stop`, the
+  recorder's key in Woody's row). 213: the neighbour, on his round about
+  Woody at the carnivore, walks round him as Woody's first step is tried
+  and stopped five ticks running (3729-3733).
+- **Places on a run.** An actor on its way up to a station or down from a
+  back door is where its run's ticks have brought it, not at the end
+  (`_pc_station_gone`, `_pc_descent_gone`): 208's Mother up to her
+  dressing room stands Woody behind her through 4946, 212's neighbour
+  down from the back door stands him under it in 3377 and 3378 — a back
+  door's walk up is checked a tick as the floor is (`_pc_climb_check`).
+- **No move.** A click on the object he stands at, or on another whose
+  `woody` hotspot is the same point, walks nowhere and he is put on its
+  use spot (205's glasses; 207's tap and diving board, 650 / 240 both); a
+  station on the floor line ends with the last step along (207's
+  barbecue); a pass's run down that ends on the target lasts its own
+  steps (206's dumbbell: nine moves, the action the tick after).
+- **Straight on.** On the target's x the movement goes straight to its
+  height: from a station to the back door over it (213's flowers, five
+  moves for the scene's nine down and fourteen up; 214's captain's door,
+  four) and to an object over the one he stands at (210's octopus over
+  the pool valve, five) — stood out where he stands. The same x counts
+  inside one room only (212's resin and the crowbar behind the back door
+  share 1186).
+- **Back doors.** The walk up is paced to Woody's own use window
+  (`_use_thr`: 213's, ten moves for 6.6), the tick the pass waits after
+  the far door's `leave` goes with that strip and the run down lasts its
+  own steps (211's cabin: `enter` 275, `leave` 288, the first step down in
+  302), and where the scene comes out on the floor the run is stood out
+  (214's bridge).
+- **A click on a run.** A click made on a pass's run down lets the pass
+  end — its last step unshared — and the new movement leaves the far
+  door's `<actor>_out` x the tick after (214: the run's nine moves in
+  6047-6055, the first step along in 6056).
+- **Where he stands.** His PC place is the object's hotspot his input
+  went to: the mini-game's object of a search item the game opens (205's
+  duck cage at 556 / 277, the container's `open` and `take` played there;
+  206's denture machine, 208's rat), Elvis for 204's rice bowl, the open
+  hatch until the neighbour's first fix shuts it (214: `first`,
+  `pc_ap_first`), level.xml's 1177 / 741 at 206's start; his stand after
+  an action is its `actornextanim` (`ms`: 214's grog leaves him in ms1 and
+  the next walk right takes 25 px with its first step), after a walk the
+  way of its last step along (212: ms1 off the stairs, Stand_Down in the
+  scene).
+
+The straight run to 212's back door brings him into the throne's room
+1.1 s sooner than the floor's way did: the two plans of 212 wait for the
+Mother's step off the floor (`whenanim Mother Walk_Down`) where they
+waited for her first step along.
+
 Open, with numbers:
 
-- What is left of the others' clocks. 208's Mother from 3258: a walking
-  Woody in her box stands her two ticks (`ms2` at 951 / 854 in 3258 and
-  3259, Woody along the floor line at 971 and 988) and a walking Woody is
-  no place yet (below) — 14 of her 32 icons and 10 of her 21 walks are two
-  ticks early from there. 213's Olga's run to the fight at the sunk boat
+- What is left of the others' clocks. 213's Olga's run to the fight at the sunk boat
   (4413-4467) is a part of her clips, not a walk of the port's. 205's
   Olga's first move, three px up to the mat's hotspot in tick 2, is a
   frame. 211's `mad` starts as his flow hands her the fight, six ticks
@@ -3845,26 +3920,26 @@ Open, with numbers:
   `hurt_low`, 53), not seen on its ticks. The other direct placements of
   the scripts (fcn.100418f6: Fifi on 208 and 210) are not read by the
   model; 201's `neighbor_entry` is the lesson's own (`TutorialPC201`).
-- Woody's own walks on the other levels (`walks.py <n> armm1 Woody`; 201's
-  21 are exact): of each run's walks, paired by time, 202 has 2 of 13 off,
-  203 5 of 10, 204 6 of 12, 205 3 of 11, 206 4 of 11, 207 2 of 17, 208 9
-  of 15, 209 5 of 12, 210 6 of 20, 211 5 of 16, 212 10 of 24, 213 5 of 24,
-  214 8 of 24 — the
-  starts are the original's, the lengths short by 3 to 8 ticks where they
-  differ (204: 159 for 163, 63 for 66, 16 for 20, 19 for 27) — not gone
-  through: the sneaking gait, the back doors and the climbs 201 has not.
 - The laugh picker's draws (fcn.1004274e, the level's byte +0x70) are not
   made: with the audience on, the original's generator is drawn from at
   each record too, and a seed alone would not give its freakouts.
-- A walking Woody is no place in Season 2 (`Pawn._pc_place`: his standing
-  places only — a station's, a replayed point's): the neighbour's walk
-  check does not see him cross. 205 `armnoglass`: Woody leaves the chef's
-  counter as the neighbour comes up to it and the original sidesteps him
-  — 278 / 278, 300 / 275, back to 270 / 272 — arriving in 2155 for the
-  port's 2144 (+11, everything after shifted by it); 205 `armearly`: Woody
-  crosses the ski walk and the original stands the neighbour three ticks
-  at 216 / 600 (`ms1` 1966-1968), the skis' stay 277 for 275 (+2). Both
-  runs are on their ticks up to those and by the same offset after.
+- The run up to a station is checked only where the scene stands it out
+  (`_pc_arrive_check`); a climb the scene has is not (`ITEM_CLIMB`). 205
+  `armnoglass`: Woody leaves the chef's counter as the neighbour comes up
+  to it and the original sidesteps him — 278 / 278, 300 / 275, three ticks
+  stood there for Woody's walk under him, back to 270 / 275 — arriving in
+  2155 for the port's 2144 (-11, everything after by it; Woody's own five
+  stopped ticks there, 2131-2135, are the port's too). 205 `armearly` is
+  on its ticks whole since Woody's walks are (24 icons, 34 + 11 + 12
+  walks). A standing actor in a back door's walk up is not walked round
+  either (`_pc_climb_check`), and a peek made for Woody's check asks the
+  third actor of a room by its place a tick older — no run has either.
+- 209's cow drops her crap in the `crap` action's 45 ticks (388-432 in the
+  run) and the object is out of sight until its end; the port's collider
+  comes on with the mobile's frame 27 of the cow's primed clip (421.4),
+  11.6 ticks sooner. The run's `take` was sent in 400 and played by the
+  original's message with the object still unseen — the replay walks him
+  there at once and takes at his arrival (`leg_take`).
 - 205's chef turns blind when his 60-tick count ends on the missing
   glasses, or as the neighbour comes for his eel with the glasses down
   (0x10023be8); the port takes the glasses' pick-up itself as the moment.

@@ -2063,6 +2063,14 @@ class TutorialPC206(_SceneFollow, Tutorial):
             pawn.pos_snap = True
             if key == 'woody':
                 self.level.entrance_location = (pawn.sprite.x, pawn.sprite.y)
+                # (his first walk leaves level.xml's point of the PC room —
+                # 1177 / 741, eleven px under bottomright's floor line: up
+                # to it in 318 and 319 on the original, then along — as the
+                # other levels' from their PCStart: World.spawn_woody)
+                from world import _PCStartPoint
+                rec = self.pc.get(key)
+                pawn._pc_depart = (float(rec[1]), float(rec[2]) - z.pc_room['floor'], pawn.sprite.x,
+                                   pawn.sprite.y, _PCStartPoint(z.pid))
         for key in ('LeftSideStair', 'RightSideStair', 'UpTransition', 'DownTransition'):
             door = self.level.door_by_pid(self._pid(self.cam_d.get(key)))
             if door is not None:

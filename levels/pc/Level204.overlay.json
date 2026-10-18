@@ -594,9 +594,9 @@
    "set": {
     "PCApproach": {
      "Woody": {
-      "obj": "wallleft/gong",
-      "x": 320,
-      "px": -50,
+      "obj": "wallleft/elvis",
+      "x": 180,
+      "px": -20,
       "routes": {}
      }
     }
@@ -711,7 +711,12 @@
       "obj": "wallright/scissors",
       "x": 1270,
       "px": 0,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "close": 1,
+       "open": 1,
+       "take": 1
+      }
      }
     }
    }

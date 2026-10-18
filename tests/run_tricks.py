@@ -2541,10 +2541,31 @@ class Driver(Recorder):
         # collider comes on with Olga's OlgaShowerPutBra, OlgaBraBehavior)
         # gets the click the moment it turns usable, not at the 8 s poke
         fire = None if usable() else usable
-        self._click_via(it, lambda: self.click_item(it))
+        wd = self.v.woody
+        if fire is not None and it.collider is not None and not it.clickable \
+                and os.environ.get('NFH_NO_DODGE') and pcprofile.is_pc() \
+                and wd is not None and not wd.frozen:
+            # a replay of the original's inputs: its UseObjectMsg walks him
+            # to the object whether the scene shows it yet or not — 209's
+            # cow crap, sent in 400 with the crap `inv` through the cow's
+            # action (388-432): the walk in 401-413, the container's `open`
+            # in 414. The mobile item takes no click before its collider is
+            # on (Level208Behaviors: the cow's primed clip's frame 27) and a
+            # click there falls on the floor behind it — he walks the
+            # item's walk now, as leg_visit does, and the click comes the
+            # moment the item takes one, where he stands — or at his
+            # arrival, as the original's message played the pick-up there
+            # with the object still out of sight (the crap's `open` in 414,
+            # its `take` in 417)
+            wd.start_move_flags()
+            wd.goto_item(it, on_arrive=lambda: self.world._woody_try_use(it))
+            poke = lambda: it.clickable and self.click_item(it)
+        else:
+            self._click_via(it, lambda: self.click_item(it))
+            poke = lambda: self.click_item(it)
         got = self.wait_until(
             lambda: any(e['type'] == typ for e in inv.items),
-            LEG_TIMEOUT, poke=lambda: self.click_item(it), fire=fire)
+            LEG_TIMEOUT, poke=poke, fire=fire)
         return got, None if got else 'no %s after take' % typ
 
     def _use_leg(self, name, typ, pred_of, wait_prime=False):

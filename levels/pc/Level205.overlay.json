@@ -576,9 +576,9 @@
    "set": {
     "PCApproach": {
      "Woody": {
-      "obj": "shop/duckcage_container",
-      "x": 470,
-      "px": 140,
+      "obj": "shop/duckcage",
+      "x": 556,
+      "px": -13,
       "routes": {}
      }
     }
@@ -768,7 +768,10 @@
       "obj": "beachleft/bangers",
       "x": 175,
       "px": 0,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "take": 3
+      }
      }
     }
    }

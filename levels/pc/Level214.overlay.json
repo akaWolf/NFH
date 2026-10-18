@@ -808,7 +808,10 @@
       "obj": "bridge/glass",
       "x": 200,
       "px": -21,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "swiffer": 3
+      }
      }
     },
     "PCWaitForRole": {
@@ -927,7 +930,10 @@
       "obj": "bridge/grog",
       "x": 975,
       "px": 0,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "pills": 1
+      }
      }
     }
    }
@@ -1119,7 +1125,12 @@
       "obj": "bottomright/hatch_closed",
       "x": 950,
       "px": -84,
-      "routes": {}
+      "routes": {},
+      "first": {
+       "obj": "bottomright/hatch_open",
+       "x": 880,
+       "px": -74
+      }
      }
     }
    }

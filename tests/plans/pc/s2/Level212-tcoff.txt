@@ -31,7 +31,10 @@ take Skeleton IT2_Dagger_rusty         # Zone01
 take Resin IT2_Resin                   # Zone03, both of them elsewhere (203)
 take! Crowbar IT2_Crowbar              # Zone05, through Zone03: a rush, out by the back door before she comes (210)
 take Corn IT2_Corn                     # Zone05
-whenanim Mother Walk_Left              # (~223) she leaves her Zone03 stand for Zone04: in no room from her pass's straight part
+whenanim Mother Walk_Down              # (~222.6) she leaves her Zone03 stand for Zone04 and is off the floor for its stairs: in no room
+                                       # from her pass's straight part (223.1). Until 2026-12-26 on her first Walk_Left (220.1): his way
+                                       # from the corn straight up to the back door over it lasts the original's four ticks since then
+                                       # (two seconds by the floor before), and he came out into Zone03 under her eyes at 222.9
 unlock! WhipStonePlate IT2_Crowbar     # Zone03 at once (236): the second ruby and the coin
 hide! StatueHidden                     # Zone03 at once (240): she comes back, the dead-end Zone05 is his
 whenusing AztecThrone                  # (255) his next sit

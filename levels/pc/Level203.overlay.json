@@ -539,7 +539,13 @@
       "obj": "groundright/olgahandbag_container",
       "x": 1040,
       "px": -60,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "use": 3,
+       "close": 3,
+       "open": 3,
+       "take": 3
+      }
      }
     }
    }

@@ -724,7 +724,11 @@
       "obj": "bottomright/rent_a_boat",
       "x": 989,
       "px": 114,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "coin": 3,
+       "coin2": 3
+      }
      }
     }
    }
@@ -863,7 +867,12 @@
       "obj": "midleft/paint",
       "x": 143,
       "px": 0,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "close": 3,
+       "open": 3,
+       "take": 3
+      }
      }
     }
    }
@@ -992,7 +1001,12 @@
       "obj": "topright/crowbar",
       "x": 1186,
       "px": 31,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "close": 1,
+       "open": 1,
+       "take": 1
+      }
      }
     }
    }
@@ -1007,7 +1021,13 @@
       "obj": "midright/spikes",
       "x": 1186,
       "px": -20,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "crowbar": 1,
+       "close": 1,
+       "open": 1,
+       "take": 1
+      }
      }
     }
    }
@@ -1067,7 +1087,12 @@
       "obj": "midleft/corn",
       "x": 1000,
       "px": -60,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "close": 3,
+       "open": 3,
+       "take": 3
+      }
      }
     }
    }
@@ -1097,7 +1122,12 @@
       "obj": "bottomleft/skeleton",
       "x": 419,
       "px": 133,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "close": 1,
+       "open": 1,
+       "take": 1
+      }
      }
     }
    }
@@ -1251,7 +1281,10 @@
       "obj": "bottomright/parrot",
       "x": 1209,
       "px": 26,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "corn": 1
+      }
      }
     }
    }
@@ -1366,7 +1399,10 @@
       "obj": "bottomright/parrot_nest",
       "x": 813,
       "px": -16,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "corn": 1
+      }
      }
     }
    }

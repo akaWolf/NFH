@@ -637,6 +637,9 @@
       "x": 207,
       "px": -10,
       "routes": {},
+      "ms": {
+       "rat": 3
+      },
       "tx": -45
      }
     }
@@ -857,7 +860,10 @@
       "obj": "elephant/elephant",
       "x": 207,
       "px": -10,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "rat": 3
+      }
      }
     }
    }
@@ -910,9 +916,9 @@
    "set": {
     "PCApproach": {
      "Woody": {
-      "obj": "altar/rat_container",
-      "x": 480,
-      "px": -90,
+      "obj": "altar/rat",
+      "x": 363,
+      "px": -76,
       "routes": {}
      }
     }
@@ -1428,6 +1434,21 @@
     }
    },
    "source": "Woody's trick action (in_c1's objects.xml, the DoActions job: the Loader's time + 2 at 12 a second, tools/pcref/pc_woody.py): use <- altar/rat_container take, the job 16 ticks"
+  },
+  {
+   "object": "IndianMagician",
+   "component": "TrickItem",
+   "zone": "Zone03",
+   "set": {
+    "PCApproach": {
+     "Woody": {
+      "obj": "amusement/fakir",
+      "x": 1243,
+      "px": -2,
+      "routes": {}
+     }
+    }
+   }
   }
  ]
 }

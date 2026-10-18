@@ -1011,7 +1011,12 @@
       "obj": "bottomleft/skeleton_tequila",
       "x": 490,
       "px": 151,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "close": 3,
+       "open": 3,
+       "take": 3
+      }
      }
     }
    }
@@ -1118,7 +1123,10 @@
       "obj": "topright/flowers",
       "x": 1000,
       "px": -50,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "take": 1
+      }
      }
     }
    }
@@ -1217,7 +1225,12 @@
       "obj": "midleft/beehive",
       "x": 130,
       "px": 0,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "close": 3,
+       "open": 3,
+       "take": 3
+      }
      }
     }
    }
@@ -1305,7 +1318,12 @@
       "obj": "bottomleft/chickenwings",
       "x": 490,
       "px": 74,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "close": 1,
+       "open": 1,
+       "take": 1
+      }
      }
     }
    }
@@ -1452,7 +1470,10 @@
       "obj": "bottomleft/termitehouse",
       "x": 186,
       "px": 39,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "jar_empty": 3
+      }
      }
     }
    }

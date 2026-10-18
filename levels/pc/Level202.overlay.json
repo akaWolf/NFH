@@ -777,7 +777,10 @@
       "obj": "beachleft/weed",
       "x": 104,
       "px": 0,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "take": 3
+      }
      }
     }
    }

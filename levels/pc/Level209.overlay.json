@@ -850,7 +850,10 @@
       "obj": "holy_cow/crap",
       "x": 254,
       "px": -23,
-      "routes": {}
+      "routes": {},
+      "ms": {
+       "take": 3
+      }
      }
     }
    }
@@ -1016,6 +1019,12 @@
        ]
       },
       "ms": 3
+     },
+     "Woody": {
+      "obj": "holy_cow/cow",
+      "x": 124,
+      "px": -3,
+      "routes": {}
      }
     }
    }
