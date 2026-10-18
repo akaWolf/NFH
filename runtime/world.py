@@ -209,6 +209,15 @@ def pc_branch_of(items, it):
             if items is not None else None
         if o is not None and o.primed:
             return name, keys
+    # the arm once Woody has taken another item out of the station's scene
+    # (Item.pc_when_taken: 206's Fifi with her basket's blanket gone — the
+    # steps take topleft/fifialone, its `take` 14 ticks for the basket's 17,
+    # its `put` 15 for 18)
+    for name, keys in (getattr(it, 'pc_when_taken', None) or {}).items():
+        o = next((x for x in items.values() if x.name == name), None) \
+            if items is not None else None
+        if o is not None and (o.item_removed or not o.inventory_items):
+            return name, dict(keys, PCPerVisit=True)
     return None, None
 
 
@@ -904,6 +913,7 @@ class Pawn:
         self._pc_leave_anim = None
         self.velocity = (0.0, 0.0)       # Pawn.Velocity — a field that
                                          # outlives the frame (cs:855-880)
+        self._pc_point_x = None          # the PC x of the floor point the next walk ends at (_pc_floor_marks)
         self._item_snap = None           # MoveToItem's head, deferred one
                                          # frame past TryUseItem (cs:1735)
         self.pos_snap = False            # marks the frame of a legal position
@@ -2450,6 +2460,13 @@ class Pawn:
                 ap = st['item'].pc_approach.get(self.role)
                 end = after = pc_ap_x(ap, st['item']) if ap else None
                 ty = (pc_ap_px(ap, st['item']) or 0) if ap else 0
+            elif st is steps[-1] and self._pc_point_x is not None:
+                # a walk to a place on the floor line a level script names
+                # in the PC room's own px (206's lesson: the Mother to 50 px
+                # beside him for the fight, fcn.1000e601) — the stretch ends
+                # there
+                end = after = self._pc_point_x
+                self._pc_point_x = None
             else:
                 continue                  # a waypoint: the stretch goes on
             if x_pc is not None and end is not None:
@@ -3747,7 +3764,7 @@ class Pawn:
             for _ in range(4):
                 st = self._step
                 if st is None or self.state != self.WALK or id(st) == key0[0] \
-                        or not self._pc_no_move(st):
+                        or not (self._pc_no_move(st) or self._pc_no_move_run(st)):
                     break
                 key0 = (id(st), self.state)
                 self._walk_on_path()
@@ -4035,6 +4052,25 @@ class Pawn:
         return not ('pc_secs' in st or 'pc_prehold' in st or st.get('pc_holding')
                     or st.get('pc_hold_run') is not None)
 
+    def _pc_no_move_run(self, st):
+        """the Season 2 step walks to the floor point under a door on the PC
+        x the pawn stands on and stands the run to that door out there
+        (`pc_hold_run`: the route's movement up or down to the near door's
+        `<actor>` hotspot): no movement along the floor on the PC — the
+        pawn is on the step's end at once and the run's ticks start in this
+        frame (206's way up from the dumbbell with Fifi on the original: off
+        the workout at 1200 / 730 in 1911, ten moves up to the stairs' 700;
+        the mobile scene's two spots 0.1 u apart cost the walk two frames,
+        and every lap after them)"""
+        if st is None or not pcprofile.is_pc() or not pcprofile.SEASON2 or st.get('kind') != 'point':
+            return False
+        pc = st.get('pc_piece')
+        if pc is None or pc.get('px') != 0 or st.get('pc_hop') is not None \
+                or st.get('pc_hold_run') is None:
+            return False
+        return not ('pc_secs' in st or 'pc_prehold' in st or st.get('pc_holding')
+                    or st.get('pc_claim_up'))
+
     def _pc1_step_done(self):
         """the Season 1 leg's step under way has no move left: its walk is
         within the arrival test (and it holds for no timed run), its climb at
@@ -4090,7 +4126,9 @@ class Pawn:
                 self._stand()
                 return
             tx, ty = self._step_target()
-            if self._pc_no_move(st0) or self._pc_no_move_door(st0):
+            if self._pc_no_move_run(st0):
+                st0['pc_snap0'] = True    # (the run's hold counts this frame: the arrival below)
+            if self._pc_no_move(st0) or self._pc_no_move_door(st0) or st0.get('pc_snap0'):
                 # the PC profile's Season 2: a floor stretch between two
                 # points of one PC x is no movement there (fcn.10009177 goes
                 # straight on) — the pawn is put on the step's end, where the
@@ -4180,7 +4218,10 @@ class Pawn:
                         if not s.get('pc_holding'):
                             s['pc_holding'] = True
                             s['pc_nb'] = self._pc_run_secs(run, nb_only=True)
-                            self._pc_hold_t = 0.0
+                            # (a step with no move of its own is reached in
+                            # the frame it became current in: the run's clock
+                            # has that frame, as a timed step's — _pc_piece_secs)
+                            self._pc_hold_t = pcprofile.GameClock.STEP if s.pop('pc_snap0', None) else 0.0
                         if self._pc_hold_t < s['pc_nb'] - 1e-9:
                             self.velocity = (0.0, 0.0)
                             self._stand()
@@ -4211,7 +4252,7 @@ class Pawn:
                         s['pc_holding'] = True
                         s['pc_hold'] = self._pc_run_secs(run)
                         if 'pc_nb' not in s:
-                            self._pc_hold_t = 0.0
+                            self._pc_hold_t = pcprofile.GameClock.STEP if s.pop('pc_snap0', None) else 0.0
                     if self._pc_hold_t < s['pc_hold'] - 1e-9:
                         self.velocity = (0.0, 0.0)
                         self._stand()
@@ -8067,7 +8108,9 @@ class Routine:
         br = pc_branch(self.level.items, it)
         if br is not None and not isinstance(br.get('PCUseSeconds'), list):
             br = None                     # (a scalar arm is _pc_use_seconds' own)
-        if pc_visit_ix(it, len(it.pc_use_secs)) == 0:
+        if br is not None and br.get('PCPerVisit'):
+            pass                          # (an arm each visit's own step reads: PCWhenTaken)
+        elif pc_visit_ix(it, len(it.pc_use_secs)) == 0:
             # ... decided as the lap's first visit ends (cases 8 and 9 read
             # the byte as they yield): the plant that dies in this lap had
             # its own visit, the wait is the next lap's
@@ -11267,8 +11310,14 @@ class DexterityState:
         if self.start_again:
             self.start_again = False
             self.start()
-        if self.update_aux and (w.can_mother_see_woody()
-                                or w.can_rottweiler_see_woody()):
+        if self.update_aux and not self.pc_total and (w.can_mother_see_woody()
+                                                      or w.can_rottweiler_see_woody()):
+            # (the remaster's rule, DexterityComponent.cs:192-199: a watcher
+            # in sight puts the game off. The PC's game object has no such
+            # test — fcn.100508a1 rates the thumb and nothing else; a
+            # watcher's business there is the catch — and 206's Mother in her
+            # deck chair is inside a hideout, blind to him: the original's
+            # run plays the denture machine under her from 2010 to 2080)
             self.update_aux = False
             self.cleanup()
             self.start_again = True
@@ -16217,6 +16266,7 @@ class World:
                 item.use_once = True
             if item.name != 'ValveMain':
                 self._get_tricked(item, True)
+                self._pc_mask_laid(item)
             act = self.level.items.get(item.activate_item_trick) \
                 if item.activate_item_trick else None
             if act is not None:
@@ -16294,6 +16344,33 @@ class World:
         self._fifi_bone_behavior(item)
         if item.use_item_multiple_times:      # Woody.cs:432-435
             item.use_once = True
+
+    def _pc_mask_laid(self, item):
+        """Season 2 under the PC profile: a trick laid on the station the
+        neighbour is standing at plays on his next visit. His step builds
+        its list in the tick his GoTo is done, with the variant in the scene
+        then (GameLogic: the step's IsVariant / isObjectPresent tests ahead
+        of its DoActions), where the mobile's stop asks IsTricked as the use
+        ends (RoutineActionUse.cs:541-553). 206's dumbbell on the original:
+        the flea blanket laid in 1852 under his workout of 1801-1910 — no
+        SHOUT, the stay its 109 ticks — and the manipulated dumbbell's flow
+        on the next lap, its credit in 2438. The visit reads untricked
+        (Item.pc_masked, cleared as the item's visit ends); a station whose
+        step waits for another actor before it reads its variant (PCWaitFor:
+        213's picnic re-picks on Olga's `boat`) keeps its own rule"""
+        if not (pcprofile.is_pc() and pcprofile.SEASON2) or item.pc_wait_for:
+            return
+        r = next((x for x in self.routines if x.role == 'Rottweiler'), None)
+        if r is None or r.state != r.USING or r.item is None or not r.actions:
+            return
+        # (the item he is using: a station whose PC step other mobile items
+        # share — the dumbbell's Fifi put before the workout, 14 ticks — is
+        # read by its own use's start here; a station on the same hotspot
+        # with a step of its own reads its variant when that step runs:
+        # 209's shoes laid hot while he is behind the Taj's curtain)
+        if r.item is not item:
+            return
+        item.pc_masked = True
 
     def _get_tricked(self, item, tricked):
         """Item.GetTricked (Item.cs:1957)"""

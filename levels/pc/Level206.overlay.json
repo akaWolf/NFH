@@ -90,7 +90,7 @@
    "set": {
     "PCLaugh": 3,
     "PCScene": [
-     0.083333,
+     0.25,
      "shout",
      2
     ],
@@ -126,6 +126,15 @@
      1,
      2
     ],
+    "PCWhenTricked": {
+     "Harpoon": {
+      "PCWhile": true,
+      "PCUseSeconds": [
+       null,
+       0.666667
+      ]
+     }
+    },
     "PCUseSeconds": [
      1.583333,
      0.583333
@@ -142,17 +151,17 @@
    "set": {
     "PCLaugh": 3,
     "PCScene": [
-     1.833333,
+     2.833333,
      "shout",
      2
     ],
-    "PCUseSecondsTricked": 15.416667,
+    "PCUseSecondsTricked": 15.5,
     "PCShout": 1,
     "PCFixSeconds": 0,
     "PCShoutTail": 0.083333,
-    "PCCreditAt": 10.083333,
+    "PCCreditAt": 10.166667,
     "PCJingleAt": [
-     10.083333
+     10.166667
     ],
     "PCUseSeconds": 16.166667
    }
@@ -1164,6 +1173,14 @@
         "Zone03"
        ]
       }
+     }
+    },
+    "PCWhenTaken": {
+     "FleaBlanket": {
+      "PCUseSeconds": [
+       1.25,
+       1.333333
+      ]
      }
     },
     "PCUseSeconds": [

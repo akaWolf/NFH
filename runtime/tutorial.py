@@ -1746,6 +1746,10 @@ class TutorialPC206(_SceneFollow, Tutorial):
         self.posts = []                   # [(offer tick, script, behaviour)]
         self.tick_n = 0
         self._acc = 0.0
+        self._first = True                # the level's first tick is still to run
+        self._lap_in = None               # the frames to the routine's release (_n_lap)
+        self._mom_in = None               # the frames to the Mother's routine's release (_m_ba3a)
+        self._hid = None                  # the tick the director first found Woody in a hideout
         self.inside = False               # the Mother in her chair (the hideout)
         self.done = False
         r = self.rott_routine
@@ -1789,6 +1793,9 @@ class TutorialPC206(_SceneFollow, Tutorial):
             if r is not None:
                 r.frozen = True
                 r.delay_start = 0.0
+                # (no bubble before a script's first icon: hers in 20 on the
+                # original, his in 106)
+                r.pc_bubble = ''
         rott = self.rott
         if rott is not None and rott.anim.has('LaughLeftInfinite'):
             rott.anim.play_looping('LaughLeftInfinite')
@@ -1848,10 +1855,33 @@ class TutorialPC206(_SceneFollow, Tutorial):
         if self.director is not None:
             self.director.tick(dt)
         if not self.done:
-            self._acc += dt
-            while self._acc >= PC_TICK - 1e-9 and not self.done:
-                self._acc -= PC_TICK
+            if self._first:
+                # the level's tick 1 runs the scripts' first steps (the
+                # original's run: the director's `step1` in tick 1, the
+                # Mother's GoTo there and her first move in tick 2): a level
+                # tick after the first frame of each PC tick — what a step
+                # sets shows from that tick's own frames on, as the routines'
+                self._first = False
+                self._acc = 0.0
                 self._level_tick()
+            else:
+                self._acc += dt
+                while self._acc >= PC_TICK - 1e-9 and not self.done:
+                    self._acc -= PC_TICK
+                    self._level_tick()
+            if self._mom_in is not None:
+                if self._mom_in <= 0:
+                    self._mom_in = None
+                    self._icon(self.mom, None)
+                    self._mother_lap()
+                else:
+                    self._mom_in -= 1
+            if self._lap_in is not None:
+                if self._lap_in <= 0:
+                    self._lap_in = None
+                    self._lap_start()
+                else:
+                    self._lap_in -= 1
         if self.follow:
             r = self.rott
             if r is not None:
@@ -1870,8 +1900,16 @@ class TutorialPC206(_SceneFollow, Tutorial):
                 getattr(self, '_%s_%s' % (s.name[0], s.step))(s)
 
     def _run_queue(self, s):
-        """the actor's queue for this tick: the running job's count, its end,
-        and the next job's first tick in the same pass"""
+        """the actor's queue for this tick — the sequence's update (vtable
+        0x100ab6c0, 0x1000ad52) as the original's runs show it tick for tick
+        (tools/pcref/lap_model_s2._flow): a job counts its ticks from its
+        first update and is done on the update after the last of them — its
+        behaviour posted and its `end` there — and the runner, going on past
+        the done job, starts the next element in that same tick; an instant
+        element (`ticks` 1, its work in `start`) takes its tick. The Mother's
+        first call on the original: the list built in 20, the leave's tick
+        21, pillow_slip from 22 (61), callneighbor from 83 (21), `call`
+        posted in 104 and her next step run there"""
         while True:
             if s.cur is None:
                 if not s.queue:
@@ -1885,7 +1923,7 @@ class TutorialPC206(_SceneFollow, Tutorial):
             at = s.cur.get('at')
             if at and s.age == at[0]:
                 at[1]()
-            if s.age >= s.left:
+            if s.age > s.left:
                 job, s.cur = s.cur, None
                 if job.get('end'):
                     job['end']()
@@ -2035,7 +2073,14 @@ class TutorialPC206(_SceneFollow, Tutorial):
         self._marker('topright/ventpipe', True)
         if self._lower():
             self._msg('step3a')
-        if self._hidden():
+        # (his flag 4 is set by the pipe's `enter` in the tick he reaches it
+        # and the director's step, run before his queue, reads it on the
+        # next: the `enter` built in 754 on the original, the posts in 755)
+        if not self._hidden():
+            self._hid = None
+        elif self._hid is None:
+            self._hid = self.tick_n
+        elif self.tick_n > self._hid:
             self._post(self.mom, 'tutorial')
             self._post(self.nb, 'tutorial')
             self._marker('topright/ventpipe', False)
@@ -2072,6 +2117,8 @@ class TutorialPC206(_SceneFollow, Tutorial):
             def up():
                 self.inside = False
             jobs.append(self._job('leave', m, ['MotherGetUpPillow'], end=up))
+        else:
+            jobs.append({'ticks': 1})     # (done at its first update: an instant's tick)
         jobs.append(self._job('pillow_slip', m, ['MotherHoldPillow', 'MotherThrowPillow']))
         jobs.append(self._job('callneighbor', m, ['MotherCall'], loop='MotherStandDownInfinite',
                               end=lambda: self._post(self.nb, 'call')))
@@ -2086,8 +2133,12 @@ class TutorialPC206(_SceneFollow, Tutorial):
         """fcn.1000e172: he stands at the chair's `neighbor` hotspot (his
         GoTo there done, waiting for her) — her `order`, posted to him as
         its job ends"""
+        # (his place is the one his walk's last move left him at: read on the
+        # tick after it, the tick his own step runs again — her `order` built
+        # in 126 on the original, his GoTo done there)
         if not (self.nb.step in ('f082', 'ecb5') and self.nb.arrived is not None
-                and self.nb.arrived is self._item('topleft/deckchair')):
+                and self.nb.arrived is self._item('topleft/deckchair')
+                and self.tick_n > self.nb.arrived_tick):
             return False
         self._icon(s, 'bring_pillow')
         self._push(s, self._job('order', self.mother, ['MotherOrder'], loop='MotherStandDownInfinite',
@@ -2117,7 +2168,8 @@ class TutorialPC206(_SceneFollow, Tutorial):
 
     def _m_bf25(self, s):
         if s.take('tutorial'):
-            self._icon(s, 'neighbor')
+            # (no icon of this step's own: `neighbor` is the next one's, set
+            # as the call's list ends — 861 on the original)
             self._m_call(s)
             s.step = 'be25'
 
@@ -2130,9 +2182,12 @@ class TutorialPC206(_SceneFollow, Tutorial):
         self._icon(s, '')
         if s.take('mother_pillow'):
             # (the record `time` ticks after the job's first)
+            # (... the tick after the job's first plus the time, fcn.1000140b
+            # before the tick's increment: the fart's first update in 1045 on
+            # the original, time 15, the credit in 1061)
             rec = int(self.pc.get('fart_record') or 0)
             self._push(s, self._job('fart', self.mother, ['MotherSitFart'],
-                                    at=(rec + 1, self._fart_pays) if rec else None, end=self._fart_end))
+                                    at=(rec + 2, self._fart_pays) if rec else None, end=self._fart_end))
             s.step = 'bd04'
 
     def _fart_pays(self):
@@ -2163,22 +2218,30 @@ class TutorialPC206(_SceneFollow, Tutorial):
             else:
                 from world import pc_room_x
                 gap = self.pc.get('fight_gap') or 50
-                hx = pc_room_x(z, rott.sprite.x)
-                mx = pc_room_x(z, m.sprite.x) if m.zone is z else hx - gap
+                # (their places in the PC room: the stations' hotspots they
+                # stand on — his 333, hers 245 — where the room's linear map
+                # of the mobile x is tens of px off)
+                pl = rott._pc_place()
+                hx = pl[0] if pl else pc_room_x(z, rott.sprite.x)
+                pm = m._pc_place() if m.zone is z else None
+                mx = pm[0] if pm else (pc_room_x(z, m.sprite.x) if m.zone is z else hx - gap)
                 tx = hx - gap if mx <= hx else hx + gap
-                m.pc_run = True
-                m.in_urgent = True
 
+                # (a walk: fcn.1000eb19 writes no gait — the original's run,
+                # mg2 from 245 / 364 in 1087 to 283 / 390 in 1100, fourteen
+                # moves, the fight built in 1101)
                 def arrive():
                     s.walking = False
                     s.arrived = 'fight'
-                    m.pc_run = False
-                    m.in_urgent = False
+                    s.arrived_tick = self.tick_n + 1
                 s.walking = True
+                m._pc_point_x = int(round(tx))    # (the walk's end in the room's px: Pawn._pc_floor_marks)
                 if not m.goto_zone(z, _port_x(z, tx), on_arrive=arrive):
                     arrive()
+                    s.arrived_tick = self.tick_n
+                m._pc_point_x = None
                 return
-        if s.arrived != 'fight':
+        if s.arrived != 'fight' or not self.tick_n > s.arrived_tick:
             return
         rott = self.rott
 
@@ -2196,9 +2259,16 @@ class TutorialPC206(_SceneFollow, Tutorial):
 
     def _m_bb39(self, s):
         self._post(self.aux, 'tutorial')
-        self._icon(s, None)
+        s.step = 'ba3a'
+
+    def _m_ba3a(self, s):
+        """0x1002ba3a: her way back to the chair — the null icon and the GoTo
+        in this tick, her first move the next's (1143 and 1144 on the
+        original): her routine takes her walk over on the tick's last frame
+        (tick())"""
+        self._icon(s, '')
         s.step = None
-        self._mother_lap()
+        self._mom_in = 4
 
     def _mother_lap(self):
         """her lap: the mobile End1's (TutorialScriptCameraNFH2206.cs:151-163:
@@ -2264,12 +2334,16 @@ class TutorialPC206(_SceneFollow, Tutorial):
         if not self._goto(s, self.rott, pil, run=True):
             return
         self._leave_station(s)
-        end = None
+        jobs = [self._job('take', self.rott, ['TakeHigh'])]
         if manip:
-            def end():
-                # the switch back to the plain pillows (0x1002ec4c)
+            def back():
+                # the switch back to the plain pillows (0x1002ec4c): the
+                # list's next element, a tick (the take done in 973 on the
+                # original, his next step's ICON in 974; the first round's,
+                # with no switch, in the take's done tick, 216)
                 pil.tricked = False
-        self._push(s, self._job('take', self.rott, ['TakeHigh'], end=end))
+            jobs.append({'ticks': 1, 'start': back})
+        self._push(s, *jobs)
         s.step = nxt
 
     def _n_ef9e(self, s):
@@ -2283,9 +2357,17 @@ class TutorialPC206(_SceneFollow, Tutorial):
 
         def given():
             self._post(self.mom, 'mother_pillow')
-            if camera_off:
-                self.follow = False      # Eebbf, done at its first update
-        self._push(s, self._job('give', self.rott, ['TakeLeft'], end=given))
+
+        def camera():
+            self.follow = False          # Eebbf, done at its first update
+        jobs = [self._job('give', self.rott, ['TakeLeft'], end=given)]
+        if camera_off:
+            # (the camera's element after the give: its tick — `mother_pillow`
+            # posted in 285 on the original, his next step's ICON in 286; the
+            # second round's list ends on the give, the post and ICON
+            # m_hurt_n in one tick, 1043)
+            jobs.append({'ticks': 1, 'start': camera})
+        self._push(s, *jobs)
         s.step = nxt
 
     def _n_ee4d(self, s):
@@ -2300,7 +2382,13 @@ class TutorialPC206(_SceneFollow, Tutorial):
         if rott.anim.has('WaitWatch') and (rott.anim.anim is None or rott.anim.anim.name != 'WaitWatch'):
             rott.anim.play_looping('WaitWatch')
         if s.take('tutorial'):
-            self.follow = True           # Ef51a
+            # Ef51a: the camera's element, pushed onto his queue — its first
+            # update, the tick after, stores the scene's flag, and Woody,
+            # whose queue runs before his, is passed over from the tick
+            # after that (the director's posts in 755 on the original, the
+            # flag in 757, Woody paused from 758)
+            self._push(s, {'ticks': 1, 'end': lambda: setattr(self, 'follow', True)})
+            return
         if s.take('call'):
             self._leave_station(s)
             s.step = 'ecb5'
@@ -2327,19 +2415,39 @@ class TutorialPC206(_SceneFollow, Tutorial):
 
         def shouted():
             self.follow = False          # Eebbf
-        self._push(s, {'ticks': ticks,
-                       'start': lambda: self._clip(rott, ['AngryEasyUp', 'AngryHard'], ticks),
-                       'end': shouted})
+        # (the SHOUT's element: its first update builds the shout's action,
+        # whose job runs from the next — a tick and the action's own; the
+        # list built in 1143 on the original, shout2 in 1144, the lap's first
+        # step in 1173)
+        # (... and the SHOUT's end callback drops the scene's flag as the
+        # shout's job ends, the element's last tick — Woody free from 1173)
+        self._push(s, {'ticks': ticks + 1,
+                       'start': lambda: self._clip(rott, ['AngryEasyUp', 'AngryHard'], ticks + 1),
+                       'at': (ticks + 1, shouted)})
         s.step = 'lap'
 
     def _n_lap(self, s):
-        """0x1002e63c: the lap, the mobile's loop from its selected index"""
-        s.step = None
-        self._icon(s, None)
+        """0x1002e63c: the lap, the mobile's loop from its selected index —
+        the step sets its icon and calls its GoTo in this tick, the mover's
+        first move is the next's (ICON fifi in 1173 on the original, the
+        first move in 1174): the routine takes over a tick on, the lap's
+        first station's icon up meanwhile"""
         r = self.rott_routine
         if r is not None and len(self.base) > 4:
             r.actions = list(self.base)
             r.index = 4
+            it = self.level.items.get(r.actions[4].get('item')) if r.actions[4].get('item') else None
+            self._icon(s, (it.bubble_icon_active or it.bubble_icon) if it is not None else None)
+        s.step = None
+        # (the routine starts its walk in the frame after it is released:
+        # released on the last frame of this tick, its first move is the
+        # first frame of the next — tick())
+        self._lap_in = 4
+
+    def _lap_start(self):
+        self._icon(self.nb, None)
+        r = self.rott_routine
+        if r is not None and len(self.base) > 4:
             r.unfreeze(start_next=True)
         self.done = True
 

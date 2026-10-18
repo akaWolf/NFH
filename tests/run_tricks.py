@@ -2301,7 +2301,11 @@ class Driver(Recorder):
                     # NFH_DEX_LOSE=1 leaves it to the wobble (a held-still
                     # player loses: the `failed` action's test)
                     if not os.environ.get('NFH_DEX_LOSE'):
-                        ds.pc_move = (ddx * 0.5, ddy * 0.5)
+                        # (a replay of the original's inputs plays the game as
+                        # the oracle did — every tick at the top rate,
+                        # WDBG_MINIGAME=perfect: the thumb all the way back)
+                        k = 1.0 if os.environ.get('NFH_NO_DODGE') else 0.5
+                        ds.pc_move = (ddx * k, ddy * k)
                     continue
                 ds.input = (ddx * 30.0, -ddy * 30.0)
         return on

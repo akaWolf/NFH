@@ -3465,7 +3465,7 @@ scenes' pauses off their tick, of those paired — `visits.py <n> armm1
 | 203 | 16 | 0 | 0 | 0 / 0 | 4 | 0 | 3 | 0 |
 | 204 | 28 | 0 | 0 | 0 / 0 | 5 | 0 | 4 | 0 |
 | 205 | 24 | 0 | 0 | 0 / 0 | 4 | 0 | 4 | 0 |
-| 206 | 30 | 30 | 24 | 0 / 1 | 4 | 4 | 7 | 7 |
+| 206 | 30 | 0 | 0 | 0 / 1 | 4 | 0 | 7 | 0 |
 | 207 | 35 | 0 | 0 | 0 / 0 | 6 | 0 | 8 | 0 |
 | 208 | 32 | 0 | 0 | 0 / 0 | 2 | 0 | 2 | 0 |
 | 209 | 34 | 0 | 0 | 0 / 0 | 6 | 0 | 8 | 0 |
@@ -3476,8 +3476,8 @@ scenes' pauses off their tick, of those paired — `visits.py <n> armm1
 | 214 | 45 | 0 | 0 | 0 / 0 | 4 | 0 | 8 | 0 |
 
 A span is an icon to the next; one span off shifts every icon after it, so
-"off their tick" counts the shifted ones too. 202, 203, 204, 205, 207, 208,
-209, 211, 212 and 214 are on the original's ticks through the whole run —
+"off their tick" counts the shifted ones too. 202, 203, 204, 205, 206, 207,
+208, 209, 211, 212 and 214 are on the original's ticks through the whole run —
 every icon, arrival, first move, credit and pause of the neighbour's,
 207's and 214's Mother with him (her 50 and 28 icons: the chair, the pool,
 her check for him at the bar's end), 202's Olga with him (her twelve
@@ -3498,6 +3498,30 @@ and is the table's row. `armnoglass` (the tube laid with the glasses
 still on the chef: the seeing chef's arm, the nailed skis) and `armearly`
 (the tricks laid a lap early, the skis not nailed) are on their ticks but
 for one event each — the neighbour meeting a *walking* Woody, below.
+206 (the pillow lesson and three laps: 30 icons, the Mother's 8, 4
+credits, 7 pauses) took the lesson's scripts onto the sequence's own
+conventions (`TutorialPC206`: the level's first tick runs the scripts'
+first steps; a job is done on the update after its last tick, its
+behaviour posted and the next element started there; an instant element
+— the leave of a Mother who is not in her chair, the switch after the
+manipulated pillows' take, the camera's element after the first give —
+takes its tick; her `order` waits for the tick his GoTo is done in; the
+SHOUT is a tick and its action's job; the routines are released on the
+last frame of their step's tick, the first move the next tick's; the
+director reads Woody's hideout flag a tick after the pipe's `enter`; her
+walk to the fight is a walk, to 50 px beside his hotspot), and after it:
+a trick laid on the station he is standing at plays on his next visit
+(`World._pc_mask_laid`: the flea blanket under his workout), Fifi's put
+and take are topleft/fifialone's once her basket's blanket is taken
+(PCWhenTaken), the harpoon is put back a tick longer in the lap its
+rubber played (PCWhenTricked on itself), the dynamite's flow has the tick
+its step runs again in after the walk to the reling, the dumbbell's scene
+rises where the wrapper's own list starts (after Fifi's put and Olga's
+`marvel`), a floor point under a door on the PC x he stands on costs no
+frame before the run to that door (`Pawn._pc_no_move_run`), and the PC's
+minigame is not put off by a watcher in sight (the remaster's rule —
+the denture machine is played under the Mother in her chair).
+
 What 205 took: the put's next icon in its last tick (a Season 2 prime leg
 is a stay of the script's as any other, where its next step walks under an
 icon of its own — 209's shoes and the Taj's curtain have none), the
@@ -3544,7 +3568,11 @@ Open, with numbers:
   The tube box holds a thousand tubes on the PC (objects.xml `count`), one
   in the mobile's data: a tube the seeing chef took out cannot be laid
   again here.
-- 206, 210 and 213 are not gone through yet.
+- 206's dumbbell is one step of the PC's for three mobile items (Fifi's
+  put, the workout, her take): a trick laid during the put's 14 ticks is
+  still read by the workout's own start here, where the original's list
+  was built with the put.
+- 210 and 213 are not gone through yet.
 - The walk check is made for floor pieces, the run off a station and a
   repair's stood-out walk: the climb to a station, a door's runs and
   Woody's unmarked walks are not checked or placed, and a detour is stood
