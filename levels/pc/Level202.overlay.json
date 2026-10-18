@@ -691,8 +691,8 @@
     },
     "PCClipSecondsRole": {
      "Olga": {
-      "BeachLayDown": 0.92,
-      "TowelSleep": 7.58,
+      "BeachLayDown": 0.916667,
+      "TowelSleep": 7.583333,
       "TowelLaydown": 3.0,
       "BeachGetUp": 0.75
      }

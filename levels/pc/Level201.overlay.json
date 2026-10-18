@@ -14,12 +14,6 @@
    "set": {
     "PCLaugh": 3,
     "PCRunTo": true,
-    "PCClipSecondsRole": {
-     "Olga": {
-      "BuffetEat": 4.17,
-      "BuffetCrash": 2.58
-     }
-    },
     "PCScene": [],
     "PCUseSecondsTricked": 4.0,
     "PCShout": 1,
@@ -28,7 +22,13 @@
     "PCJingleAt": [
      0.333333
     ],
-    "PCUseSeconds": 5.166667
+    "PCUseSeconds": 5.166667,
+    "PCClipSecondsRole": {
+     "Olga": {
+      "BuffetEat": 4.166667,
+      "BuffetCrash": 2.583333
+     }
+    }
    }
   },
   {

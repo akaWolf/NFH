@@ -172,17 +172,17 @@
     "PCHideout": {
      "Mother": {}
     },
-    "PCClipSecondsRole": {
-     "Mother": {
-      "Hide_In": 1.0,
-      "MotherRoomIdle": 1.0,
-      "Hide_Out": 0.83
-     }
-    },
     "PCIconClipsRole": {
      "Mother": {
       "MotherRoomIdle": "",
       "Hide_Out": "fakirshop"
+     }
+    },
+    "PCClipSecondsRole": {
+     "Mother": {
+      "Hide_In": 1.0,
+      "MotherRoomIdle": 1.002778,
+      "Hide_Out": 0.833333
      }
     }
    }
@@ -1457,22 +1457,14 @@
    "source": "Woody's trick action (in_c2's objects.xml, the DoActions job: the Loader's time + 2 at 12 a second, tools/pcref/pc_woody.py): use <- holy_cow/crap take, the job 16 ticks"
   },
   {
-   "object": "MotherActionManager",
-   "component": "ActionManager",
-   "set": {
-    "ActionStartIndex": 1,
-    "LoopFromStartIndex": false
-   }
-  },
-  {
    "object": "MotherStart",
    "component": "TrickItem",
    "set": {
-    "PCUseSecondsRole": {
-     "Mother": 10.33
-    },
     "PCIconRole": {
      "Mother": "fakirshop"
+    },
+    "PCUseSecondsRole": {
+     "Mother": 10.333333
     }
    }
   },
@@ -1543,6 +1535,14 @@
    "component": "Rottweiler",
    "set": {
     "PCOrder": 2
+   }
+  },
+  {
+   "object": "MotherActionManager",
+   "component": "ActionManager",
+   "set": {
+    "ActionStartIndex": 1,
+    "LoopFromStartIndex": false
    }
   }
  ]

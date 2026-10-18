@@ -191,7 +191,8 @@
     "PCCreditAt": 4.833333,
     "PCJingleAt": [
      4.833333
-    ]
+    ],
+    "PCUseSeconds": 9.25
    }
   },
   {
@@ -437,7 +438,7 @@
       "enter": 16,
       "leave": 16,
       "jt": [
-       0,
+       3,
        1,
        -1
       ]
@@ -733,6 +734,14 @@
         "Zone03",
         "Zone04"
        ],
+       "CaptainControls": [
+        "Zone03",
+        "Zone05"
+       ],
+       "CaptainWheel": [
+        "Zone03",
+        "Zone05"
+       ],
        "Hatch": [
         "Zone03",
         "Zone02"
@@ -823,6 +832,18 @@
         "Zone01",
         "Zone02",
         "Zone03"
+       ],
+       "CaptainControls": [
+        "Zone01",
+        "Zone02",
+        "Zone03",
+        "Zone05"
+       ],
+       "CaptainWheel": [
+        "Zone01",
+        "Zone02",
+        "Zone03",
+        "Zone05"
        ],
        "Pistol": [
         "Zone01",
@@ -962,6 +983,14 @@
         "Zone03",
         "Zone04"
        ],
+       "CaptainControls": [
+        "Zone03",
+        "Zone05"
+       ],
+       "CaptainWheel": [
+        "Zone03",
+        "Zone05"
+       ],
        "Hatch": [
         "Zone03",
         "Zone02"
@@ -997,6 +1026,16 @@
        "CaptainDoor": [
         "Zone04",
         "Zone03"
+       ],
+       "CaptainControls": [
+        "Zone04",
+        "Zone03",
+        "Zone05"
+       ],
+       "CaptainWheel": [
+        "Zone04",
+        "Zone03",
+        "Zone05"
        ],
        "Pistol": [
         "Zone04",
@@ -1045,6 +1084,16 @@
        "CaptainDoor": [
         "Zone02",
         "Zone03"
+       ],
+       "CaptainControls": [
+        "Zone02",
+        "Zone03",
+        "Zone05"
+       ],
+       "CaptainWheel": [
+        "Zone02",
+        "Zone03",
+        "Zone05"
        ],
        "Pistol": [
         "Zone02",
@@ -1167,6 +1216,38 @@
    "zone": "Zone05",
    "set": {
     "PCApproach": {
+     "Rottweiler": {
+      "obj": "bridge/steering",
+      "x": 1070,
+      "px": 0,
+      "routes": {
+       "Shower": [
+        "Zone05",
+        "Zone03",
+        "Zone02",
+        "Zone01"
+       ],
+       "Bouquet": [
+        "Zone05",
+        "Zone03",
+        "Zone04"
+       ],
+       "CaptainDoor": [
+        "Zone05",
+        "Zone03"
+       ],
+       "Pistol": [
+        "Zone05",
+        "Zone03"
+       ],
+       "Hatch": [
+        "Zone05",
+        "Zone03",
+        "Zone02"
+       ]
+      },
+      "inv": true
+     },
      "Woody": {
       "obj": "bridge/steering",
       "x": 1065,
@@ -1754,6 +1835,47 @@
    "component": "Mother",
    "set": {
     "PCOrder": 3
+   }
+  },
+  {
+   "object": "CaptainControls",
+   "component": "TrickItem",
+   "zone": "Zone05",
+   "set": {
+    "PCApproach": {
+     "Rottweiler": {
+      "obj": "bridge/steering_captain",
+      "x": 800,
+      "px": 0,
+      "routes": {
+       "Shower": [
+        "Zone05",
+        "Zone03",
+        "Zone02",
+        "Zone01"
+       ],
+       "Bouquet": [
+        "Zone05",
+        "Zone03",
+        "Zone04"
+       ],
+       "CaptainDoor": [
+        "Zone05",
+        "Zone03"
+       ],
+       "Pistol": [
+        "Zone05",
+        "Zone03"
+       ],
+       "Hatch": [
+        "Zone05",
+        "Zone03",
+        "Zone02"
+       ]
+      }
+     }
+    },
+    "PCUseSeconds": 3.833333
    }
   }
  ]

@@ -1,47 +1,39 @@
-# Level211 under the PC profile: the standard plan plus the fishing rod —
-# the PC guide's 'use bent nail with child's fishing rod'. In the port the
-# rod is an item click (tools/livediff/README.md: no longer under the
-# moved stairs' collider); the nail comes from the cabin's picture (Zone05,
-# on nobody's route) and the rod goes in on the same Zone04 window as the
-# toilet sign. Expected 8/8, and 100 with the PC overflow rule.
-# 2026-09-25 (an action's behaviour is posted as its job ends: Olga's hit
-# after the sweets' puke is her mad and fight, 6.3 s, and his lap runs 6 s
-# later from there): the child and the phone go in from Zone02 through the
-# Mother's room once she is back asleep after her lap-3 visit to the child
-# (~238; with the elements' own ticks her lap-2 visit ends as Woody parks, so
-# her sleep after it is awaited first), so the phone's 30 lands soon after
-# the boat's 20 — the overflow at 261.8 s (100).
-# 2026-10-18 (the Trick Camera): the sweets go down in the first Zone04 raid, a rush after
-# the sign and the rod — left for a second visit they fell between the life jacket's and the
-# diving gear's scenes, Woody held 139.3-147.1 and 152.7-161.9 and back at the plate only as
-# the neighbour walked in. 100 at 269.5 s with the option on or off.
+# Level211 under the PC profile, the Trick Camera on (the original's default; Level211-tcoff.txt
+# is the plan with it off). 2026-10-18 (the sweets' scene on the original's ticks — it lasts the
+# whole laxative chain, the rush, Olga's fight and the SHOUT, 3226-3452 on the original's run,
+# and holds Woody and the Mother's bar with it): the pile is laid for his lap 3 and runs in one
+# go. The life jacket and the diving gear are armed from Zone02 after his lap-2 visits (the
+# first tank kept till then), so they fire after the boat instead of two laps before it; the
+# sweets, the sign and the rod go down in the Zone04 raid ahead of the Mother's lap-2 visit to
+# the child (the dish first, the rod last: out by the stairs next to it); the boat's game and
+# the second tank in Zone01 while he is in the wc and at the rod; the child and the phone
+# through the Mother's room once she sits down after her lap-3 visit. The gauge: the sweets
+# 15 and the wc's 20, the rod 20, the boat 20, the life jacket 20 (273.6), the phone's 10 and
+# 20, and the diving gear's 20 tops it — 100 at 285.7 s, no catch.
+option trickcamera on
 take FireExtinguisher IT2_Extinguisher # Zone03 in the Mother's first sleep, from the start zone next door
 take Urinal IT2_Pissballs              # Zone02
 take ChestDrawer IT2_Coin              # Zone05 (KeepFull)
-take MumPicture IT2_Bentnail          # Zone05: the nail is only for the rod
+take MumPicture IT2_Bentnail           # Zone05: the nail is only for the rod
 take Plate IT2_Sausage                 # Zone05 (RequirePriming: primes at the Dog, PrimingItem; UnlockObjectToPrime -> Handbag)
-take CompressedAir IT2_Pressuretank    # Zone01 (KeepFull)
-usewith LifeJacket IT2_Pressuretank    # Zone02
-usewith DivingGear IT2_Extinguisher    # Zone02
-prime Dog IT2_Sausage                  # Zone03 (a Mother sleep): the held sausage's source primes on its PrimingItem (Item.cs:1548-1572, RemoveInventoryAfterRequirePriming) and unlocks + primes the Handbag (Item.WoodyPrime's ObjectToPrimeWhenPrimed / UnlockObjectToPrime)
+take CompressedAir IT2_Pressuretank    # Zone01 (KeepFull): kept for the life jacket's lap 3
+park Zone02                            # where the two early placements stood: the Dog's gate opens from here (92.6)
+wait 6
+prime Dog IT2_Sausage                  # Zone03 while the Mother is at the child (110.8)
 take Handbag IT2_Rasp                  # Zone03
+usewith! Sweets IT2_Pissballs          # Zone04, the dish first (132.0): RushToToilet, Toilet211Behavior with the sign
 usewith ToiletSign IT2_Rasp            # Zone04 (KeepAfterUse: the rasp stays; DependsOn of ToiletMen/ToiletWomen)
-usewith FishingRod IT2_Bentnail       # Zone04, the same window: ActivateItemTrick -> OlgaStandStill
-usewith! Sweets IT2_Pissballs           # Zone04: RushToToilet; with the sign tricked Toilet211Behavior (Item.cs:2373-2384) sends him to the women's toilet, sets Olga on him and pays an extra TrickDone
-take CompressedAir IT2_Pressuretank    # Zone01 again (KeepFull)
-unlock LifeBoat IT2_Rasp               # Zone01, before his lap-3 boat (218 s under the PC walks): the dexterity trick item (DexterityTrickItem, unlocker IT2_Rasp, DexterityKeepItem) — the done-pass falls out of CanWoodyUse's chain and the boat is tricked (Item.cs:1475-1507; RemoveFromRoutineAfterUseTricked)
+usewith FishingRod IT2_Bentnail        # Zone04, by the stairs (138.0): out to Zone01 before the Mother comes for the child (143.6)
+unlock LifeBoat IT2_Rasp               # Zone01 (153.7), he at the life jacket and the diving gear above
+park Zone02                            # once he has left it for the sweets (166.9)
+usewith LifeJacket IT2_Pressuretank    # Zone02 (170.9): fires on his lap-3 visit, after the boat
+usewith DivingGear IT2_Extinguisher    # Zone02 (173.5): the last coin of the pile
+take CompressedAir IT2_Pressuretank    # Zone01 again (KeepFull), after the chain's scene (199.7)
 park Zone02                            # off his way to the boat (Zone01) and the Mother's to the child (Zone04)
-wait 4                                 # with the Trick Camera off Woody parks within half a second of her getting up
-                                       # for her lap-2 visit (175.9 against 175.9-176.4): the sleep before it may
-                                       # still be up as he parks. Four seconds on it is over (off), or the sleep
-                                       # after that visit has ten more to run (on: parked at 181.5, asleep to 195.7)
-whenanim Mother MotherSleepSingle      # (~198) asleep in her chair after her lap-2 visit to the child
-whenanim Mother MotherBawlLeft         # (~229) her lap-3 visit to the child
-whenanim Mother MotherSitPillow        # (~243) back in her chair, he at the boat's reaction: the walk starts on her sit, a
-                                       # second before her sleep (v2, 2026-10-03: her bars hold through his scenes; the
-                                       # phone's coin landed at 99.94)
-usewith! OlgaChild IT2_Pressuretank    # Zone04 through her room (the Mother's action; LinkedItemTrick of the CabinPhone)
-usewith! PayPhone IT2_Coin             # Zone04: ActivateItemTrick -> CabinPhone (Zone05) + AlarmItem/CauseAlarm: the phone rings and he runs to answer it (AnswerPhoneNFH2) — 30 on the boat's 20 before they decay
+whenanim Mother MotherBawlLeft         # (209.7) her lap-3 visit to the child
+whenanim Mother MotherSitPillow        # (218.5) back in her chair: the walk starts on her sit; the boat's scene holds it (222-238)
+usewith! OlgaChild IT2_Pressuretank    # Zone04 through her room (245.4; the Mother's action, LinkedItemTrick of the CabinPhone)
+usewith! PayPhone IT2_Coin             # Zone04 (247.6): the phone rings as he comes up to the life jacket, answered after its flow
 await LifeJacket 0
 await DivingGear 0
 await Sweets 0
@@ -50,4 +42,3 @@ await OlgaChild 0
 await LifeBoat 0
 await FishingRod 0
 await 8
-

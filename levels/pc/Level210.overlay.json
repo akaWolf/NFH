@@ -210,21 +210,21 @@
       ]
      }
     },
-    "PCClipSecondsRole": {
-     "Mother": {
-      "MotherSitPillow": 1.0,
-      "MotherSleepPillow": 0.0,
-      "MotherSleepSingle": 6.67,
-      "MotherLookLoop": 15.0,
-      "MotherGetUpPillow": 1.42
-     }
-    },
     "PCIconClipsRole": {
      "Mother": {
       "MotherSleepPillow": "",
       "MotherSleepSingle": "",
       "MotherLookLoop": "",
       "MotherGetUpPillow": "neighbor"
+     }
+    },
+    "PCClipSecondsRole": {
+     "Mother": {
+      "MotherSitPillow": 1.0,
+      "MotherSleepPillow": 0.0,
+      "MotherSleepSingle": 6.694444,
+      "MotherLookLoop": 15.083333,
+      "MotherGetUpPillow": 1.416667
      }
     }
    }
@@ -832,6 +832,9 @@
       "inv": true
      }
     },
+    "PCClipSeconds": {
+     "Stand_Left": 0.555556
+    },
     "PCClipSecondsRole": {
      "Mother": {
       "MotherCall": 1.75,
@@ -846,9 +849,6 @@
       "at": "start",
       "then": 0.083
      }
-    },
-    "PCClipSeconds": {
-     "Stand_Left": 0.555556
     }
    }
   },
@@ -883,11 +883,11 @@
     },
     "PCClipSecondsRole": {
      "Olga": {
-      "OlgaShowerEnter": 1.58,
-      "OlgaShowerPutBra": 0.67,
-      "OlgaShowerWater": 10.0,
+      "OlgaShowerEnter": 1.583333,
+      "OlgaShowerPutBra": 0.666667,
+      "OlgaShowerWater": 10.083333,
       "OlgaShowerTakeBra": 0.75,
-      "OlgaShowerLeave": 1.42
+      "OlgaShowerLeave": 1.416667
      }
     }
    }
@@ -1013,9 +1013,9 @@
      }
     },
     "PCItemClipSeconds": {
-     "N2TrickItemExtra1": 0.92,
-     "N2TrickItemUseNormal": 10.0,
-     "N2TrickItemExtra2": 0.92
+     "N2TrickItemExtra1": 0.916667,
+     "N2TrickItemUseNormal": 10.083333,
+     "N2TrickItemExtra2": 0.916667
     }
    }
   },
@@ -1518,14 +1518,6 @@
    "source": "Woody's trick action (in_b2's objects.xml, the DoActions job: the Loader's time + 2 at 12 a second, tools/pcref/pc_woody.py): enter <- bar/basket the job 11 ticks; leave <- bar/basket the job 11 ticks"
   },
   {
-   "object": "OlgaActionManager",
-   "component": "ActionManager",
-   "set": {
-    "ActionStartIndex": 0,
-    "LoopFromStartIndex": false
-   }
-  },
-  {
    "object": "Olga",
    "component": "Olga",
    "set": {
@@ -1595,6 +1587,14 @@
    "component": "Mother",
    "set": {
     "PCOrder": 3
+   }
+  },
+  {
+   "object": "OlgaActionManager",
+   "component": "ActionManager",
+   "set": {
+    "ActionStartIndex": 0,
+    "LoopFromStartIndex": false
    }
   }
  ]

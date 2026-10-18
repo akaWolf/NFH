@@ -29,7 +29,7 @@
      "shout"
     ],
     "PCUseSecondsLinked": 10.25,
-    "PCShoutTail": 0.083333,
+    "PCShoutTail": 0.166667,
     "PCCreditAt": 3.416667,
     "PCJingleAt": [
      3.416667
@@ -40,6 +40,7 @@
     "PCCreditAtLinked": 3.416667,
     "PCShoutLinked": 3,
     "PCFixSecondsLinked": 1.833333,
+    "PCShoutTailLinked": 0.083333,
     "PCLinkedPaysAt": 4.916667,
     "PCUseSeconds": 11.583333,
     "PCIconLead": 3.0,
@@ -171,17 +172,17 @@
     "PCHideout": {
      "Mother": {}
     },
-    "PCClipSecondsRole": {
-     "Mother": {
-      "Hide_In": 1.0,
-      "MotherRoomIdle": 1.0,
-      "Hide_Out": 0.83
-     }
-    },
     "PCIconClipsRole": {
      "Mother": {
       "MotherRoomIdle": "",
       "Hide_Out": "fifi"
+     }
+    },
+    "PCClipSecondsRole": {
+     "Mother": {
+      "Hide_In": 1.0,
+      "MotherRoomIdle": 1.002778,
+      "Hide_Out": 0.833333
      }
     }
    }
@@ -688,7 +689,7 @@
     },
     "PCClipSecondsRole": {
      "Mother": {
-      "MotherStandDownSingle": 0.17
+      "MotherStandDownSingle": 0.166667
      }
     }
    }

@@ -329,6 +329,11 @@ S2_FREAKOUT_TICKS = (39, 40, 65)
 # the fight's end (213's 0x10038221, 207's 0x1001596a, 204's 0x10032b6f,
 # 210's 0x1001a379, 214's three: lap_model_s2's `cont` a tick each)
 S2_HIT_TAIL_TICKS = 2
+# The co-actor's place for the fight: the GoTo fcn.1000e601 builds ends at
+# his x less the gap where she stands left of him — an equal x takes the
+# left side, 0x1000e6fe-0x1000e714 — else plus it, at his height (214's
+# Olga at the bouquet: he at 367/478, she at 317/478)
+S2_FIGHT_GAP = 50
 # The Season 2 success (GameLogic fcn.10041086) hands Woody the `won`
 # behaviour (fcn.100409f8 -> fcn.1004000a); his script's filter (0x100136ab)
 # takes it on the tick after, and its step (0x100135c0) plays `triumph`

@@ -71,16 +71,16 @@
    "component": "TrickItem",
    "set": {
     "PCLaugh": 3,
-    "PCClipSecondsRole": {
-     "Mother": {
-      "MotherSitPillow": 1.67,
-      "MotherSleepLoop": 6.67,
-      "MotherLook": 15.0
-     }
-    },
     "PCJingle": true,
     "PCIconRole": {
      "Mother": ""
+    },
+    "PCClipSecondsRole": {
+     "Mother": {
+      "MotherSitPillow": 1.666667,
+      "MotherSleepLoop": 6.675926,
+      "MotherLook": 15.0
+     }
     }
    }
   },

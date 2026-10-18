@@ -331,7 +331,7 @@ class Item:
                  'pc_jingle_at', 'pc_jingle_at_linked', 'pc_hit_jingles_linked', 'pc_jingle',
                  'pc_hit_secs', 'pc_hit_after', 'pc_hit_run', 'pc_hit_secs_linked', 'pc_resume_head_secs', 'pc_extra_coin_linked',
                  'pc_extra_pays_after_hit',
-                 'pc_extra_pays_at_linked', 'pc_trick_arm', 'pc_trick_fire', 'pc_toilet_pays_at',
+                 'pc_extra_pays_at_linked', 'pc_trick_arm', 'pc_trick_fire', 'pc_toilet_pays_at', 'pc_toilet_place',
                  'pc_fix_depart', 'pc_use_secs_compound', 'pc_credit_at_compound',
                  'pc_jingle_at_compound', 'pc_extra_pays_at',
                  'enable_anim_index_control', 'anims_to_control',
@@ -1378,6 +1378,12 @@ class Item:
         # coin) this far into the wc's puke (tools/pcref/lap_model_s2.py
         # TRICKED_RUSH)
         self.pc_toilet_pays_at = d.get('PCToiletPaysAt')
+        # the PC profile's Season 2: where the rush this item's trick sends
+        # him on leaves him — [the x, the height against the floor line] in
+        # px of the PC room: the rush step's GoTo element after its action
+        # (211's sweets: the wc's `beat`, GameLogic 0x10030dc2 at 0x1003102b;
+        # tools/pcref/lap_model_s2.py toilet_place)
+        self.pc_toilet_place = d.get('PCToiletPlace')
         # the repair's walk to another object (211's sign after the wc, 203's
         # generator after the stage): the PC hotspot (x, px) his next walk
         # leaves from (lap_model_s2._repair_walk)

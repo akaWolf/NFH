@@ -1087,6 +1087,9 @@ class Level207MotherBehavior(Behavior):
         self.aux = False
         self._pc_check = False           # her get-up began: the PC check runs
         self._pc_holding = False         # she stays in the chair for him
+        self._pc_check_frame = 0         # the frame the check first ran in
+        self._pc_release_at = None       # the frame the pool's step runs in
+        self._pc_passed = False          # the check has passed: this get-up is the pool step's
         if pcprofile.is_pc() and self.poolboard is not None:
             self._wait_sets()
 
@@ -1109,6 +1112,13 @@ class Level207MotherBehavior(Behavior):
         return r is not None and r.urgent_item is None and r.state == r.USING \
             and r.item is not None and r.item.name == 'DeckChair'
 
+    def _chair_seen(self, m, rott):
+        """the Mother in her deck chair as his board step reads it: her
+        current object the chair (World._pc_inside_seen)"""
+        r = self.routine_of(m)
+        return r is not None and r.item is not None and r.item.name == 'DeckChair' \
+            and self.world._pc_inside_seen(r, r.item, rott)
+
     def _in_pool_room(self):
         """he is in the pool room: his PC room pointer the board's zone"""
         rott = self.rott()
@@ -1120,36 +1130,60 @@ class Level207MotherBehavior(Behavior):
         if not pcprofile.is_pc() or self.poolboard is None:
             return
         m = self._mother()
+        tick = int(round(1.0 / (pcprofile.TICKS_PER_SECOND * pcprofile.GameClock.STEP)))
+        if m is not None and self._pc_passed and not self._chair_use():
+            self._pc_passed = False
         if m is not None and self._pc_check:
             self._pc_check = False
             a = m.anim.anim
-            if a is not None and a.name == 'MotherGetUpPillow' \
-                    and self._chair_use() and self._in_pool_room():
-                # the check at the bar's end found him in the pool room: she
-                # sleeps on, the get-up queued behind the held sleep
+            rt = self.routine_of(m)
+            if a is not None and a.name == 'MotherGetUpPillow' and self._chair_use() \
+                    and not self._pc_passed:
+                # the check step at the bar's end (0x100141e0): its icon —
+                # the chair's again — and a tick, run again each tick while
+                # he is in the pool room; the run that finds him gone names
+                # the pool's step, whose icon and the chair's `leave` come
+                # the tick after (the original: ICON deckchair in 915 and
+                # ICON pool in 916; in 281 and 293 with him in the room)
                 m.anim.seq = ['MotherGetUpPillow']
                 m.anim.seq_index = 0
                 m.anim.hold_clip = 'MotherSleepLoop'
                 m.anim.play_single('MotherSleepLoop')
                 self._pc_holding = True
+                self._pc_check_frame = pcprofile.FRAME
+                self._pc_release_at = None
+                it = rt.item
+                rt.pc_bubble_next = it.pc_icon_role.get('Mother') or (
+                    it.bubble_mother_icon if it.special_bubble_for_mother
+                    else (it.bubble_icon_active or it.bubble_icon))
         if m is not None and self._pc_holding:
             a = m.anim.anim
+            rt = self.routine_of(m)
             if not self._chair_use() or a is None or a.name != 'MotherSleepLoop':
                 self._pc_holding = False            # cut elsewhere
                 m.anim.hold_clip = None
-            elif not self._in_pool_room():
-                self._pc_holding = False            # he has left: the pool
-                m.anim.hold_clip = None
-                m.anim._stop_single()
+            else:
+                if self._pc_release_at is None and not self._in_pool_room():
+                    k = (pcprofile.FRAME - self._pc_check_frame) // tick + 1
+                    self._pc_release_at = self._pc_check_frame + tick * k
+                if self._pc_release_at is not None and pcprofile.FRAME >= self._pc_release_at:
+                    self._pc_holding = False        # he has left: the pool
+                    self._pc_passed = True
+                    m.anim.hold_clip = None
+                    rt.pc_bubble_next = rt._pc_next_icon()
+                    m.anim._stop_single()
         rott = self.rott()
         if rott is not None and rott.anim.anim is not None \
                 and rott.anim.anim.name == 'WaitWatch' \
                 and self.action_item('Rottweiler') is self.poolboard \
-                and self._chair_use():
+                and m is not None and self._chair_seen(m, rott):
             # his board step sees her in the chair: the dive, at once
             rott.anim.ignore_infinite = True
             rott.anim.ignore_infinite_once = True
             rott.anim._stop_single()
+            rrt = self.routine('Rottweiler')
+            if rrt is not None:
+                rrt.pc_scene_poll_passed()    # (the tricked list's scene, from this frame)
 
     def play_animation(self, name):
         if pcprofile.is_pc():
@@ -2599,6 +2633,9 @@ class RottweilerMotherBehaviour(Behavior):
                 rott.anim.time_scale = pcprofile.Paced(rott.anim.time_scale * (rott.anim.sequence_seconds(rest) / total))
             rott.anim.ignore_infinite = True
             rott.anim._stop_single()
+            rrt = self.routine('Rottweiler')
+            if rrt is not None:
+                rrt.pc_scene_poll_passed()    # (the tricked list's scene, from this frame)
 
     def play_animation(self, name):
         super().play_animation(name)

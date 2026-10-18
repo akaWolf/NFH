@@ -21,13 +21,13 @@
    "set": {
     "AngerAmount": 20,
     "PCLaugh": 3,
-    "PCClipSecondsRole": {
-     "Mother": {
-      "MotherBawlLeft": 1.33
-     }
-    },
     "PCIconRole": {
      "Mother": ""
+    },
+    "PCClipSecondsRole": {
+     "Mother": {
+      "MotherBawlLeft": 1.333333
+     }
     }
    }
   },
@@ -43,7 +43,16 @@
     ],
     "PCUseSecondsTricked": 2.416667,
     "PCShout": 1,
-    "PCFixSeconds": 5.25,
+    "PCFixSeconds": 4.916667,
+    "PCHitSeconds": {
+     "Olga": 3.583333
+    },
+    "PCHitAfter": {
+     "Olga": 2.416667
+    },
+    "PCHitRun": {
+     "Olga": 2.25
+    },
     "PCCreditAt": 1.5,
     "PCJingleAt": [
      1.5
@@ -52,15 +61,17 @@
      410,
      -36
     ],
-    "PCToiletPaysAt": 2.25,
+    "PCToiletPaysAt": 2.416667,
+    "PCToiletPlace": [
+     495,
+     19
+    ],
     "PCUseSeconds": 2.0,
     "PCHurtIcon": {
-     "wait": "toilet",
+     "wait": "olgafight",
      "shout": "olgafight",
-     "fix": "toilet"
-    },
-    "PCHitSeconds": {
-     "Olga": 8.83
+     "fix": "toilet",
+     "fix_at": 0.083333
     }
    }
   },
@@ -105,7 +116,14 @@
     "PCFixSeconds": 0,
     "PCShoutTail": 0.083333,
     "PCCreditAt": 5.75,
-    "PCUseSeconds": 9.166667
+    "PCFixDepart": [
+     58,
+     63
+    ],
+    "PCUseSeconds": 9.166667,
+    "PCPassAfter": {
+     "icon": false
+    }
    }
   },
   {
@@ -185,16 +203,16 @@
     "PCHideout": {
      "Mother": {}
     },
+    "PCIconRole": {
+     "Mother": ""
+    },
     "PCClipSecondsRole": {
      "Mother": {
       "MotherSitPillow": 1.0,
       "MotherSleepPillow": 0.0,
-      "MotherSleepSingle": 6.67,
-      "MotherGetUpPillow": 1.42
+      "MotherSleepSingle": 6.694444,
+      "MotherGetUpPillow": 1.416667
      }
-    },
-    "PCIconRole": {
-     "Mother": ""
     }
    }
   },
@@ -641,6 +659,16 @@
        "LifeBoat": [
         "Zone02",
         "Zone01"
+       ],
+       "ToiletWomen": [
+        "Zone02",
+        "Zone03",
+        "Zone04"
+       ],
+       "ToiletMen": [
+        "Zone02",
+        "Zone03",
+        "Zone04"
        ]
       },
       "inv": true,
@@ -782,6 +810,16 @@
        "LifeBoat": [
         "Zone02",
         "Zone01"
+       ],
+       "ToiletWomen": [
+        "Zone02",
+        "Zone03",
+        "Zone04"
+       ],
+       "ToiletMen": [
+        "Zone02",
+        "Zone01",
+        "Zone04"
        ]
       },
       "inv": true,
@@ -817,6 +855,28 @@
    "zone": "Zone04",
    "set": {
     "PCApproach": {
+     "Rottweiler": {
+      "obj": "topleft/wcright",
+      "x": 495,
+      "px": -31,
+      "routes": {
+       "LifeBoat": [
+        "Zone04",
+        "Zone01"
+       ],
+       "LifeJacket": [
+        "Zone04",
+        "Zone03",
+        "Zone02"
+       ],
+       "DivingGear": [
+        "Zone04",
+        "Zone03",
+        "Zone02"
+       ]
+      },
+      "inv": true
+     },
      "Olga": {
       "obj": "topleft/wcright",
       "x": 495,
@@ -825,6 +885,7 @@
       "inv": true
      }
     },
+    "PCUseSeconds": 4.083333,
     "PCClipSecondsRole": {
      "Olga": {
       "OlgaWCEnter": 1.75,
@@ -838,8 +899,7 @@
       "item": "Sweets",
       "then": 0.0
      }
-    },
-    "PCUseSeconds": 3.416667
+    }
    }
   },
   {
@@ -1037,6 +1097,14 @@
        "DivingGear": [
         "Zone01",
         "Zone02"
+       ],
+       "ToiletWomen": [
+        "Zone01",
+        "Zone04"
+       ],
+       "ToiletMen": [
+        "Zone01",
+        "Zone04"
        ]
       },
       "inv": true
@@ -1556,8 +1624,33 @@
   {
    "object": "ToiletMen",
    "component": "TrickItem",
+   "zone": "Zone04",
    "set": {
-    "PCUseSeconds": 3.166667
+    "PCApproach": {
+     "Rottweiler": {
+      "obj": "topleft/wcleft",
+      "x": 325,
+      "px": -31,
+      "routes": {
+       "LifeBoat": [
+        "Zone04",
+        "Zone01"
+       ],
+       "LifeJacket": [
+        "Zone04",
+        "Zone01",
+        "Zone02"
+       ],
+       "DivingGear": [
+        "Zone04",
+        "Zone03",
+        "Zone02"
+       ]
+      },
+      "inv": true
+     }
+    },
+    "PCUseSeconds": 3.25
    }
   }
  ]

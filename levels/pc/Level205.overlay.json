@@ -723,14 +723,14 @@
       "inv": true
      }
     },
-    "PCItemClipSeconds": {
-     "N2TrickItemExtra1": 0.92,
-     "N2TrickItemUseNormal": 7.58,
-     "N2TrickItemExtra3": 2.92,
-     "N2TrickItemExtra2": 0.75
-    },
     "PCBehaviourAt": 0.333333,
-    "PCUseSeconds": 6.5
+    "PCUseSeconds": 6.5,
+    "PCItemClipSeconds": {
+     "N2TrickItemExtra1": 0.916667,
+     "N2TrickItemUseNormal": 7.583333,
+     "N2TrickItemExtra3": 2.916667,
+     "N2TrickItemExtra2": 0.75
+    }
    }
   },
   {

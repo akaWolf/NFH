@@ -238,17 +238,17 @@
     "PCHideout": {
      "Mother": {}
     },
-    "PCClipSecondsRole": {
-     "Mother": {
-      "MotherPoolLadderEnter": 3.67,
-      "MotherPoolLadderSwim": 8.33,
-      "MotherPoolLadderLeave": 4.25
-     }
-    },
     "PCIconClipsRole": {
      "Mother": {
       "MotherPoolLadderSwim": "",
       "MotherPoolLadderLeave": "deckchair"
+     }
+    },
+    "PCClipSecondsRole": {
+     "Mother": {
+      "MotherPoolLadderEnter": 3.583333,
+      "MotherPoolLadderSwim": 8.375,
+      "MotherPoolLadderLeave": 4.333333
      }
     }
    }
@@ -261,16 +261,16 @@
     "PCHideout": {
      "Mother": {}
     },
-    "PCClipSecondsRole": {
-     "Mother": {
-      "MotherSitPillow": 1.0,
-      "MotherSleepLoop": 6.67,
-      "MotherGetUpPillow": 1.42
-     }
-    },
     "PCIconClipsRole": {
      "Mother": {
       "MotherSleepLoop": ""
+     }
+    },
+    "PCClipSecondsRole": {
+     "Mother": {
+      "MotherSitPillow": 0.916667,
+      "MotherSleepLoop": 6.694444,
+      "MotherGetUpPillow": 1.5
      }
     }
    }
@@ -953,7 +953,7 @@
     },
     "PCClipSecondsRole": {
      "Olga": {
-      "BeachLayDown": 0.92
+      "BeachLayDown": 0.916667
      }
     }
    }

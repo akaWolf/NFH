@@ -46,11 +46,6 @@
    "set": {
     "PCLaugh": 4,
     "PCRunTo": true,
-    "PCClipSecondsRole": {
-     "Olga": {
-      "RickshawEnter": 2.0
-     }
-    },
     "PCScene": [
      3.916667,
      "shout"
@@ -76,7 +71,12 @@
      "shout": null,
      "fix": null
     },
-    "PCFixSeconds": 1.67
+    "PCFixSeconds": 1.67,
+    "PCClipSecondsRole": {
+     "Olga": {
+      "RickshawEnter": 2.0
+     }
+    }
    }
   },
   {
