@@ -98,6 +98,7 @@
     "PCJingleAt": [
      4.666667
     ],
+    "PCStandTricked": 3,
     "PCUseSeconds": 5.916667
    }
   },
@@ -158,8 +159,9 @@
       -59
      ],
      "ticks": 28,
-     "lead": 0
-    }
+     "lead": 1
+    },
+    "PCNearX": 179
    }
   },
   {
@@ -918,7 +920,8 @@
     "PCCreditAt": 0.5,
     "PCJingleAt": [
      0.5
-    ]
+    ],
+    "PCStandTricked": 1
    }
   },
   {

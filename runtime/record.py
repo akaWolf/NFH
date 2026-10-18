@@ -289,6 +289,9 @@ class Recorder:
                           # (the PC profile: a run of the original's the
                           # scene has no way for, under way — walks.py)
                           **({'pc_run': 1} if getattr(r, '_pc_run_inplace', False) else {}),
+                          # (... a step of his walk the walk step's check has
+                          # stopped: the mover's flag down, as Woody's row has it)
+                          **({'pc_stop': 1} if (r.pawn._step is not None and r.pawn._step.get('pc_stop')) else {}),
                           # Rottweiler.AngryMeter / AngryCountTicks, the
                           # rating's inputs (GameInfo.CalculateScore)
                           'meter': round(getattr(r.pawn, 'angry_meter', 0.0), 1),

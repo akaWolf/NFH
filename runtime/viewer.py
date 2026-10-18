@@ -355,6 +355,14 @@ class Viewer:
                 w.stored_input = click
                 return 'unhide'
             return 'hide-in'
+        if self.world.pc_action_cuttable():
+            # the PC's Season 2: an input during his trick's action cuts the
+            # action and is taken at once (World.pc_cut_action) — a click that
+            # is a message there: an object, a door or a room's floor
+            wx, wy = self.cam.screen_to_world(sx, sy, WIDTH, HEIGHT)
+            hit = (None, None) if len(click) > 2 else self._hit_at(wx, wy)
+            if hit[0] is not None or hit[1] is not None or self.level.zone_at(wx, wy) is not None:
+                self.world.pc_cut_action()
         # a locked input or a blocking animation buffers the click for the
         # replay (StoreBlockedInput, Woody.cs:652-656)
         if w.input_locked or w.anim.blocking or w.pc_acts():

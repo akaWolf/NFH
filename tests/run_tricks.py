@@ -2335,6 +2335,15 @@ class Driver(Recorder):
         while self.t < deadline:
             if pred():
                 return True
+            nu = getattr(self, '_next_until', None)
+            if nu is not None and self.world.time >= nu - 0.5 / 60.0 and self.world.pc_action_cuttable():
+                # a replay of the original's inputs: the next one came there
+                # during his trick's action and cut it (World.pc_cut_action:
+                # 214's swiffer on the glass, six records of its twelve) — the
+                # leg ends for that input to be made at its own time; held to
+                # the action's end it left the port a trick the original
+                # never had
+                return False
             if poke is not None and self.t >= next_detour \
                     and getattr(self, '_leg_zone', None) is not None:
                 # the leg's own walk was abandoned by a flee and the BFS
@@ -3509,7 +3518,12 @@ class Driver(Recorder):
                                      'why': 'unknown op'})
                 i += 1
                 continue
+            # (a replay: the time of the input after this leg's — wait_until)
+            nxt = self.legs[i + 1] if i + 1 < len(self.legs) else None
+            self._next_until = float(nxt[1]) if os.environ.get('NFH_NO_DODGE') and nxt is not None \
+                and nxt[0].rstrip('!') == 'until' and len(nxt) > 1 else None
             ok, why = fn(*args)
+            self._next_until = None
             self.results.append({'leg': ' '.join(leg), 'ok': ok,
                                  'why': why, 't': round(self.t, 1),
                                  'restarts': self.restarts})

@@ -701,6 +701,15 @@ S1_IDLE_CLIPS = {'IdleClock': 31, 'IdleKnock': 22}
 # the action built in update 3041, the animation in the records 3043-3061,
 # idle1 pushed in 3423 where the trick before it had it due in 3261)
 S1_DECLINE_TICKS = 19
+# Season 2's (NFH2's generic/objects.xml: the same action, time auto, the next
+# animation ms2; anims.xml: `decline`, 14 frames): its animation in fifteen
+# records, set the update after the one the action is built in — the update
+# of his walk's last move — and ms2 after it whatever he stood in (208 on the
+# original: the action in 1925, `decline` in the records 1927-1941, ms2 from
+# 1942; 214's two on the bridge, 10877 and 11065, after ms1). A job an input
+# cuts as it does his trick's action (World.pc_cut_action: 202's, cut in its
+# seventh record, 5189 — ms0 again and the walk a record on)
+S2_DECLINE_TICKS = 15
 # the Season 2 scripts' first move, so many ticks after the clock's origin:
 # the level update's first call a tick in (its status tick counts the time
 # the HUD clock divides by 12), the script's first step there pushing its

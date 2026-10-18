@@ -24,6 +24,8 @@
     "PCJingleAt": [
      0.25
     ],
+    "PCIconLeadTricked": 0.166667,
+    "PCStandTricked": 1,
     "PCPlain": {
      "stand": 2.333333,
      "clip": "SearchNFH2",

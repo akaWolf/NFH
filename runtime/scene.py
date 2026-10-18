@@ -332,7 +332,7 @@ class Item:
                  'pc_hit_secs', 'pc_hit_after', 'pc_hit_run', 'pc_hit_icon_lead', 'pc_hit_leave_clip', 'pc_hit_mad', 'pc_hit_secs_linked', 'pc_hit_place_linked', 'pc_affect_at', 'pc_resume_head_secs', 'pc_extra_coin_linked',
                  'pc_extra_pays_after_hit',
                  'pc_extra_pays_at_linked', 'pc_trick_arm', 'pc_trick_fire', 'pc_toilet_pays_at', 'pc_toilet_post_at', 'pc_toilet_place',
-                 'pc_fix_depart', 'pc_fix_walk', 'pc_use_secs_compound', 'pc_credit_at_compound',
+                 'pc_fix_depart', 'pc_fix_walk', 'pc_near_x', 'pc_stand_tricked', 'pc_use_secs_compound', 'pc_credit_at_compound',
                  'pc_jingle_at_compound', 'pc_extra_pays_at',
                  'enable_anim_index_control', 'anims_to_control',
                  'current_sequence', 'current_seq_index',
@@ -1506,6 +1506,14 @@ class Item:
         # the movement's ticks and the ticks before its first move, none
         # (lap_model_s2._goel_walk: 210's hedgehog chair, 208's tap)
         self.pc_fix_walk = dict(d.get('PCFixWalk') or {}) or None
+        # a nearobj trigger's object (trigger.xml): the PC x its test reads,
+        # the object's hotspot of the actor's name (lap_model_s2.
+        # nearobj_points: 208's electrified tap, 179)
+        self.pc_near_x = d.get('PCNearX')
+        # the stand a tricked visit's flow leaves him in where it faces along
+        # the floor, 1 right / 3 left (lap_model_s2.scene_step_stands: the
+        # flow's last action's actornextanim — 202's rake, its repair's ms1)
+        self.pc_stand_tricked = d.get('PCStandTricked')
         self.extra_coin_toilet_211 = False  # Item.Toilet211Behavior's latch
         self.dog_basket_210 = ref('DogBasketBehavior210')
         # AnimationsToControl (Item.cs:2676-2738)

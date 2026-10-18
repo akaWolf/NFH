@@ -4020,6 +4020,117 @@ to run it in).
   takes it for the tick's; the routine's `moving` of a visit's walk shows
   from the first).
 
+**The branches no run had played.** A handful of the profile's flows had
+never run on the original: the oracle's runner could not make them (it
+answered "no" for every trigger of the level, the tap's among them; it
+sent a `singleuse` object's bare click as a use, which only walks him
+there; it knew nothing of 208's rake-and-Fifi pair — `tools/pcoracle/
+README.md`). With the runner mended they were probed — 202 `armfull` (the
+rake laid and weeded), 205's seeing chef (`armnoglass`), 207 `armtowel`
+and `armtowel2` (the hedgehog towel alone; the dive onto the Mother's
+chair), 208 `armfull` (the electrified tap) and `armfull2` (the rake with
+Fifi gone: all seven tricks), 214 `armwheel` (the loaded pistol, the wheel
+and the grog declined) — and the replays of 202, 205, 208 `armfull` and
+214 are on their ticks for every role with what follows; the fourteen
+plan runs stay on theirs.
+
+- **An input during Woody's action** (Season 2). GameLogic.dll's message
+  handlers (UseObjectMsg 0x100469c3, GoToPosMsg 0x10046adc, CombineMsg
+  0x10046bff) offer the new job to his queue (fcn.1004abcf): each job is
+  asked from the top (its +0x14: 1 passes it on) down to the one that
+  takes it, and the jobs above that one are aborted (+0xc) when every one
+  of them is interruptible (the job's byte +4) — one that is not leaves
+  the message pending at the level's +0x60, delivered again every tick
+  (0x100443ea). His trick's action is interruptible, his pick-up is not:
+  214's swiffer on the glass (usemid) from 8270, a UseObjectMsg in 8275,
+  ms0 in 8276's record and the move in 8277's — six records of the
+  action's twelve, no trick, the item kept; 206's uselow cut in its tenth;
+  201's take0, told to walk in its seventh, played its seventeen out and
+  the walk came after (the kept click, as before). `World.pc_cut_action`
+  from `Viewer.handle_click`: a click that is a message there — an object,
+  a door, a room's floor — while `Pawn._pc_action` is under way; the
+  remaster keeps the click for the action's end. Season 1's game.exe
+  queues the click behind the action's job (unchanged).
+- **His `decline`** (Season 2: generic objects.xml, time auto, the next
+  animation ms2; anims.xml 14 frames): fifteen records from the update
+  after the one the action is built in, ms2 after it whatever he stood in
+  (208: built in 1925, 1927-1941, ms2 from 1942) — so the walk after it
+  takes no `start` px (214: off the grog's 975 to the wheel, 992 in the
+  first tick where the stand of his walk there, ms1, had made it 1000:
+  six moves, not five) — and an input cuts it as it does an action (202:
+  in its seventh record, 5189). `pcprofile.S2_DECLINE_TICKS`,
+  `World._woody_cant_use`; a replay plays the original's declines (the
+  harness's `decline` leg) — the declined input itself is not given to the
+  port, his walk to the object is.
+- **A back door's walk up where the scene has no climb.** 214's bridge
+  door from the bridge: Woody stands inside its use window on the floor,
+  the PC walks five ticks up from 800 / 200 to 170 (12027-12031) before
+  the door's `disappear` — stood out there (`Pawn._pc_climb_stand`); the
+  pass was five ticks early.
+- **A nearobj trigger on the PC's ticks** (208's tap; trigger.xml,
+  fcn.1003f573 at 0x1003f77f-0x1003f7d3): the object's room, the actor on
+  its floor line and less than 15 px across from the object's hotspot of
+  his name (`Item.pc_near_x`, PCNearX: 179) — his place the walk step's,
+  a tick's move at its last frame (`Pawn._pc_place`). The neighbour comes
+  along the altar's floor from the elephant door at 8 px a tick: 196 in
+  the record of 3979, 188 in 3980's, the trigger in the update of that
+  move and the walk cut on 188. The flow from there: the shock's clip in
+  3983-3997, the record in 3987, shout2_light built in 3996 (3998-4024),
+  ms2 in 4025 — the list's SET between the SHOUT and its GoTo element, a
+  tick (`lap_model_s2._goel_walk`'s lead) —, 28 moves to the plain tap's
+  249 / 416 (4025-4052), the repair's uselow in 4054-4067, the step he
+  was in run anew in 4068 (ICON stealmoney again) and the first move on
+  to the statue in 4069. The handler's step sets no icon: the bubble of
+  the step it ran in place of stays up through the flow
+  (`Routine.pc_walkby_icon`, Season 2 too). Until this run the tap fired
+  by the scene's distance a frame at a time, 1.4 ticks early —
+  `Routine._pc_nearobj` asked the pawn's NFH2Path, which only Woody
+  carries, and `pcprofile.S2_NEAROBJ_ITEMS` was never read.
+- **202's rake, laid and weeded.** With the rake laid the rake's step is
+  the one that walks: the mat's repair done in 4076, ICON goswim there
+  and the first move to the rake in 4077 (no passing step: the two ticks
+  of PCIconLeadTricked are the unlaid rake's), there in 4111; `crash`,
+  SHOUT 0 and the repair (the record in 4118, shout2 4140-4166, uselow
+  4168-4187); the rake switched back, its step runs again and passes —
+  ICON goswim in 4188 by the rake's step and in 4189 by the swim's, the
+  first move in 4190 (PCIconLeadTricked on the rake too:
+  `lap_model_s2.scene_step_leads`) —, 16 px in that tick: the repair
+  leaves him in ms1, facing his way (PCStandTricked, `Item.
+  pc_stand_tricked`; `lap_model_s2.scene_step_stands`). At the sea the
+  sub has long been in it: the step's run in his arrival's tick (4210) is
+  the GoTo's, the poll passes the tick after — the dive's actions in 4211,
+  the sea's `enter` in 4213 (`Routine._pc_wait_tick`: the wait counted
+  from his arrival, where a tick was credited).
+- **205's seeing chef** (the tube laid with the glasses in place: the
+  step's other arm, `take_tyre`, the tube's hide, `cut_eel`, `eat_eel`).
+  Its list is wrapped as the trick's is: the camera from the list's first
+  element to the wrapper's end, Woody paused from 3550 to 3658 for the
+  chef reached in 3548 and the next step's icon in 3659
+  (PCTrickNeedsTaken's PCScene, `lap_model_s2.code_stays_kept`); the port
+  had no scene there.
+- **207's hedgehog towel alone** (no castle laid): the fix starts the
+  action again (RestartCurrentActionAfterTricked) and the step runs again
+  in the tick its repair is done — 4189, the mat's `enter` built in 4190,
+  ICON mat throughout: no next station's icon for a tick
+  (`World.play_angry`'s `step_s2`).
+- **The walk step's check, three more places.** An actor who leaves the
+  object's own animation with his walk is still found in it by one whose
+  queue runs before his in the tick (`Pawn._pc_inv_out`: 207's Mother out
+  of her deck chair and Woody's walk past it — she waits four ticks,
+  3021-3024, where both had walked round each other). A stairs pass's run
+  from the far door's `<actor>_out` to the floor line is placed for the
+  others' checks and not checked itself (`pc_run0_direct`: the Mother's
+  first step off the pool ladder held nine ticks, 4445-4453, by the
+  neighbour on it). A back door's run down to a station at `_out`'s x on
+  the floor line lasts its own steps, none shared with a next movement's
+  first (`_pc_back_door_pace` `still`: 214's bridge, ten moves to the
+  wheel's 800 / 200 in 11544-11553).
+- **A scene's start that waits for Woody's mini-game** is done the frame
+  after the game's action ends, not with the game's own end (208
+  `armtap`, the rat's game met by the platform's scene: its two records
+  in 2162 and 2180, 36 ticks behind the runs where the two do not meet;
+  the hold let go 1.8 ticks early before).
+
 With them the fourteen runs' walks pair but for seven: 206's dynamite
 (three visits: 2336, 3912, 5328 — below), the `beat` exits (a GoTo
 element in depth alone, the scene's x kept: 211's neighbour out of the
@@ -4047,14 +4158,38 @@ Open, with numbers:
   the object's clip of the mobile's affect, not timed to the leave's
   ticks.
 - A flow's walk is not interrupted by a walk-by trick on its way (the
-  notice is off it); 208's tap's repair walk is the code's alone (no run
-  of the original has it: 28 ticks from the altar's 186 on the floor
-  line to the plain tap's 249 / 59 above).
-- The tricked pistol (214) and 207's hedgehog towel are in no run of the
-  original — their stands are the code's (100 ticks; the lay-down and
-  `hurt_low`, 53), not seen on its ticks. The other direct placements of
-  the scripts (fcn.100418f6: Fifi on 208 and 210) are not read by the
-  model; 201's `neighbor_entry` is the lesson's own (`TutorialPC201`).
+  notice is off it).
+- 208's rake with Fifi gone (`armfull2`, the first run of it) is not on
+  its ticks. On the original the Mother's `callneighbor` is built in 2257
+  and its `call` is taken 23 ticks on, in 2280 — the neighbour by then 20
+  ticks on his way to the shoe cleaner (ICON shoecleaner in 2259) and cut
+  there —, his run to the rake over in 2354, the record in 2360, the
+  SHOUT and the repair to 2424, 20 moves to the Mother (2425-2444), her
+  `order_left` built in 2444 and his next step in 2464, 83 moves to
+  Fifi's hideout (2465-2547), `take3` in 2548, 118 ticks back with her
+  round Woody at Fifi's place (2563-2680), `put` and the repair to 2717.
+  Here the call is taken as his platform ends (2259),
+  the rake reached in 2342.2, the Mother in 2431.2, the hideout in 2529.8
+  and the shoe cleaner's walk begun in 2652.6: 64 ticks early, 90 from
+  the next station on. The direct placements of the scripts
+  (fcn.100418f6: Fifi on 208 and 210) are not read by the model; 201's
+  `neighbor_entry` is the lesson's own (`TutorialPC201`).
+- 207's dive onto the Mother's chair (`armtowel2`, the board's spring
+  over the closed awning) is on its ticks up to the dive and off after
+  it: the scene's start with the dive (Woody paused from 4496, 4515
+  here), the linked record six ticks after the chair's `enter` (4521,
+  4522 here), her chair's `leave` before her walk (built in 4546, twelve
+  moves to him from 4563; here she walks at once, 4547, and 17 ticks),
+  the fight's forty records, his SHOUT in 4617 and the repair's step in
+  4647 (4634.2 here), 62 moves back to the board (47.8 here).
+- The level's end with Woody under way: on the original the scene's end
+  and the success come in one tick and he, told to walk before the scene,
+  takes his walk up to the leg's end — 202: the pause over in 4728,
+  eleven moves to the pond's 650 / 340, `triumph` from 4741's record —
+  where the port's triumph plays where he stands, as the success comes.
+- 214's Mother after the loaded pistol's shot: her run to him from her
+  deck chair has its first move in 13199 on the original, 13200 here —
+  the run's one record, the trace ends on it.
 - The laugh picker's draws (fcn.1004274e, the level's byte +0x70) are not
   made: with the audience on, the original's generator is drawn from at
   each record too, and a seed alone would not give its freakouts.
