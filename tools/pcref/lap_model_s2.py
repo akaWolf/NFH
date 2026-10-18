@@ -197,6 +197,7 @@ def run_step(lv, start, bytevars, maxn=4000, trace=False, unknown=0, streq=0, la
     this_k = None         # the slot of an ecx load no argument took (the thiscall's this)
     edx_g = None; edx_names = []   # names stored into argument slots through edx
     first_push = None     # the first argument pushed since the last call (its last parameter)
+    carry_push = None     # ... one pushed ahead of the call before, for the queue's push (fcn.10049246)
     consts = {}; pending_push = None
     pose = False          # the element E2f40 appends is a pose element (fcn.10014c5c / fcn.1000de51)
     stepv = None          # the local the prologue saves the step object (ecx) in
@@ -507,6 +508,14 @@ def run_step(lv, start, bytevars, maxn=4000, trace=False, unknown=0, streq=0, la
                     ev.append((kind, args, imms,
                                ('first', first[0], tuple(first[1])) if first is not None else None))
                 else:
+                    if kind == 'DO' and fn == 'fcn.10002cd5' and len(imms) == 3:
+                        # (the first of three is the parameter of the queue's
+                        # push after it, pushed ahead of the DoAction's own
+                        # two — fcn.10049246's first-run flag: 201's slip
+                        # steps, 0x1002a7de `push 1`, the DoAction at
+                        # 0x1002a810, the push at 0x1002a827)
+                        carry_push = imms[0]
+                        imms = imms[1:]
                     ev.append((kind, args, imms))
                 last_elem = len(ev) - 1
                 if lea_ecx is not None and lea_ecx in other_builders:
@@ -572,8 +581,9 @@ def run_step(lv, start, bytevars, maxn=4000, trace=False, unknown=0, streq=0, la
                 # start_rocket in the arrival's tick on the original, where
                 # the other stations' first action shows a tick later); a
                 # sequence built for another actor's queue is that actor's
-                if first_push and not (ecx_var in actor_vars):
+                if (first_push or carry_push) and not (ecx_var in actor_vars):
                     ev.append(('PUSHNOW',))
+                carry_push = None
             elif fn in ('fcn.1000aeb8', 'fcn.1000ae19', 'fcn.100088be', 'fcn.10059e30', 'fcn.10009b58',
                         'fcn.1000ee93', 'fcn.1000eec6', 'fcn.1000ef28', 'fcn.10049216'):
                 pass
@@ -1780,8 +1790,25 @@ def walk_span(g, frm, to, actor='neighbor', data=None, detail=None, hotspot=None
         fr = g.rooms[room]
         cx, cy = min(max(b[0], fr['x1']), fr['x2']), fr['y']
         s = g.leg_direct(b[0], b[1], cx, cy, actor, gait)
+        ahead = 0
+        if b[1] == cy and b[0] != cx:
+            # a far `<actor>_out` on the floor line beside the room's path
+            # (201's bridge door: -50 for the upper deck's 200-600): the run
+            # back is along the floor, from the stand his walk to
+            # `<actor>_in` left him in facing its way — its first step the
+            # gait's `start` px longer (Geometry.run), and so the walk on
+            # from the path's end, pushed in that run's last tick (the
+            # original: -50 to -34, and 198 to 216 over the path's end in
+            # one tick, 2 px and 16)
+            sp = g.speed[actor]
+            rec = sp[gait + ('1' if cx > b[0] else '3')]
+            s = g.run(abs(cx - b[0]) - rec[1], rec[0])
+            ahead = rec[1] if cx > b[0] else -rec[1]
         t += s if s else 1        # state 4's movement, from the next tick
         x, y = cx, cy
+        if ahead and y == fr['y'] and (p2[0] - x) * ahead > 0 and abs(p2[0] - x) > abs(ahead) \
+                and (din, dout) == rt[-1]:
+            x += ahead
         if detail is not None:
             detail.append(('pass %s' % din, t - t0))
     t0 = t
@@ -2788,10 +2815,13 @@ def code_icons(n):
 # bull controls (0x10037d3b: o_hurt_n, its latch on olga_fight, no SHOUT),
 # 207's board over the closed awning (0x100148d5: m_hurt_n until the
 # Mother's fight, 0x100171ee: m_hurt_n and SHOUT 1), 207's castle over the
-# towel (0x1001513f: o_hurt_n until Olga's n_lift), 206's rabbit shot
+# towel (0x1001513f: o_hurt_n until Olga's n_lift), 201's damaged buffet
+# (0x10029a6c: o_hurt_n until Olga's fight, SHOUT 1 and the repair in the
+# same step), 206's rabbit shot
 # (0x1002de6a: being_hit — ship2's own icon — and SHOUT 1 after the
 # Mother's hit, 0x1002dbc4 the ramp's repair under it)
-HURT_STEPS = {213: {'MechanicalBullControls': (0x10037d3b, 0x10037d3b, None)},
+HURT_STEPS = {201: {'Buffet': (0x10029a6c, 0x10029a6c, 0x10029a6c)},
+              213: {'MechanicalBullControls': (0x10037d3b, 0x10037d3b, None)},
               207: {'PoolBoard': (0x100148d5, 0x100171ee, None),
                     'SandCastle': (0x1001513f, 0x1001513f, None)},
               206: {'LaunchPad': (None, 0x1002de6a, 0x1002dbc4)}}
@@ -3142,6 +3172,57 @@ def _hit_after(n, d, lv, bytes0, ev, own, walked, spec):
     if t is None:
         return None
     return her_end + t + 2 - end
+
+
+# a tricked step whose co-actor answers a behaviour of its first parts with
+# an action of her own and runs to him while his flow is still on: {level:
+# {item: (her step, the actor, (his object, action) that posts it, (the
+# object she stands at, her gait))}} — 201's damaged buffet: his `flirt`
+# carries behavior="buffet_crash" for Olga (ship1 objects.xml); her step
+# 0x1002ae7b plays the buffet's `crash` (hers, 31) and runs her — the gait 2
+# — from the buffet's `olga` hotspot to the gap beside him (fcn.1000eb19);
+# his own crash lasts 45: on the original her crash from 1808 for his
+# arrival of 1803, her first move in 1840, his hurt step in 1851, the fight
+# built in 1859 and done in 1903
+FIGHT_OWN = {201: {'Buffet': (0x1002ae7b, 'olga', ('topleft_buffet_damaged', 'flirt'),
+                              ('topleft_buffet_damaged', 'mr'))}}
+
+
+def _fight_own(n, d, ev, spec):
+    """FIGHT_OWN's seconds on his tricked flow `ev`: {'hit': her fight,
+    'hit_after': from his stand's end to her run's first move (negative: she
+    is on her way before it), 'hit_run': her run, first move to the fight's
+    first update, 'affect_at': her own action's first update into his
+    stand}. His part posts her behaviour as its job ends, her step takes it
+    on the offer's tick and builds her action (its first update a tick on);
+    her GoTo's first move the tick after that action is done, the fight two
+    ticks after her arrival's (walk_span); None where a part is unknown"""
+    stp, actor, (po, pa), (station, gait) = spec
+    fl = _flow(d, ev)
+    post = next((t + x[2] for t, kind, x in fl
+                 if kind == 'part' and x[0] == po and x[1] == pa and x[2] is not None), None)
+    end = next((t for t, kind, _x in fl if kind == 'shout'), None)
+    evh, _nx = run_step(Level(n), stp, {}, latch=1, unknown=1, streq=1)
+    flh = _flow(d, evh, walked=False, actor=actor)
+    if post is None or end is None or any(kind == 'unknown' for _t, kind, _x in fl + flh):
+        return None
+    g = d.geom()
+    st = d.real.get(station, station)
+    q = g.point(st, actor)
+    go = next((x[1] for x in ev if x[0] == 'GO' and len(x) > 1 and x[1]), None)
+    ho = d.real.get(go, go) if go else None
+    hp = g.point(ho, 'neighbor') if ho else None
+    ft = d.action_ticks('neighbor', 'fight', actor=actor)
+    if q is None or hp is None or ft is None:
+        return None
+    his = (g.room_of(ho), hp[0], hp[1])
+    x = his[1] + FIGHT_GAP if his[1] < q[0] else his[1] - FIGHT_GAP
+    t, _p = walk_span(g, (g.room_of(st), q[0], q[1]), (his[0], x, his[2]), actor, d, gait=gait, avoid=his)
+    if t is None:
+        return None
+    her_end = post + 1 + flh[-1][0]
+    return {'hit': {actor: _secs(ft)}, 'hit_after': {actor: _secs(her_end + 1 - end)},
+            'hit_run': {actor: _secs(t + 1)}, 'affect_at': _secs(post + 2)}
 
 
 def _hit_place(d, obj, actor):
@@ -5335,6 +5416,10 @@ def code_stays_tricked(n):
             # a step that waits on its latch is taken as passed (unknown=1)
             ev += run_step(lv2, step, dict(LAP_BYTES.get(n) or {}), unknown=1)[0]
         e = entry(ev)
+        if e is not None and item in FIGHT_OWN.get(n, {}):
+            fo = _fight_own(n, d, ev, FIGHT_OWN[n][item])
+            if fo is not None:
+                e.update(fo)
         if e is not None and item not in out:
             out[item] = e
     for item in TRICKED_SCENE.get(n, ()):
@@ -5380,6 +5465,15 @@ def code_stays_tricked(n):
             out[item]['linked_credit'] = round(credit / 12.0, 6) if credit is not None else None
             out[item]['linked_jingles'] = [_secs(t) for t in _step_jingles(d, evl)]
             out[item]['linked_scene'] = _scene_secs(_scene_span(d, evl))
+            # (the linked trick's own record, the first the item's own step
+            # does not name: crash_long's `owe` after the `auweh` crash_short
+            # pays too — the original's credits in 2403 and 2408 for the
+            # crash_long of 2397)
+            mine = set(nm for nm, _t in _step_records(d, where[item][1], own_of(item, where[item][0]),
+                                                     LAP_WALKS.get(n, {}).get(lap[where[item][0]][0], True))) \
+                if item in where else set()
+            pays = next((t for nm, t in _step_records(d, evl) if nm not in mine), None)
+            out[item]['linked_pays'] = _secs(pays) if (pays is not None and mine) else None
     # the compound-tricked visit (COMPOUND_PRESENT): the station's step run
     # with the second combination shown — its stand, SHOUT and records, the
     # first named one PCCreditAtCompound, the second the mobile's extra coin

@@ -418,7 +418,11 @@ def woody_seconds_s2(n):
     for o in mob.values():
         dd = o.get('data') or {}
         nm = (dd.get('m_GameObject') or {}).get('name')
-        if o.get('type') != 'SearchItem' or not nm or nm in out or nm in games:
+        # (a mini-game's container too: the game won, its handler goes on
+        # with the opened twin's `open` and `take` — 201's toolbox on the
+        # original: the game's count full in 1278, `open` built in 1280,
+        # `take` in 1283, ms0 in 1299)
+        if o.get('type') != 'SearchItem' or not nm or nm in out:
             continue
         invs = {canon.norm(i.get('Type')) for i in (dd.get('InventoryItems') or [])
                 if isinstance(i, dict) and i.get('Type')}

@@ -234,9 +234,14 @@ kills every process whose environment names the prefix (475 of them had
 piled up from the earlier runs, one game.exe spinning for three hours).
 Woody is in the trace's `actors` from his first walk on (the path finder
 hook): before it the plan runner takes him as standing. 201 (the
-tutorial) runs fcn.10044234 once and then waits for the tutorial's own
-inputs (the level clock runs, the actors stand): the idle and parked
-batches skip it — its plan's `tutorial` legs are the port's scripted ones. The cleanup's
+tutorial) runs fcn.10044234 once and then waits for the welcome box's
+check mark: the idle and parked batches skip it. Its plan runs with the
+box clicked by the watchdog — `WDBG_BOX="x y"` clicks that point when the
+ticks have stood three seconds (201's check mark is 581 425) — and the
+plan's `tutorial <message>` legs wait for the director's box of that name
+(the `msg` hook, fcn.100101f3): `cd ~/nfh-bench/wine && WDBG_BOX="581 425"
+WDBG_TICKS=$((330*12)) ./s2xplan.sh 201 ship1 <plan> armm1 720` (23 legs,
+3222 ticks, six minutes). The cleanup's
 prefix match is the whole NUL-terminated variable: ~/nfh-bench/wine/nfh is
 a prefix of the second instance's ~/nfh-bench/wine/nfh1pfx, and the first
 instance's cleanup killed the second's run once. A dummy click that hits
@@ -494,14 +499,27 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   after it, the next ICON — beside the item's keys in ticks (what
   tools/pcref/measured_s2.json is measured with); `walks.py <n> <tag>
   [role]` an actor's walks in order, the start and the length (Olga has no
-  bubble to pair); `places.py <n> <tag> <t0> <t1> [role] [--all]` the
+  bubble to pair; `Woody` his own — a scene's pause cuts a walk on both
+  sides, his arrival is the last frame of his last move's tick, and an
+  actor the records first show under way, the moving flag 0x80000 up, made
+  its first move the tick before: 201's neighbour from the bridge, its
+  Woody after the welcome box); `places.py <n> <tag> <t0> <t1> [role] [--all]` the
   places tick by tick; `scenes.py <n> <tag>` the Trick Camera's pauses —
   the original's flag 0x100000 on Woody and the Mother against the port's
   `hud.frozen` rows (runtime/record.py), interval by interval, in order.
   A replay that crashed leaves its old state behind: read the legs line
   (`tail -2 runs/replays_<n>_<tag>.log`) before a gauge. The replays: `~/nfh-bench/wine/replays2.sh
-  <n>:<tag> …` under `NFH_STATE_EVERY=1` (thirteen runs, four at a time,
-  four minutes).
+  <n>:<tag> …` under `NFH_STATE_EVERY=1` (fourteen runs, four at a time,
+  three minutes). `visits.py` counts a record's credit once (the original
+  calls a paid record's again and adds nothing: 201's `auweh` in the
+  combo) and leaves out a port row with no bubble before the original's
+  first ICON.
+- A Season 2 replay carries the run's seed: the original writes it into
+  the gamelog beside the trace (`gamelog_<folder>_<tag>.xml`, `<level
+  value= seed=>` — the level's generator, runtime/pcprofile.py S2Random),
+  `oracle2plan.py` puts it into the plan as `option seed <n>` and the
+  port's reactions are then the run's own picks (201's last scene: the
+  freakout3 of the original's run, 65 ticks).
 - A variant plan can reach a leg before its object is in the scene (105's
   plan less a trick: the bowling ball's combine on kit/football sent at
   588 and 657, the piano rolling the ball in at 757). The original takes

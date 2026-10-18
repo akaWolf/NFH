@@ -3847,6 +3847,24 @@ reads it, copies live in ~/nfh-bench/pcref/pc. What it settled:
   11.3 s (video ~12 s); the crash_short's coin on the video ~0.9 s into
   the crash (4 fps frames 1:23.1 -> 1:24.0), the port's at its end —
   the credit moment is Season 2-wide (below, "the tricked visits").
+- *201 on the original's ticks (2026-12-26).* The plan runs on the
+  original (tools/pcoracle: the welcome box clicked by the runner, the
+  `tutorial` legs waiting on the director's boxes; 3222 ticks) and the
+  port's replay is on its ticks throughout — the director's 21 messages
+  (waypoint1 in tick 2 ... danke in 2620, the box cleared in 2719), the
+  camera's five pauses of Woody (129-648, 868-1079, 1485-1933, 2261-2617,
+  3030-3196), the neighbour's 15 icons and four records (1014, 1812, 2408,
+  3086; `auweh` is called again in 2403 and adds nothing) and Woody's 21
+  walks. The times in the entry above are the records' Loader times; a
+  job on the queue is two ticks more (the crash_long 77: 2397-2474, the
+  wheeze 31: 2499-2530, the buffet's repair 21: 1934-1955, the rail's 20:
+  2788-2808) and the steps' own ticks come on top (runtime/README.md "The PC profile's
+  Season 2, tick for tick": the lesson's conventions, Woody's handler
+  steps, the mini-game made the tick after his arrival). The level's
+  random(n) is a Mersenne Twister seeded with the app's GetTickCount and
+  logged in the gamelog (§ the same section, "The level's generator"):
+  seeded with the run's own, the port ends the level on the run's
+  freakout3.
 - *The tricked visits (2026-09-24, carried).* A Season 2 station's
   tricked visit is its step with the trick in the scene — the combine.xml
   combination the mobile item's inventory makes: its object shown, its

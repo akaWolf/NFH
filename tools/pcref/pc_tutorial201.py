@@ -22,11 +22,14 @@ steps; this writes what they read from the level data:
 - entry / shout: objects.xml's `entry` hotspots neighbor_entry (the bridge,
   where 0x1002968d puts him after the crash_long, fcn.100418f6) and
   neighbor_shout (the spot 0x100294fc runs him to);
-- wheeze: generic/anims.xml's frames of the neighbour's wheeze (0x100294fc's
-  DoAction, 12 a second);
-- rail_repair: the ticks of reling_open's `repair` (objects.xml, the neighbour's
-  uselow0), which his first rail visit after the combo plays before the look
-  (0x10029063);
+- wheeze: the ticks of the neighbour's generic `wheeze` (0x100294fc's
+  DoAction: its job's, lap_model_s2's action_ticks);
+- rail_repair: the ticks of the step his first rail visit after the combo
+  plays before the look (0x10029063: reling_open's `repair`, the neighbour's
+  uselow0, and the switch back);
+- entry_walk / shout_run: the ticks of his walk from level.xml's point in the
+  room `bridge` to the hat and of his run from the entry to neighbor_shout
+  (lap_model_s2.walk_span);
 - items / inventory: the PC objects and inventory names against the mobile
   items (the overlay's PCApproach `obj`) and inventory ids.
 """
@@ -46,6 +49,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 N = 201
 GL = os.path.expanduser('~/nfh-bench/pcref/pc/nfh2/bin/GameLogic.dll')
 AT_PX_VA = 0x100cc814            # fcn.1000e2bd: cmp |dx|, [0x100cc814]
+RAIL_REPAIR_STEP = 0x10029063    # the neighbour's free lap: reling_open's `repair` and the switch back
 INVENTORY = {'soap': 'IT2_Soap', 'hairpin': 'IT2_Hairpin', 'knife': 'IT2_Knife',
              'pipetongs': 'IT2_Pipetongs', 'spaghetti': 'IT2_Spaghetti'}
 
@@ -98,14 +102,40 @@ def build():
     room = pos['entry'][0]
     out['entry'] = [rooms[room]] + list(hs['neighbor_entry'])
     out['shout'] = [rooms[room]] + list(hs['neighbor_shout'])
-    m = re.search(r'<object name="neighbor"[^>]*>(.*?)</object>', ganims, re.S)
-    body = m.group(1) if m else ''
-    w = re.search(r'<animation name="wheeze"[^>]*>(.*?)</animation>', body, re.S)
-    out['wheeze'] = len(re.findall(r'<frame\b', w.group(1))) if w else None
     out['at_px'] = dword(GL, AT_PX_VA)
-    # the open rail's repair on his first visit after the combo (0x10029063)
     import lap_model_s2
-    out['rail_repair'] = lap_model_s2.Data(N).action_ticks('topright_reling_open', 'repair')
+    d = lap_model_s2.Data(N)
+    # his wheeze before the combo's shout (0x100294fc's DoAction): the ticks
+    # of its job — built in 2498 on the original, shout2_hard in 2530
+    out['wheeze'] = d.action_ticks('neighbor', 'wheeze')
+    # the open rail's repair on his first visit after the combo: the ticks
+    # of its step, 0x10029063, from its run at the rail to the look's step —
+    # the repair from the tick after, the switch back in its done tick
+    # (lap_model_s2._flow: arrived in 2787 on the original, `repair` from
+    # 2788, the look's step in 2809)
+    open_rail = lap_model_s2.Level(N)
+    open_rail.present = (set(open_rail.present) - {'topright_reling'}) | {'topright_reling_open'}
+    fl = lap_model_s2._flow(d, lap_model_s2.run_step(open_rail, RAIL_REPAIR_STEP, {})[0])
+    out['rail_repair'] = next((t for t, kind, _x in fl if kind == 'end'), None)
+    # his walks from the entry, in ticks from the first move to the last
+    # (lap_model_s2.walk_span). level.xml stands him in the room `bridge` —
+    # no zone of the mobile scene —, and his first walk goes along its floor
+    # to its door, through the pass (the far `<actor>_out` on the bridge's
+    # side: two ticks with no move, the run back along the floor) and over
+    # the upper deck to the hat: `entry_walk`. After the combo's crash_long
+    # the script puts him on the same point in the entry object's own room
+    # (0x1002968d: fcn.100418f6, fcn.10041ad0) and runs him to
+    # neighbor_shout in one movement (the gait 2): `shout_run`
+    g = d.geom()
+    nb = re.search(r'<room name="(\w+)"[^>]*>(?:(?!</room>).)*?<actor name="neighbor" position="(-?\d+)/(-?\d+)"',
+                   lv, re.S)
+    hat = next((o for o, it in items.items() if it == 'CaptainHat'), None)
+    if nb and hat:
+        out['entry_walk'] = lap_model_s2.walk_span(
+            g, (nb.group(1), int(nb.group(2)), int(nb.group(3))), hat, 'neighbor', d)[0]
+    out['shout_run'] = lap_model_s2.walk_span(
+        g, (room,) + tuple(hs['neighbor_entry']), 'entry', 'neighbor', d,
+        hotspot='neighbor_shout', gait='mr')[0]
     return out
 
 
@@ -114,7 +144,7 @@ NOTE = (" The tutorial (tools/pcref/pc_tutorial201.py): PCTutorial on the Tutori
         " camera script (runtime/tutorial.py TutorialPC201, GameLogic.dll's `aux` director and"
         " neighbour scripts): the director's texts (ship1/strings.xml), the four waypoints and"
         " Woody's start (level.xml, in the mobile zones by PCRoom), the entry's neighbor_entry /"
-        " neighbor_shout hotspots (objects.xml), the neighbour's wheeze frames (generic/anims.xml),"
+        " neighbor_shout hotspots (objects.xml), the ticks of the neighbour's wheeze (the generic action's job),"
         " the at-object tolerance of fcn.1000e2bd (GameLogic.dll 0x100cc814), the PC objects and"
         " inventory against the mobile items.")
 

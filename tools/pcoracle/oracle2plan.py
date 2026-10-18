@@ -372,6 +372,14 @@ for l in s.split('\n'):
             wx, zone = world_x(a['room'], int(a['position'].split('/')[0]))
             out.append('park! %s   # x %.3f' % (zone, wx))
 print('# replayed from %s (tools/pcoracle/oracle2plan.py)' % os.path.basename(logp))
+# the run's seed of the level's generator, from the gamelog the original wrote beside the trace (Season 2:
+# `<level value= seed=>`, GameLogic's level constructor) — the port's reactions are then the run's own picks
+glog = os.path.join(os.path.dirname(logp), os.path.basename(logp).replace('oracle_', 'gamelog_', 1).replace('.jsonl', '.xml'))
+if n >= 200 and os.path.exists(glog):
+    import re
+    m = re.search(rb'<level [^>]*seed="(\d+)"', open(glog, 'rb').read(4096).replace(b'\x00', b''))
+    if m:
+        print('option seed %s' % m.group(1).decode())
 print('\n'.join(out))
 until = next((a[len('--until='):] for a in sys.argv if a.startswith('--until=')), None)
 if until:

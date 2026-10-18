@@ -32,7 +32,7 @@ rows = [json.loads(l) for l in open(pcp)]
 ptr = next((r['ptr'] for r in rows if r['ev'] == 'actor' and r['name'] == ACTOR), None)
 # the original: icon changes, the actor's GoTo calls, the ticks whose update moved it (a record shows the
 # state before its tick's update: a place that differs from the record before it was moved in the tick before)
-icons = []; moved = []; gotos = []; credits = []; cur = None; ppos = None; end = 0
+icons = []; moved = []; gotos = []; credits = []; cur = None; ppos = None; end = 0; seen = False; paid = set()
 for r in rows:
     end = max(end, r.get('tick') or 0)
     if r['ev'] == 'tick':
@@ -40,6 +40,11 @@ for r in rows:
         pos = (a['x'], a['y']) if a else None
         if pos is not None and ppos is not None and pos != ppos and a.get('anim') != 'inv':
             moved.append(r['tick'] - 1)
+        elif pos is not None and ppos is None and seen and a.get('flags', 0) & 0x80000:
+            # (an actor the records first show under way — 201's neighbour from the bridge, its Woody after
+            # the welcome box: the moving flag up, the tick before made its first move)
+            moved.append(r['tick'] - 1)
+        seen = True
         ppos = pos
     elif r['ev'] == 'icon':
         a = r['args']
@@ -55,7 +60,12 @@ for r in rows:
         if len(a) > 2 and a[1] == ptr and isinstance(a[2], str):
             gotos.append((r['tick'], r.get('ret'), a[2]))
     elif r['ev'] == 'credit':
-        credits.append(r['tick'])
+        # (a record pays once: its second call of a level — 201's `auweh` again in the combo's crash_long,
+        # 2403 — adds no rage, 38420 at 2400 and 88180 at 2408 with `owe`'s 50000)
+        rec = (r.get('args') or [None])[0] if S2 else None
+        if rec is None or rec not in paid:
+            credits.append(r['tick'])
+        if rec is not None: paid.add(rec)
 pc = []
 for i, (t, ic) in enumerate(icons):
     t1 = icons[i + 1][0] if i + 1 < len(icons) else 1e9
@@ -95,6 +105,9 @@ for i, (t, th, st, item) in enumerate(prows):
         mv = next((prows[k][0] for k in range(i, nxt) if prows[k][2] == 'moving'), None)
         us = next((prows[k] for k in range(i, nxt) if prows[k][2] == 'using' and (mv is None or prows[k][0] >= mv)), None)
         po.append((t, th or '', mv, us[0] if us else None, (us[3] if us else item) or ''))
+# (no bubble from the start is no change where the original's first ICON is a station's — 201's at 130)
+if po and po[0][1] == '' and (not pc or pc[0][1] != ''):
+    po = po[1:]
 def f(v, w=7):
     return ('%*.1f' % (w, v)) if v is not None else ' ' * (w - 1) + '-'
 def d(a, b):

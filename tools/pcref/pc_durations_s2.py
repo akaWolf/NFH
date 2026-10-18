@@ -650,7 +650,7 @@ def write_tricked_keys(ov, n, clips):
     # linked trick's own record pays at (PCLinkedPaysAt)
     for k in ('PCUseSecondsTricked', 'PCUseSecondsLinked', 'PCShout', 'PCFixSeconds',
               'PCCreditAt', 'PCCreditAtLinked', 'PCShoutLinked', 'PCFixSecondsLinked',
-              'PCLinkedPaysAt', 'PCHitSeconds', 'PCHitSecondsLinked', 'PCHitPlaceLinked', 'PCResumeHeadSeconds',
+              'PCLinkedPaysAt', 'PCHitSeconds', 'PCHitSecondsLinked', 'PCHitPlaceLinked', 'PCAffectAt', 'PCResumeHeadSeconds',
               'PCExtraCoinLinked', 'PCExtraPaysAfterHit', 'PCExtraPaysAtLinked', 'PCTrickArm', 'PCTrickFire',
               'PCToiletPaysAt', 'PCToiletPlace', 'PCFixDepart', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun',
               'PCScene', 'PCSceneLinked', 'PCScenePre', 'PCJingleAt', 'PCJingleAtLinked', 'PCHitJinglesLinked',
@@ -708,6 +708,10 @@ def write_tricked_keys(ov, n, clips):
                 if nm and t:
                     _set_key(ov['patches'], item, 'PCIconLeadClip', [nm, round(t / 12.0, 6)])
                     break
+        if tr.get('affect_at'):
+            # the co-actor's own action on the behaviour his part posts, its
+            # first update into his stand (lap_model_s2.FIGHT_OWN)
+            _set_key(ov['patches'], item, 'PCAffectAt', tr['affect_at'])
         if tr.get('hit'):
             # the co-actor's `fight` (the generic action's ticks)
             _set_key(ov['patches'], item, 'PCHitSeconds',
