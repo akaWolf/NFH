@@ -319,6 +319,24 @@ follows a linked flow into the step it hands over to (LINKED_CONT: 207's
 castle ends at the billboard's neighbor_out) -> PCApproach `txtl` / `dpxtl`
 (pc_walks_s2.py, which now keeps PCStart's `depart`, the oracle's key).
 
+2026-10-18, the second round of the Season 2 ticks. `lap_model_s2.run_step`'s
+SET event carries the first element of the list the wrapper wraps — the
+step's local, fcn.1000aeb8 — and `scene_pre` names the station a scene
+starts in where that element is another station's part -> PCScenePre
+[station, seconds] (212's throne and ledge, 203's flush, 209's hot shoe;
+206's dumbbell wraps a list of its own: none). `_scene_span2` takes the
+rise from the first row of the wrapped segment (the flag's tick less the
+arrival's, plus one). `_handover_repair` counts the second run of a step
+that pushes its list and names no next (212's bench). `code_step_leads`
+gives a clip-timed station its passing step's lead (PCIconLead),
+`code_stands` the stand a walk leaves from (PCApproach `ms`: the first
+step's `start` px). `pc_durations_s2.py` writes PCClipSecondsTricked from
+a `<clip>@tricked` entry of CLIPS (207's pool leave). `pc_walks_s2.py`
+writes PCApproach `inv` (an action of the actor's on the object plays him
+`inv`: the walk check passes him over), PCOrder on each pawn's component
+(level.xml's order of the actors: the tick's) and Woody's object by the
+tricked variant (WOODY_TRICKED: 202's rake).
+
 `python3 tools/pcref/pc_arms.py [levels] [--all] [--summary]` is the arm
 audit of those scripts: per case, every path through its tests (IsVariant /
 IsTricked / isPresent / LOOKUP / INV / a class byte) with the steps' ticks

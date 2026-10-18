@@ -5193,7 +5193,13 @@ tick, a part's done tick, the record's lag, a bar's and a wait's done tick,
 a post read the tick after, the first step's `start` px) are in
 tools/pcref/lap_model_s2.py and runtime/README.md "The PC profile's Season
 2, tick for tick", with the levels that are on the original's ticks and
-the ones that are not yet.
+the ones that are not yet. The second round (the same day) read the walk
+step and its check of the actors ahead (fcn.10009889, fcn.10009489: a tick
+lost behind a walker, a detour round a stander), the actors' order in a
+tick (level.xml's: who sees a freed door pair or a scene's flag in the
+same tick and who the next) and the scenes' pauses, gauged on their own
+(tools/pcoracle/tick/scenes.py); 212 is on the original's ticks to 10811
+of 13080, 202 and 207 past half their runs.
 
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is
 the water turned back on after the neighbour has closed it: his lap-1

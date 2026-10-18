@@ -450,7 +450,11 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   tools/pcref/measured_s2.json is measured with); `walks.py <n> <tag>
   [role]` an actor's walks in order, the start and the length (Olga has no
   bubble to pair); `places.py <n> <tag> <t0> <t1> [role] [--all]` the
-  places tick by tick. The replays: `~/nfh-bench/wine/replays2.sh
+  places tick by tick; `scenes.py <n> <tag>` the Trick Camera's pauses —
+  the original's flag 0x100000 on Woody and the Mother against the port's
+  `hud.frozen` rows (runtime/record.py), interval by interval, in order.
+  A replay that crashed leaves its old state behind: read the legs line
+  (`tail -2 runs/replays_<n>_<tag>.log`) before a gauge. The replays: `~/nfh-bench/wine/replays2.sh
   <n>:<tag> …` under `NFH_STATE_EVERY=1` (thirteen runs, four at a time,
   four minutes).
 - A variant plan can reach a leg before its object is in the scene (105's

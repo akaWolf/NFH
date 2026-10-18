@@ -137,7 +137,16 @@ CLIPS = {202: {'Swimming': {'WaitSea': ('anim', 'neighbor', 'waitsea'),
         # Level207MotherBehavior holds his WaitWatch)
         207: {'PoolBoard': {'PoolDive': ('parts', (('step',), ('pool_divingboard', 'dive'),
                                                    ('pool_pool', 'enter'))),
-                            'PoolGetOut': ('pool_pool', 'leave'),
+                            # the bar's step runs — its ICON, its GoTo —
+                            # and the route's leave of the pool comes the
+                            # tick after: ICON bar in 223, `leave` from 224,
+                            # the first move in 241 on the original
+                            'PoolGetOut': ('parts', (('ticks', 1), ('pool_pool', 'leave'))),
+                            # (the tricked step's own `leave`, an element of
+                            # its list after the pool's `enter`: no step
+                            # between them — `enter` in 2841, `leave` from
+                            # 2843, the SHOUT in 2860)
+                            'PoolGetOut@tricked': ('pool_pool', 'leave'),
                             # tricked, the spring board's (the same step):
                             # its `dive`, the awning's `crash` (the plain one
                             # or the pole), the E2f40 pose's tick and the
@@ -552,12 +561,13 @@ def write_tricked_keys(ov, n, clips):
               'PCLinkedPaysAt', 'PCHitSeconds', 'PCHitSecondsLinked', 'PCResumeHeadSeconds',
               'PCExtraCoinLinked', 'PCExtraPaysAtLinked', 'PCTrickArm', 'PCTrickFire',
               'PCToiletPaysAt', 'PCFixDepart', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun',
-              'PCScene', 'PCSceneLinked', 'PCJingleAt', 'PCJingleAtLinked', 'PCHitJinglesLinked',
+              'PCScene', 'PCSceneLinked', 'PCScenePre', 'PCJingleAt', 'PCJingleAtLinked', 'PCHitJinglesLinked',
               'PCUseSecondsCompound', 'PCCreditAtCompound', 'PCJingleAtCompound', 'PCExtraPaysAt'):
         ov['patches'] = _strip_key(ov['patches'], k)
     sys.path.insert(0, HERE)
     import lap_model_s2
     rage = lap_model_s2.trick_rage(n)
+    pre = lap_model_s2.scene_pre(n)
     for item, tr in sorted(lap_model_s2.code_stays_tricked(n).items()):
         if item in clips:
             continue      # timed per clip (CLIPS)
@@ -565,6 +575,10 @@ def write_tricked_keys(ov, n, clips):
             # the reaction's scene, the level's flag +0x6e that holds the
             # completion (lap_model_s2._scene_span): [rise, drop]
             _set_key(ov['patches'], item, 'PCScene', tr['scene'])
+            if item in pre:
+                # ... its rise in the visit that opens the step in the
+                # mobile's routine (lap_model_s2.scene_pre)
+                _set_key(ov['patches'], item, 'PCScenePre', pre[item])
         if tr.get('linked_scene') is not None:
             _set_key(ov['patches'], item, 'PCSceneLinked', tr['linked_scene'])
         if tr['tricked'] is not None and (tr['tricked'] > 0 or tr['credit'] is not None):
@@ -917,13 +931,29 @@ def write_icon_keys(ov, n):
     import lap_model_s2
     for k in ('PCIcon', 'PCIconTail', 'PCIconAt', 'PCIconClips', 'PCIconLead', 'PCIconClip', 'PCHurtIcon'):
         ov['patches'] = _strip_key(ov['patches'], k)
+    steps = lap_model_s2.code_step_leads(n)
     for item, lead in lap_model_s2.code_icon_leads(n).items():
         if item in CLIPS.get(n, {}):
-            continue      # timed per clip: PCIconClips
+            # timed per clip: the route's leave is a clip (PCIconClips); a
+            # passing step's tick before the walking step's is not — the
+            # stay stands it out under the next icon (202's mat: the rake's
+            # step sets `goswim` in 265, the swim's runs in 266)
+            lead = steps.get(item)
+            if isinstance(lead, list):
+                lead = lead[-1]           # (one visit of the mobile's: the step the stay ends in)
+            if not lead:
+                continue
         _set_key(ov['patches'], item, 'PCIconLead', lead)
     for item, hid in lap_model_s2.HIDEOUT_AFTER.get(n, {}).items():
-        clip = next((c for c, v in CLIPS.get(n, {}).get(item, {}).items()
-                     if isinstance(v, tuple) and tuple(v) == (hid, 'leave')), None)
+        def leaves(v):
+            # the clip of the hideout's leave: the action alone, or with the
+            # step's tick before it
+            if not isinstance(v, tuple):
+                return False
+            if tuple(v) == (hid, 'leave'):
+                return True
+            return len(v) == 2 and v[0] == 'parts' and any(tuple(q) == (hid, 'leave') for q in v[1])
+        clip = next((c for c, v in CLIPS.get(n, {}).get(item, {}).items() if leaves(v)), None)
         if clip is not None:
             _set_key(ov['patches'], item, 'PCIconClip', clip)
     keys_all = icon_keys(n)
@@ -961,10 +991,16 @@ def write_code_keys(n):
     clips, waits = clip_secs(n)
     for k in ('PCClipSeconds', 'PCWaitFor', 'PCCreditInClip', 'PCLinkedCreditInClip', 'PCBehaviourAt'):
         ov['patches'] = _strip_key(ov['patches'], k)
+    ov['patches'] = _strip_key(ov['patches'], 'PCClipSecondsTricked')
     for item, cl in clips.items():
         cl = dict(cl)
         credit_in = cl.pop('@credit_in', None)
         linked_in = cl.pop('@linked_credit_in', None)
+        # a clip's seconds in the tricked visit where they are another figure
+        # (`<clip>@tricked` in CLIPS)
+        tricked = {c[:-len('@tricked')]: cl.pop(c) for c in list(cl) if c.endswith('@tricked')}
+        if tricked:
+            _set_key(ov['patches'], item, 'PCClipSecondsTricked', tricked)
         if cl:
             _set_key(ov['patches'], item, 'PCClipSeconds', cl)
         if credit_in:
@@ -1095,10 +1131,14 @@ def main(argv):
                     ov['patches'] = _strip_key(ov['patches'], k)
                 ov['patches'] = _strip_key(ov['patches'], 'PCCreditInClip')
                 ov['patches'] = _strip_key(ov['patches'], 'PCLinkedCreditInClip')
+                ov['patches'] = _strip_key(ov['patches'], 'PCClipSecondsTricked')
                 for item, cl in clips.items():
                     cl = dict(cl)
                     credit_in = cl.pop('@credit_in', None)
                     linked_in = cl.pop('@linked_credit_in', None)
+                    tricked = {c[:-len('@tricked')]: cl.pop(c) for c in list(cl) if c.endswith('@tricked')}
+                    if tricked:
+                        _set_key(ov['patches'], item, 'PCClipSecondsTricked', tricked)
                     if cl:
                         _set_key(ov['patches'], item, 'PCClipSeconds', cl)
                     if credit_in:

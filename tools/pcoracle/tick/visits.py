@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """visits.py <level> <tag> [--role=Mother] [--sum] [--off] — a Season 2 actor's visits on one clock, a line an icon
 change: the original's ICON tick, its step's first move and its arrival (the tick the step runs again past its
-GoTo: the same call site's second `goto`, the tick after the last move); the port's bubble, `moving` and
+GoTo: the same call site's second `goto`, the tick after the last move — the icon's tick where the GoTo found
+him on the hotspot and no move came between); the port's bubble, `moving` and
 `using` rows (frame f = tick f / 5 + 1); then port minus PC for the three, and the two legs' lengths — icon to
 arrival and arrival to the next icon. The two icon lists are aligned by name (the port's bubble names differ
 in places: ALIAS), a row without a partner printed alone. Below it the credits: the original's CREDIT ticks
@@ -63,6 +64,10 @@ for i, (t, ic) in enumerate(icons):
     arr = None
     if gs:
         arr = next((g[0] for g in gs[1:] if g[1] == gs[0][1] and g[2] == gs[0][2] and g[0] > gs[0][0]), None)
+        if arr is not None and not [m for m in mv if m < arr]:
+            # a GoTo that found him on the hotspot (no move before the step's second run): the stay began
+            # with the icon — the step's own actions run between its two GoTo calls (212's bench: `enter`)
+            arr = t
     pc.append((t, ic, mv[0] if mv else None, arr, gs[0][2] if gs else ''))
 # the port: think changes, the first `moving` and `using` rows after each; the ticks the trick count rose
 prows = []; prev = None; fires = []; ptr_n = None; pend = 0
@@ -78,7 +83,9 @@ for l in open(os.path.join(pod, 'state.jsonl')):
         prows.append((f / 5.0 + 1, th, rt['state'], rt['item']))
     prev = key
     tr = (r.get('game') or {}).get('tricks')
-    if ptr_n is not None and tr != ptr_n: fires.append(f / 5.0 + 1)
+    if ptr_n is not None and tr != ptr_n:
+        # (a tick that pays two records — 212's whip over the spikes — counts twice)
+        fires += [f / 5.0 + 1] * max(int(tr or 0) - int(ptr_n or 0), 1)
     ptr_n = tr
 po = []; last = None
 for i, (t, th, st, item) in enumerate(prows):

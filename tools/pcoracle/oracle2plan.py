@@ -76,12 +76,40 @@ if logp.endswith('.jsonl'):
         try: recs.append(json.loads(l))
         except ValueError: continue
     declined = {r.get('leg') for r in recs if r.get('ev') == 'leg' and r.get('why') == 'declined'}
+    # an input the original walked him to and never played is the walk alone here — the place its hotspot
+    # is, no use: the runner's `timeout` on it AND the original's own `decline` of the item's next input
+    # (202's `use` of pond/rake: he stands at its hotspot from 3763 to the run's end, the rake where it was
+    # — the weed's combination with the laid rake declined at 5182). A `timeout` alone is the runner's
+    # check, not the game's: 205's glasses and 214's cloth were taken (the legs that use them ran), 208's
+    # rake and Fifi paid
+    timed = {r.get('leg'): r['tick'] for r in recs if r.get('ev') == 'leg' and r.get('why') == 'timeout'}
+    def unplayed(st, tick):
+        end = timed.get(st.get('leg'))
+        if end is None or st.get('kind') not in ('use', 'combine') or not st.get('args') or not st.get('to'):
+            return None
+        obj = st['args'][0]
+        words = st['leg'].split()
+        item = words[1] if len(words) > 1 else None
+        if not any(r.get('ev') == 'leg' and r.get('why') == 'declined' and r['tick'] >= end
+                   and len(r.get('leg', '').split()) > 1 and r['leg'].split()[1] == item for r in recs):
+            return None
+        if any(r.get('ev') == 'action' and tick <= r['tick'] <= end and len(r.get('args') or []) > 1
+               and r['args'][1] == obj for r in recs):
+            return None
+        for e in ov['patches']:
+            ap = ((e.get('set') or {}).get('PCApproach') or {}).get('Woody')
+            if ap and ap.get('obj') == obj and isinstance(ap.get('x'), (int, float)):
+                return 'gopc %s %d' % (st['to'], int(ap['x']))
+        return None
     evs = []; flag = None
     for r in recs:
         if r.get('ev') == 'injected' and r['step'].get('leg'):
             if r['step']['leg'] in declined: continue
             st = r['step']; sn = bool(st.get('sneak', False))
             if sn != flag: evs.append((r['tick'], 'sneak on' if sn else 'sneak off')); flag = sn
+            walk = unplayed(st, r['tick'])
+            if walk is not None:
+                evs.append((r['tick'], walk)); continue
             # a floor walk is the place the oracle sent him to (GoToPos: room, x) — the plan's own leg
             # (`park Zone02`, `walk x y`) lets the port's harness pick its point, 29 px off on 104
             if st.get('kind') == 'goto' and len(st.get('args') or []) == 2 and not st.get('resneak'):

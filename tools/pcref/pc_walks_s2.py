@@ -208,6 +208,13 @@ STATIONS = {
 # game object and the container share the hotspot), 208's rake and Fifi (the
 # primary objects' `use`), 210's octopus (spelled `octopus`), 204's gong grease (the
 # gong: the PC takes no rice there). No PC object: 208's Indian magician, 209's cow.
+# ... and the object his own trick puts in its place, where the item's next
+# action takes him: 202's rake — `use` on pond/rake (505/450 in the room) lays
+# it on the ground, the weed goes on pond/rake_ground (450/420); the original's
+# run: his `use` walks to 1315/617
+WOODY_TRICKED = {
+    202: {'Rake': 'pond/rake_ground'},
+}
 WOODY = {
     201: {
         'SoapChest': 'bottomleft/soapchest',
@@ -221,7 +228,7 @@ WOODY = {
     },
     202: {
         'BeerMat': 'beachright/mat_hn',
-        'Rake': 'pond/rake_ground',
+        'Rake': 'pond/rake',
         'Weed': 'beachleft/weed',
         'SawFish': 'beachleft/sign',
         'Submarine': 'beachleft/sub',
@@ -458,6 +465,19 @@ VISIT_OBJECTS = {205: {'WaterSkiis': ('beachleft/waterski', 'beachleft/waterski_
                  206: {'LaunchPad': ('bottomleft/ramp', 'bottomleft/ramp', 'bottomleft/fifi')}}
 
 
+def inv_objects(n):
+    """{actor: {object}}: the level's objects with an action of the actor that
+    plays him as `inv` (objects.xml `actoranim`) — the object's own animation
+    shows him there"""
+    x = S.canon.read('%s/nfh2/x/%s/objects.xml' % (S.canon.ROOT, S.canon.pc_level(n)['folder']))
+    out = {}
+    for m in re.finditer(r'<(object|door) name="([^"]+)"[^>]*(?<!/)>(.*?)</\1>', x, re.S):
+        for a in re.finditer(r'<action name="[^"]+" actor="([^"]+)"([^/]*)/>', m.group(3)):
+            if dict(re.findall(r'(\w+)="([^"]*)"', a.group(2))).get('actoranim') == 'inv':
+                out.setdefault(a.group(1), set()).add(m.group(2))
+    return out
+
+
 def approaches(n):
     """[(item, zone, component, {role: {'obj', 'x', 'px', 'routes'[, 'tx',
     'txt']}})]: per station the PC object's `<actor>` hotspot x (one per visit
@@ -476,11 +496,13 @@ def approaches(n):
     raw = json.load(open('%s/levels/s2/Level%d.json' % (ROOT, n)))
     moves = S.code_moves(n)
     moves_y = S.code_moves_y(n)
+    stands = S.code_stands(n)
     tricked = S.code_moves_tricked(n)
     places = S.code_places(n)
     places_t = S.code_places_tricked(n)
     places_l = S.code_places_linked(n)
     targets_t = S.code_targets_tricked(n)
+    inv_objs = inv_objects(n)
     out = []
     for pid, o in sorted(raw['objects'].items(), key=lambda kv: int(kv[0])):
         d = o.get('data') or {}
@@ -505,6 +527,11 @@ def approaches(n):
                 if rt is not None:
                     routes[other] = [zmap[r]] + [zmap[g.room_of(dout)] for _din, dout in rt]
             per[role] = {'obj': obj, 'x': p[0], 'px': p[1] - g.floor(r), 'routes': routes}
+            if obj in inv_objs.get(actor, ()):
+                # the station's actions show the actor by the object's own
+                # animation (his `inv`): the walk step's check passes him
+                # over there (GameLogic 0x10009561-0x1000959e)
+                per[role]['inv'] = True
             hs = VISIT_HOTSPOTS.get(n, {}).get(name) if role == 'Rottweiler' else None
             if hs:
                 per[role]['x'] = [g.point(obj, h, exact=True)[0] for h in hs]
@@ -517,6 +544,11 @@ def approaches(n):
                 # the station's actions move him along the floor (their
                 # <translation>s): his next walk leaves from x + tx (per visit)
                 per[role]['tx'] = moves[name]
+            if role == 'Rottweiler' and name in stands:
+                # the stand the visit leaves him in where it faces along the
+                # floor (1 right, 3 left): a walk that way from the floor
+                # line starts with the gait's `start` px (per visit)
+                per[role]['ms'] = stands[name]
             if role == 'Rottweiler' and name in moves_y and name not in places:
                 # ... and up or down: the height against the floor his next
                 # walk comes down from (dpx, per visit)
@@ -608,6 +640,12 @@ def approaches(n):
             if p is None or r not in g.rooms:
                 raise KeyError('%d: %s has no woody hotspot in a room' % (n, obj))
             per['Woody'] = {'obj': obj, 'x': p[0], 'px': p[1] - g.floor(r), 'routes': {}}
+            ot = WOODY_TRICKED.get(n, {}).get(name)
+            if ot is not None:
+                # the object his trick leaves in the scene, where his next
+                # action on the item goes (`xt` / `pxt`, world.pc_ap_tricked)
+                q = g.point(ot, 'woody', exact=True)
+                per['Woody']['xt'], per['Woody']['pxt'] = q[0], q[1] - g.floor(r)
             # his own action's <translation object="false"> on the object (the
             # action is the inventory the mobile item takes: 208's
             # chalk_sponge on the elephant's line, -45): his next walk leaves
@@ -815,6 +853,20 @@ def starts(n):
     return out
 
 
+def orders(n):
+    """[(object, component, k)]: the level's actors in level.xml's order — the
+    order the level's update runs their queues in a tick (212 on the original:
+    the Mother's pass ends in 450 and the neighbour, listed after her, takes
+    the stairs in that tick; his ends in 2033 and she starts in 2034)"""
+    lvx = S.canon.read('%s/nfh2/x/%s/level.xml' % (S.canon.ROOT, S.canon.pc_level(n)['folder']))
+    seen = []
+    for a in re.finditer(r'<(?:actor|object) name="(neighbor|mother|olga|woody)"', lvx):
+        role = dict(ROLES)[a.group(1)]
+        if role not in seen:
+            seen.append(role)
+    return [(START_OBJECT[role], role, k) for k, role in enumerate(seen)]
+
+
 def _rewrite(patches, key, want):
     """`key` set from `want` [(object, component, zone, value)]: in the patch
     that has it for the same object, component and zone, else a new patch
@@ -878,6 +930,7 @@ def main(argv):
             k = (e.get('object'), e.get('component'))
             if k in first and 'PCStart' in (e.get('set') or {}):
                 e['set']['PCStart']['tick'] = first[k]
+        patches = _rewrite(patches, 'PCOrder', [(o, c, None, v) for o, c, v in orders(n)])
         ov['patches'] = patches
         note = (" The door passes (tools/pcref/pc_walks_s2.py): PCPass on each Transition = per pawn the PC"
                 " pass of the door pair it stands for — the near door's <actor>_in against the room's floor,"

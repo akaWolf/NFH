@@ -56,6 +56,11 @@
    "PCUseSecondsTricked": 6.416667
   }
  },
+ "207": {
+  "Shell": {
+   "PCUseSeconds": 6.0
+  }
+ },
  "208": {
   "IndianPlatform": {
    "PCFixSeconds": 1.833333,
@@ -73,12 +78,6 @@
    "PCHitSeconds": {
     "Olga": 8.83
    }
-  }
- },
- "212": {
-  "AztecThrone": {
-   "PCCreditAt": 7.92,
-   "PCUseSecondsTricked": 10.33
   }
  },
  "213": {

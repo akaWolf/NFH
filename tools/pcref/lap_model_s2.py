@@ -465,6 +465,15 @@ def run_step(lv, start, bytevars, maxn=4000, trace=False, unknown=0, streq=0, la
                     imms = [fl] if fl is not None else []
                 if kind == 'E2f40' and pose:
                     ev.append((kind, args, imms, 'instant')); pose = False
+                elif kind == 'SET':
+                    # the wrapper's list (fcn.1000f5c9 takes the sequence a
+                    # local holds, fcn.1000aeb8's): its first element is
+                    # where the scene's start goes — the event carries it
+                    lst = next((seq_vars[a.lstrip('$')] for a in args
+                                if isinstance(a, str) and seq_vars.get(a.lstrip('$'))), None)
+                    first = ev[lst[0]] if lst and lst[0] < len(ev) else None
+                    ev.append((kind, args, imms,
+                               ('first', first[0], tuple(first[1])) if first is not None else None))
                 else:
                     ev.append((kind, args, imms))
                 last_elem = len(ev) - 1
@@ -1851,7 +1860,8 @@ PAIRS = {
           'SleepBench': [(None, 'bank', 'enter'), (None, 'bank', 'bar'), (None, 'bank', 'leave')],
           'MechanicalBull': [(None, 'bullride', 'use')],
           'PreParrotLedge': [(None, 'cliff', 'enter')],
-          'ParrotLedge': [(None, 'cliff', 'use'), (None, 'water', 'use'), (None, 'water_exit', 'leave')]},
+          'ParrotLedge': [(None, 'cliff', 'use'), (None, 'water', 'use'), (None, 'water_exit', 'enter'),
+                          (None, 'water_exit', 'leave')]},
     213: {'LiveBull': [(None, 'limberwall', 'use')],
           'PlantCarnivore': [('carnivore', 'neighbor', 'lookaround'), (None, 'carnivore', 'use')],
           'Tortilla': [(None, 'tortilla', 'use')], 'Pinata': [(None, 'pinata', 'use')],
@@ -2172,6 +2182,95 @@ def code_moves(n):
     return out
 
 
+def _scene_first_part(ev, own):
+    """(object, action) of the first part of the list the flow's wrapper
+    closes (run_step's SET event carries the list's first element) where
+    that part is another station's — `own` says no —, else None: the scene's
+    start sits before it, in that station's visit (212's throne: the list
+    is the look around, the miss and the SHOUT, 0x10036caa-0x10036dcd; 206's
+    weights wrap a list of their own after Fifi's put, 0x1002d181)"""
+    if own is None:
+        return None
+    se = next((e for e in ev if e[0].lstrip('O') == 'SET' and len(e) > 3 and e[3]), None)
+    if se is None:
+        return None
+    k = next((i for i, e in enumerate(ev) if e[0].lstrip('O') == se[3][1] and tuple(e[1]) == se[3][2]), None)
+    if k is None:
+        return None
+    for e in ev[k:]:
+        part = None
+        if e[0] == 'DO' and len(e[1]) >= 2:
+            part = (e[1][0], e[1][1])
+        elif e[0] in ('E6bd4', 'E6c2e') and e[1]:
+            # (a hideout's enter and leave elements: 209's curtain, left
+            # before the shoes are taken)
+            part = (e[1][0], 'enter' if e[0] == 'E6bd4' else 'leave')
+        if part is not None:
+            return None if own(*part) else part
+        if e[0].lstrip('O') == 'SET':
+            break
+    return None
+
+
+def scene_pre(n):
+    """{mobile item: [the station whose visit opens its tricked flow's
+    scene, the seconds into that visit]}: a step the mobile's routine splits
+    into two stations whose wrapper's list begins in the first one's part
+    (code_stays_tricked `scene_first`) — 212's throne after its look around,
+    its ledge's dive after the walk out, 203's flush after the sit: the
+    scene's start sits before that part, so far into the first station's
+    visit as its parts before it last and the scene rises on the step's own
+    clock (the flow with every station's part: a step that walks runs its
+    first element the tick after its GoTo's done tick)"""
+    lap, pairs = _paired_parts(n)
+    out = {}
+    for item, tr in code_stays_tricked(n).items():
+        fp = tr.get('scene_first')
+        if not fp:
+            continue
+        for other, (many, visits) in pairs.items():
+            if other == item:
+                continue
+            for v in visits:
+                parts = sorted(v or [])
+                k = next((k for k, (_i, _j, (o, a, _t)) in enumerate(parts)
+                          if a == fp[1] and (fp[0] == o or fp[0].startswith(o + '_'))), None)
+                if k is not None and item not in out:
+                    whole = tr.get('scene_whole') or tr.get('scene') or [0.0]
+                    # (a list that opens the visit rises on the walked
+                    # step's clock; one after the visit's earlier parts the
+                    # tick after its step's run, which is those parts' last
+                    # — 209's curtain: the bar from 2837, the leave step's
+                    # run in 2958, the flag set in 2959)
+                    rise = (whole[0] or 0.0) if k == 0 else 1.0 / 12.0
+                    out[item] = [other, round(sum(p[2][2] or 0 for p in parts[:k]) / 12.0 + rise, 6)]
+    return out
+
+
+def code_stands(n):
+    """{mobile item: 1 | 3, or a list per visit (None where neither)}: the
+    stand the visit's last action leaves him in where it faces along the
+    floor — its record's actornextanim, ms1 right / ms3 left. A walk whose
+    first movement goes that way from the floor line starts with the gait
+    record's `start` px (pcprofile.S2_START_PX; 211's diving gear, ms3,
+    and the walk left to the sweets); items with none left out"""
+    d = Data(n)
+    lap, pairs = _paired_parts(n)
+    out = {}
+    for item, (many, visits) in pairs.items():
+        if any(v is None for v in visits):
+            continue
+        ms = []
+        for v in visits:
+            i, j, p = max(v, key=lambda x: (x[0], x[1]))
+            rec = d._record(p[0], p[1], 'neighbor') if p[1] not in ('bar', 'wait', 'cycle', 'goto', '-', '?') else None
+            a = (rec[1].get('actornextanim') or '') if rec else ''
+            ms.append(int(a[2]) if a in ('ms1', 'ms3') else None)
+        if any(x is not None for x in ms):
+            out[item] = ms if many else ms[0]
+    return out
+
+
 def code_moves_y(n):
     """{mobile item: px, or a list per visit}: code_moves' other axis — the
     net move up or down of the step's actions, off the station's hotspot's
@@ -2229,6 +2328,20 @@ def code_icon_leads(n):
             last = parts[-1] if parts else None
             per.append(round(last[2] / 12.0, 6) if hid and last and last[0] == hid
                        and last[1] == 'leave' and last[2] else _step_lead(n, lap, i))
+        if any(per):
+            out[item] = per if many else per[0]
+    return out
+
+
+def code_step_leads(n):
+    """code_icon_leads' passing-step part alone (_step_lead) — the lead of a
+    station timed per clip, whose route leave is a clip of its own"""
+    lap, pairs = _paired_parts(n)
+    out = {}
+    for item, (many, visits) in pairs.items():
+        if any(v is None for v in visits):
+            continue
+        per = [_step_lead(n, lap, max(i for i, _j, _p in v)) for v in visits]
         if any(per):
             out[item] = per if many else per[0]
     return out
@@ -3327,6 +3440,18 @@ def _handover_repair(n, d, ev, lv, nx, by):
     _s, _l, crep, _c = _step_parts_split(d, ev + [('STEP',)] + evr)
     if crep is None or not any(e2[0] == 'DO' and len(e2[1]) > 1 and e2[1][1] == 'repair' for e2 in evr):
         return None
+    if _nr is None:
+        # the step pushed its list and set no next one: it runs again when
+        # the list is through, on the scene the list left — and where that
+        # run plays nothing and names the next step, it is a tick of its
+        # own before that step's (212's bench, 0x10035fdf: the repair and
+        # the switch back, then the variant test fails and the bull's step
+        # is set, 0x10036112 — on the original the repair's stand from
+        # 10293, the bull's ICON in 10294)
+        ev3, nr3 = run_step(lv, nx, dict(by))
+        if nr3 is not None and not any(e3[0].lstrip('O') in ('DO', 'GO', 'SHOUT', 'SET', 'WAITEVENT')
+                                       for e3 in ev3):
+            crep += 1
     wk, dep = _repair_walk(n, d, ev + evr)
     ics = [x[1] for x in evr if x[0] == 'IC']
     icon = (ics[0][0] if ics[0] else '') if ics else None
@@ -3652,19 +3777,26 @@ def _scene_span2(d, ev, own=None, walked=True):
     rise, shout, part_after = None, None, False
     for seg in segs:
         if rise is None and any(k == 'instant' and x.lstrip('O') == 'SET' for _t, k, x in seg):
-            rise = seg[0][0]               # the wrapper's start: the list's first element
+            # the wrapper's start: the list's first element (a later step's
+            # row marks its own run, a tick before its first element —
+            # 204's gong after the hideout's enter: the flag set in 4066,
+            # the step's run in 4066 with the list pushed in it)
+            rise = next((r for r in seg if r[1] != 'step'), seg[0])[0]
         for t, kind, x in seg:
             if kind == 'shout':
                 shout, part_after = t, False
             elif kind == 'part' and shout is not None:
                 part_after = True
             elif kind == 'instant' and x.lstrip('O') in SCENE_ON and rise is None:
-                # (the camera element's own tick stores the flag; Woody's
-                # queue, run before the neighbour's, is paused from the next —
-                # the tick the wrapper's start gives as the list's first
-                # element. An element in another actor's sequence — 'O' —
-                # keeps its row's tick)
-                rise = t + (0 if x.startswith('O') else 1)
+                # (the camera element's own tick stores the flag: the tick
+                # after it is the rise's — the tick the wrapper's start
+                # gives as the list's first element, the one an actor whose
+                # queue ran before the element's is paused from; one whose
+                # queue runs after it is paused in the flag's own tick
+                # (World._pc_scene_early). 204's gong on the original, the
+                # element in Elvis's sequence: the flag set in 4066, Woody
+                # — after both in level.xml — passed over from 4066)
+                rise = t + 1
             elif kind == 'instant' and x.lstrip('O') in SCENE_OFF and rise is not None:
                 if shout is None:
                     # before any SHOUT: its tick, or the stand's end where no
@@ -3943,7 +4075,11 @@ def code_stays_tricked(n):
                 'credit': round(credit / 12.0, 6) if credit is not None else None,
                 'jingles': [_secs(t) for t in _step_jingles(d, ev2, own, walked)],
                 'tail': _secs(_shout_tail(d, ev2, own, walked)),
-                'scene': _scene_secs(_scene_span(d, ev2, own, walked))}
+                'scene': _scene_secs(_scene_span(d, ev2, own, walked)),
+                'scene_first': _scene_first_part(ev2, own),
+                # (the scene on the whole step's clock, every station's part
+                # in it: scene_pre's rise)
+                'scene_whole': _scene_secs(_scene_span(d, ev2, None, walked))}
     # the parts of each lap row the stations pair with: a tricked part is
     # another station's where its action and object (the variant's name
     # starts with the object's: altar_statue_snake) are one of that
