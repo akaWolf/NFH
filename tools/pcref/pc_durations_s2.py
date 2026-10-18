@@ -608,6 +608,32 @@ def behaviour_at(n):
     return out
 
 
+# an item the PC makes by an action of another object's and shows as that
+# action ends (its own animation `inv` through the job): the item -> the jobs
+# from the mobile clip's start to it, (object, name, actor) each — 209's cow
+# crap: Woody's `gras` on the cow, whose behaviour posts the cow's `crap` on
+# holy_cow/crap (the original's run: `gras` built in 371, `crap` in 388, the
+# object on from 433). The mobile primes the cow as his use starts and turns
+# the crap's collider on at a frame of her clip (Level208Behaviors)
+SHOW_AFTER = {209: {'CowCrap': [('holy_cow_cow', 'gras', 'woody'), ('holy_cow_crap', 'crap', 'holy_cow/cow')]}}
+
+
+def show_after(n):
+    """{item: seconds} of SHOW_AFTER: the jobs' ticks (Data.job_ticks), each
+    built the tick after the one before is done"""
+    if n not in SHOW_AFTER:
+        return {}
+    sys.path.insert(0, HERE)
+    import lap_model_s2
+    d = lap_model_s2.Data(n)
+    out = {}
+    for item, jobs in SHOW_AFTER[n].items():
+        t = [d.job_ticks(obj, act, actor) for obj, act, actor in jobs]
+        if None not in t:
+            out[item] = round((sum(t) + len(t) - 1) / 12.0, 6)
+    return out
+
+
 def behaviour_at_end(n):
     """{item: seconds} of BEHAVIOUR_AT_END, read from the level data"""
     if n not in BEHAVIOUR_AT_END:
@@ -1309,6 +1335,9 @@ def write_code_keys(n):
     ov['patches'] = _strip_key(ov['patches'], 'PCBehaviourAtEnd')
     for item, secs in behaviour_at_end(n).items():
         _set_key(ov['patches'], item, 'PCBehaviourAtEnd', secs)
+    ov['patches'] = _strip_key(ov['patches'], 'PCShowAfter')
+    for item, secs in show_after(n).items():
+        _set_key(ov['patches'], item, 'PCShowAfter', secs)
     write_tricked_keys(ov, n, clips)
     write_code_stays(ov, n, clips)
     write_icon_keys(ov, n)
@@ -1452,6 +1481,9 @@ def main(argv):
                 ov['patches'] = _strip_key(ov['patches'], 'PCBehaviourAtEnd')
                 for item, secs in behaviour_at_end(n).items():
                     _set_key(ov['patches'], item, 'PCBehaviourAtEnd', secs)
+                ov['patches'] = _strip_key(ov['patches'], 'PCShowAfter')
+                for item, secs in show_after(n).items():
+                    _set_key(ov['patches'], item, 'PCShowAfter', secs)
                 write_tricked_keys(ov, n, clips)
                 # the script's icons (write_icon_keys)
                 write_icon_keys(ov, n)

@@ -5264,9 +5264,12 @@ to his own use window and its wait with the far strip, a click on a
 pass's run down; his place the object his input went to — the mini-game's
 object, the open hatch, Elvis — and his stand after an action its
 `actornextanim`). 212's two plans wait for the Mother's step off the
-floor since. Open there: the run up to a station where the scene has a
-climb is not checked (205 `armnoglass`, -11 at the chef's), 209's crap
-shows 11.6 ticks before the cow's action ends.
+floor since. The run up to a station is the PC's movement under the
+scene's climb as well — stopped by a walking actor, walked round a
+standing one (205's two other runs of the original, `armnoglass` and
+`armearly`, on their ticks whole) —, and 209's cow crap shows as the
+cow's `crap` action ends (PCShowAfter: Woody's `gras` and the `crap` it
+posts, 62 ticks from his use).
 
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is
 the water turned back on after the neighbour has closed it: his lap-1

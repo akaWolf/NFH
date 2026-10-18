@@ -506,7 +506,12 @@ in a station's place before its dexterity round (-> PCApproach Woody
 the stand his own actions on the object's family leave him in (`ms`
 {action: 1 right | 3 left}, objects.xml `actornextanim`). Every input of a
 run against these records: the bench's `legobj.py` (the injected message's
-object, its `woody` hotspot, the overlay's x and px).
+object, its `woody` hotspot, the overlay's x and px). `pc_durations_s2`'s
+`SHOW_AFTER` gives an item the PC makes by another object's action the
+seconds from the mobile clip's start to the tick it is shown — the jobs
+between, each built the tick after the one before, the object `inv`
+through the last (-> PCShowAfter: 209's cow crap — Woody's `gras`, 16,
+and the cow's `crap` its behaviour posts, 45: 62 ticks).
 
 `python3 tools/pcref/pc_arms.py [levels] [--all] [--summary]` is the arm
 audit of those scripts: per case, every path through its tests (IsVariant /
