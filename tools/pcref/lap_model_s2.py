@@ -3819,6 +3819,32 @@ def scene_step_reactions(n):
     return out
 
 
+def scene_step_fix_walks(n):
+    """{mobile item: {'from', 'to', 'ticks', 'lead'}} of the SCENE_STEPS
+    flows whose reaction opens with a GoTo element (_goel_walk): the walk
+    its repair's seconds start with — 208's tap (from the altar's 186 px
+    on the floor line up to the plain tap's 249 / 59 above, 28 ticks),
+    210's hedgehog chair (back to it from where its `leave` put him, 15
+    ticks); the linked variant's flow, where the linked trick's scene
+    changes the DoActions, walks the same way or the item is left out"""
+    d = Data(n)
+    out = {}
+    trick = tricked_presence(n)
+    dos = lambda ev: [tuple(e[1]) for e in ev if e[0] in ('DO', 'ODO')]
+    for item in SCENE_STEPS.get(n, {}):
+        ev = _scene_step_events(n, item)
+        w = _goel_walk(n, d, ev)
+        if w is None:
+            continue
+        lnk = mobile_linked(n).get(item)
+        if lnk in trick:
+            ev2 = _scene_step_events(n, item, trick[lnk])
+            if dos(ev2) != dos(ev) and _goel_walk(n, d, ev2) != w:
+                continue
+        out[item] = w
+    return out
+
+
 def scene_step_leads(n):
     """{mobile item: ticks}: from the next icon to the first move after a
     SCENE_STEPS flow whose next steps pass under that icon — a step that
@@ -4067,6 +4093,8 @@ def primed_flows(n):
     """{mobile item: (the primed item, {'linked': the stand to the SHOUT,
     'shout': its level, 'records': [(name, seconds)], 'tail': the rest of
     the SHOUT's step, the walk back and the tick its step runs again in,
+    'tail_walk': that walk — {'from': [x, px], 'to': [x, px], 'ticks'} in
+    its room, None without one —,
     'prime': the steps from there to the next station's — their flows'
     ticks and the walk's tick})} of PRIMED_FLOWS; an arm with a part of
     unknown length is left out"""
@@ -4096,6 +4124,7 @@ def primed_flows(n):
         prime = 0
         k = 0
         first = True
+        tail_walk = None
         while nx and k < 4:
             ev2, nx2 = run_step(lv, nx, by, unknown=0, latch=1)
             fl2 = _flow(d, ev2)
@@ -4105,9 +4134,15 @@ def primed_flows(n):
             tgt = _lap_target(ev2)
             wk = walk_span(g, pos, d.real.get(tgt, tgt), data=d) if (pos is not None and tgt) else (0, pos)
             if first:
-                # (the walk back is stood out after the SHOUT's step: its
-                # moves and the tick the step runs again in)
+                # (the walk back comes after the SHOUT's step: its moves and
+                # the tick the step runs again in — `tail_walk`, from where
+                # the flow left him to the step's target, both against
+                # their room's floor line)
                 tail += (wk[0] + 1) if wk[0] else 0
+                if wk[0] and wk[1] is not None and wk[1][0] == pos[0]:
+                    fy = g.floor(pos[0])
+                    tail_walk = {'from': [pos[1], pos[2] - fy], 'to': [wk[1][1], wk[1][2] - fy],
+                                 'ticks': wk[0]}
                 first = False
             elif wk[0]:
                 prime += wk[0] + 1
@@ -4121,7 +4156,7 @@ def primed_flows(n):
             continue
         out[item] = (primed, {'linked': _secs(sh[0]), 'shout': sh[1],
                               'records': [(nm, _secs(t)) for nm, t in _step_records(d, ev)],
-                              'tail': _secs(tail), 'prime': _secs(prime + 1)})
+                              'tail': _secs(tail), 'prime': _secs(prime + 1), 'tail_walk': tail_walk})
     return out
 
 
@@ -4314,6 +4349,47 @@ def _goel_depart(n, d, ev):
     if q is None or g.room_of(obj) not in g.rooms:
         return None
     return (q[0], q[1] - g.floor(g.room_of(obj)))
+
+
+def _goel_walk(n, d, ev, actor='neighbor'):
+    """{'from': [x, px], 'to': [x, px], 'ticks', 'lead'} | None: the GoTo
+    element a flow's reaction plays between its SHOUT and its repair — the
+    walk from where the flow left him (its last hideout leave's place, a
+    step's placement, the GoTo's station: _station_parts' position) to the
+    element's object's hotspot, both against their room's floor line, the
+    movement's ticks (walk_span) and the ticks from the SHOUT's end to its
+    first move: none — the element is pushed with a first run (the
+    sequence's update 0x1000ad52, fcn.10049246) and steps in it. 210's
+    hedgehog chair: out of it at 162 px, 15 above the floor, and back to
+    its 209 / 10 above — 15 ticks, the original's 5829-5843, the `repair`'s
+    uselow from 5845. None without one, or where its start is not placed
+    or in another room"""
+    g = d.geom()
+    ctx = {'actor': actor}
+    shout = False
+    for e in ev or []:
+        if e[0] == 'SHOUT':
+            shout = True
+            continue
+        if e[0] in ('GO', 'AT'):
+            # (as _flow places him: the step's GoTo leaves him at the
+            # object's hotspot)
+            obj = d.real.get(e[1], e[1]) if len(e) > 1 and e[1] else None
+            q = g.point(obj, actor) if obj else None
+            ctx['pos'] = (g.room_of(obj), q[0], q[1]) if q is not None else None
+            continue
+        if e[0] == 'DO' and shout:
+            return None                   # (an action first: no walk opens the reaction)
+        frm = ctx.get('pos')
+        parts = _station_parts(d, [e], ctx)
+        if e[0] == 'GOEL' and shout:
+            to = ctx.get('pos')
+            t = parts[0][2] if parts else None
+            if not frm or not to or not t or frm[0] != to[0] or frm[0] not in g.rooms:
+                return None
+            fy = g.floor(frm[0])
+            return {'from': [frm[1], frm[2] - fy], 'to': [to[1], to[2] - fy], 'ticks': t, 'lead': 0}
+    return None
 
 
 def _place_depart(n, d, ev):

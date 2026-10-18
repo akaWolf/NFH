@@ -5273,6 +5273,18 @@ posts, 62 ticks from his use). A co-actor's own action before her fight
 starts on the tick his action posts it (211's `mad` with the `puke`'s
 post, 3316) and the Mother gets up from her chair through her icon's
 lead (210: 5276-5292).
+The walks a tricked flow's own steps make are walks of the port's
+(runtime/README.md "The walks inside a tricked flow"): a repair's GoTo to
+the repaired object — 203's generator, 207's spring board, 211's wc sign,
+212's bench, and 210's hedgehog chair by a GoTo element of the reaction's
+list (PCFixWalk) — and the way back to the station after a SHOUT (210's
+basket over the drained pool, to the bone: PCShoutTailWalk); the mobile
+plays those flows in one place and puts him on the next. He walks to the
+scene's item on the place, a detour on the way is the walk's own, and
+his bubble, his exit shifts and the walk-by notice follow the PC's flow.
+Seven moves of the fourteen runs stay inside clips: 206's dynamite three
+times (the mobile's visit is one clip where he took it), two `beat`
+exits in depth alone (211, 213) and 213's Olga's run from her boat.
 
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is
 the water turned back on after the neighbour has closed it: his lap-1

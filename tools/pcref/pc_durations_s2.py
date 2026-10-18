@@ -697,7 +697,7 @@ def write_tricked_keys(ov, n, clips):
               'PCCreditAt', 'PCCreditAtLinked', 'PCShoutLinked', 'PCFixSecondsLinked',
               'PCLinkedPaysAt', 'PCHitSeconds', 'PCHitSecondsLinked', 'PCHitPlaceLinked', 'PCAffectAt', 'PCResumeHeadSeconds',
               'PCExtraCoinLinked', 'PCExtraPaysAfterHit', 'PCExtraPaysAtLinked', 'PCTrickArm', 'PCTrickFire',
-              'PCToiletPaysAt', 'PCToiletPostAt', 'PCToiletPlace', 'PCFixDepart', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun', 'PCHitIconLead', 'PCHitLeaveClip', 'PCHitMad',
+              'PCToiletPaysAt', 'PCToiletPostAt', 'PCToiletPlace', 'PCFixDepart', 'PCFixWalk', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun', 'PCHitIconLead', 'PCHitLeaveClip', 'PCHitMad',
               'PCScene', 'PCSceneLinked', 'PCScenePre', 'PCJingleAt', 'PCJingleAtLinked', 'PCHitJinglesLinked',
               'PCUseSecondsCompound', 'PCCreditAtCompound', 'PCJingleAtCompound', 'PCExtraPaysAt',
               'PCSecondTricked', 'PCLinkedAlone', 'PCIconLeadTricked', 'PCIconLeadClip'):
@@ -905,6 +905,11 @@ def write_tricked_keys(ov, n, clips):
         # the next icon's ticks before the first move after the flow, where
         # steps pass under it (PCIconLeadTricked)
         _set_key(ov['patches'], item, 'PCIconLeadTricked', round(lead / 12.0, 6))
+    # the walk a reaction's repair starts with where a GoTo element of its
+    # list makes it (PCFixWalk: from where the flow left him to the
+    # element's object, the movement's ticks, no tick before its first move)
+    for item, walk in sorted(lap_model_s2.scene_step_fix_walks(n).items()):
+        _set_key(ov['patches'], item, 'PCFixWalk', walk)
     departs, icons = {}, {}
     for item, react in sorted(lap_model_s2.scene_step_reactions(n).items()):
         level, repair, tail, dep, icon = react
@@ -1050,6 +1055,12 @@ def write_code_stays(ov, n, clips):
                 arm['PCUseSecondsLinked'] = fl['linked']
                 arm['PCShoutLinked'] = fl['shout']
                 arm['PCShoutTailLinked'] = fl['tail']
+                # (the walk back inside that tail: where the flow left him
+                # and the station's hotspot, the movement's ticks)
+                if fl.get('tail_walk'):
+                    arm['PCShoutTailWalk'] = fl['tail_walk']
+                else:
+                    arm.pop('PCShoutTailWalk', None)
                 arm['PCPrimeSecondsTricked'] = fl['prime']
                 if len(fl['records']) > 2:
                     st['PCExtraPaysAtLinked'] = fl['records'][2][1]

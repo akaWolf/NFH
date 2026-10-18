@@ -61,10 +61,13 @@ for l in open(os.path.join(pod, 'state.jsonl')):
             # (a walk is over where the pawn has stopped: a co-actor's run to her fight stands its step's
             # last tick out beside him, the routine's move with it)
             rt = dict(rt, state='stood')
-        elif rt is not None and rt['state'] == 'idle' and rt.get('pstate') in ('walk', 'door_climb', 'door_anim', 'descend', 'item_climb'):
+        elif rt is not None and rt['state'] in ('idle', 'using') and rt.get('pstate') in ('walk', 'door_climb', 'door_anim', 'descend', 'item_climb'):
             # (a walk a lesson's script moves the pawn by, its routine not started: 206's Mother to her chair
-            # and to her fight)
-            rt = dict(rt, state='moving')
+            # and to her fight; a walk inside a station's flow — a tricked visit's repair, to the repaired
+            # object, the way back to the station after a SHOUT. `own`: the pawn's own state, which its
+            # first frame of the walk sets — the second of the tick it moves in, where a walk the routine
+            # sets off shows from the tick's first)
+            rt = dict(rt, state='moving', own=True)
     if rt is None: continue
     f = int(round(r['t'] / 0.0166)); t = f / 5.0 + 1
     st = rt['state']
@@ -73,6 +76,8 @@ for l in open(os.path.join(pod, 'state.jsonl')):
             # (a state Woody's own frame sets in the last frame of a tick — the run down from a back door
             # as its strip ends — moves from the next tick's first)
             start = float(int(t) + 1) if (ROLE == 'Woody' and abs(t - int(t) - 0.8) < 0.01) else t
+            if rt.get('own') and abs(t - int(t) - 0.2) < 0.01:
+                start = float(int(t))
         elif prev == 'moving' and start is not None:
             # (Woody arrives in the last frame of his last move's tick: the original's arrival tick is the next)
             te = float(int(t) + 1) if (ROLE == 'Woody' and abs(t - int(t) - 0.8) < 0.01) else t

@@ -520,7 +520,10 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   action's translation is none: ALLMOVES=1 counts those too), the port's
   walk the routine's `moving` rows while the pawn is under way or a run of
   the original's has no way in the scene (`pc_run`), and a pawn's own
-  `walk` rows where a lesson moves it with the routine not started; a walk
+  `walk` rows where a lesson moves it with the routine not started or a
+  station's flow walks it inside the stay (a repair's walk, the way back
+  after a SHOUT: its first frame is the second of the tick it moves in —
+  taken for the tick's); a walk
   the trace's or the replay's end cuts pairs by its start, one over before
   the actor's first record with nothing (Olga has no
   bubble to pair; `Woody` his own — a scene's pause cuts a walk on both

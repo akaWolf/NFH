@@ -373,7 +373,13 @@ where its GoTo element leaves him), the co-actor's `hit_after` and
 placement (fcn.100409dd / fcn.1004ba02, fcn.10049e01, fcn.100418f6) is the
 walker's ('PLACE', [object, hotspot]) — `_station_parts` moves him there
 and `_place_depart` gives a scene flow's end place (PCFixDepart: 211's
-boat, the ladder). `code_passes` reads the TRICKED_SCENE items too (211's
+boat, the ladder). A reaction's GoTo element between its SHOUT and its
+repair is `_goel_walk` — where the flow left him, the element's object's
+hotspot, the movement's ticks, no tick before its first move —,
+`scene_step_fix_walks` for the SCENE_STEPS flows (PCFixWalk: 210's
+hedgehog chair, 208's tap); `primed_flows` gives the walk back inside its
+tail the same way (`tail_walk` -> the arm's PCShoutTailWalk: 210's basket
+over the drained pool). `code_passes` reads the TRICKED_SCENE items too (211's
 boat gone), `_after_shout` the ticks between a hurt step's SHOUT and the
 repair step's run (PCHurtIcon `fix_at`). `pc_walks_s2.py`: `PASS_STEPS`
 adds a route's extra step ticks to a pass's `jt` (214's captain door,
