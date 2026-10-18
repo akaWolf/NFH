@@ -5204,8 +5204,10 @@ of 13080, 202 and 207 past half their runs. The third and fourth rounds
 their runs — seven of the thirteen with 203, 204 and 209: a poll's turn in
 the tick, the steps that pass, the arms the tricks leave, a step's direct
 placement of its actor (fcn.100418f6: 211's ladder), the rush as its
-trick's own steps, the walk check on the run off a station; Olga's clock
-and the Mother's on most levels are the open part (runtime/README.md, the
+trick's own steps, the walk check on the run off a station; then 212 (the
+linked trick alone at the cliff) and 202 (the mat's `kid_cry`, Olga's sub
+and the swim's poll by the code) — nine of the thirteen. Olga's clock and
+the Mother's on most levels are the open part (runtime/README.md, the
 same section).
 
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is

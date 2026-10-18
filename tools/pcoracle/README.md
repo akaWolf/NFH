@@ -425,6 +425,11 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   runner timed out on with no action of the object in the trace and Woody
   standing at its hotspot (208's rake and Fifi); a `take` keeps the later-
   decline test (its pick-up logs no action).
+- `gopc <room> <x> <y>`: the room is the one the object lies in (202's
+  pond/rake is on the beach), `y` the height the original's Woody stood at
+  as the walk ended (his tick records) — the walk step's check reads it
+  (15 px across); the harness clicks inside the zone's box and keeps the
+  oracle's place for him (`tests/run_tricks.py leg_gopc`).
 
 - `tick/` — the tick-for-tick readers of a replay made with a row every
   frame (`NFH_STATE_EVERY=1`), the bench under `$NFH_BENCH` (`~/nfh-bench`:

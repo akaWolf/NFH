@@ -135,12 +135,27 @@ CLIPS_ROLE = {207: {'DeckChair': ('Mother', {'MotherSitPillow': ('pool_deckchair
                                             'OlgaShowerWater': ('part', '-', 'wait'),
                                             'OlgaShowerTakeBra': ('part', 'beachleft_shower_guarded', 'takebra'),
                                             'OlgaShowerLeave': ('part', 'beachleft_shower_guarded', 'leave')})},
+              # 202's Olga (her mat state's handler of `kid_cry`, 0x10023601 ->
+              # 0x100233ed: the list of the mat's `wakeup` and `leave`, built
+              # the tick after the post — 265, the wakeup's 36 from 266, the
+              # leave's 9 from 302, done in 311 — then her sub step 0x10023087
+              # the tick after the handler's list, its GoTo's first move the
+              # next: 313; at the sub the step's tick, the `take` — 19 from
+              # 370 —, the switch into the sea, and her mat step's GoTo:
+              # the arrival in 369, the first move back in 391)
               202: {'OlgaMat': ('Olga', {'BeachLayDown': ('beachleft_mat_olga_guarded', 'enter', 'step'),
                                          'TowelSleep': ('anim', 'beachleft/mat_olga_guarded', 'sun'),
-                                         'TowelLaydown': ('beachleft_mat_olga_guarded', 'wakeup'),
-                                         'BeachGetUp': ('beachleft_mat_olga_guarded', 'leave')}),
-                    'Submarine': ('Olga', {'OlgaPutSub': ('beachleft_sub', 'take', 'step'),
-                                           'OlgaPutSubTricked': ('beachleft_shark', 'take', 'step')})},
+                                         'TowelLaydown': ('beachleft_mat_olga_guarded', 'wakeup', 'open'),
+                                         'BeachGetUp': ('parts', (('beachleft_mat_olga_guarded', 'leave'),
+                                                                  ('ticks', 2)))}),
+                    # (the `take` done, its switch shows the sub in the sea in
+                    # the next tick — 389 —, which his swim step's poll reads
+                    # the tick after: the use's mark for him there, `put` 2
+                    # parts in, two ticks before her use ends)
+                    'Submarine': ('Olga', {'OlgaPutSub': ('parts', (('ticks', 1), ('beachleft_sub', 'take'),
+                                                                    ('ticks', 2)), {'put': 2}),
+                                           'OlgaPutSubTricked': ('parts', (('ticks', 1), ('beachleft_shark', 'take'),
+                                                                           ('ticks', 2)), {'put': 2})})},
               # 206's Mother after the lesson (her script: 0x1002b9fe to her
               # chair — its `enter`, sitdown_pillow — for fcn.1000e7f2's
               # 720-tick bar asleep, the chair's `sleep`; 0x1002b972 then
@@ -263,6 +278,11 @@ WAITS_ROLE = {210: {'CallRTMother': ('Mother', {'clip': 'MotherStandDownInfinite
                                        'then_action': ('olga', 'wait'), 'then_tricked': 0.0})}}
 
 
+# {level: {item: (role, {clip: seconds})}}: the marks role_clips reads off the
+# `put` of a clip's parts (PCPutAtRole)
+PUTS = {}
+
+
 def item_clips(n):
     """{item: {clip: seconds}} of ITEM_CLIPS (the specs of CLIPS_ROLE)"""
     return {item: cl for item, (_role, cl) in role_clips(n, ITEM_CLIPS).items()}
@@ -276,6 +296,7 @@ def role_clips(n, tables=CLIPS_ROLE):
     import lap_model_s2
     d = lap_model_s2.Data(n)
     out = {}
+    puts = PUTS.setdefault(n, {})
     for item, (role, table) in tables[n].items():
         cl = {}
         for clip, src in table.items():
@@ -283,6 +304,17 @@ def role_clips(n, tables=CLIPS_ROLE):
                 t = d.frames.get((src[1], src[2]))
             elif src[0] == 'ticks':
                 t = src[1]
+            elif src[0] == 'parts':
+                # the clip over several parts: an action's ticks, ('ticks',
+                # n) a step's own or an instant element's
+                ts = [p[1] if p[0] == 'ticks' else d.action_ticks(p[0], p[1], actor=role.lower())
+                      for p in src[1]]
+                t = None if any(x is None for x in ts) else sum(ts)
+                k = (src[2] if len(src) > 2 else {}).get('put')
+                if t is not None and k is not None:
+                    # the tick of the clip its parts' switch is seen from by
+                    # another actor's poll (PCPutAtRole): the use's mark
+                    puts.setdefault(item, (role, {}))[1][clip] = round(sum(ts[:k]) / 12.0, 6)
             elif src[0] == 'part':
                 # a part of her lap by code (ROLE_LAPS, lap_model_s2.role_lap):
                 # its ticks with the step's own that go with it
@@ -608,12 +640,14 @@ def main(argv):
                                       'set': {'ActionStartIndex': k, 'LoopFromStartIndex': False}})
             ov['patches'] = _strip_key(ov.get('patches', []), 'PCUseSecondsRole')
             for k in ('PCSitSeconds', 'PCSleepSeconds', 'PCGetUpSeconds', 'PCClipSecondsRole', 'PCWaitForRole',
-                      'PCItemClipSeconds'):
+                      'PCItemClipSeconds', 'PCPutAtRole'):
                 ov['patches'] = _strip_key(ov['patches'], k)
             for item, cl in iclips.items():
                 _set_key(ov['patches'], item, 'PCItemClipSeconds', cl)
             for item, (role, cl) in rclips.items():
                 _set_key(ov['patches'], item, 'PCClipSecondsRole', {role: cl})
+            for item, (role, cl) in PUTS.get(n, {}).items():
+                _set_key(ov['patches'], item, 'PCPutAtRole', {role: cl})
             for item, (role, wt) in rwaits.items():
                 wt = dict(wt)
                 if 'then_action' in wt:

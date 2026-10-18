@@ -75,8 +75,17 @@ SKIP_LEVEL = {202: {'Swimming'}, 206: {'DeckChair(mum)', 'Pillows'}}
 CLIPS = {202: {'Swimming': {'WaitSea': ('anim', 'neighbor', 'waitsea'),
                             'EnterSea': ('beachright_theocean', 'enter'),
                             'SeeSub': ('bar', 0x10021d68),
-                            'SeeShark': ('bar', 0x10021fb9),
-                            'LeaveSea': ('beachright_theocean', 'leave')},
+                            # (the shark sea's bar, then its leave step:
+                            # the step's own tick under ICON goswim and the
+                            # `leave`, 2 ticks, before the SHOUT — the bar
+                            # done in 4312, the shout2 built in 4315; the
+                            # mobile's tricked set has no clip for the leave)
+                            'SeeShark': ('parts', (('bar', 0x10021fb9), ('ticks', 1),
+                                                   ('beachright_theocean_shark', 'leave'))),
+                            # (the bridge's step runs — its ICON, its GoTo —
+                            # and the route's leave of the sea comes the tick
+                            # after: ICON bridge in 528, the first move in 550)
+                            'LeaveSea': ('parts', (('ticks', 1), ('beachright_theocean', 'leave')))},
                # his mat and beer (the mat step 0x10022c8d: the hideout's `enter`,
                # the bar of 120 ticks over the mobile's seven sleep clips; the
                # beer step 0x1002299f: the `use`, getbeer — tricked the crab's,
@@ -90,8 +99,16 @@ CLIPS = {202: {'Swimming': {'WaitSea': ('anim', 'neighbor', 'waitsea'),
                            'BeachSleep': ('bar', 0x10022c8d, 7),
                            'BeachSleepCrab': ('bar', 0x10022c8d, 7),
                            'BeachGetBeer': ('beachright_mat_hn_guarded', 'use', 'step'),
-                           'BeachCrabGetBeer': ('beachright_mat_hn_guarded_manip', 'use', 'step'),
-                           'BeachGetUp': ('parts', (('beachright_mat_hn_guarded', 'leave'), ('ticks', 1)))}},
+                           # (tricked, the beer step's list is under the
+                           # wrapper: the scene's start a tick before the
+                           # crab's `use` — the bar done in 3980, Woody held
+                           # from 3981, the record's 21 paid in 4004 — and the
+                           # mat's `leave` is an element of that list before
+                           # the SHOUT, no switch behind it: from 4020, the
+                           # shout2_light in 4026)
+                           'BeachCrabGetBeer': ('beachright_mat_hn_guarded_manip', 'use', 'wstep'),
+                           'BeachGetUp': ('parts', (('beachright_mat_hn_guarded', 'leave'), ('ticks', 1))),
+                           'BeachGetUp@tricked': ('beachright_mat_hn_guarded_manip', 'leave')}},
         # 209's Taj Mahal (the curtain's bar step 0x10020bc6: its own tick at
         # the place of the last, fcn.1000e7f2's 120 ticks behind the curtain;
         # then the take step, 0x10020806, its own tick and the curtain's
@@ -223,8 +240,13 @@ LINKED_CREDIT_IN = {210: {'DeckChair': ('ChairElectrify', 'beachleft_deckchair_h
 # 0x100221e3) and hands over to the sea step (0x10021d68) — he waits for
 # none of it (the video: into the sea as the shark's fin shows); until
 # 2026-09-25 `then` held him for the dive and the run ashore
+# (her use's mark is the tick its switch shows the sub in, PCPutAtRole: the
+# poll passes the tick after — the dive step runs in it —, the sea step the
+# next, its helper's `enter` the one after that: three ticks. The original:
+# the switch in 389, the dive's actions in 390, ICON goswim in 391, the
+# `enter` in 392)
 WAITS = {202: {'Swimming': {'clip': 'WaitSea', 'role': 'Olga', 'item': 'Submarine',
-                            'then': []}},
+                            'then': [('ticks', 3)]}},
          # 205's table: his step polls for the guarded table Olga's `pingpong`
          # step shows as she arrives (0x10025d76), then plays; the play's
          # behavior="sun" (cn_b2 objects.xml), posted as its job ends,
@@ -246,6 +268,16 @@ WAITS = {202: {'Swimming': {'clip': 'WaitSea', 'role': 'Olga', 'item': 'Submarin
          # step reads it in its turn of the tick) —, then the `use` at once
          214: {'Pistol': {'clip': 'WaitWatch', 'role': 'Mother', 'item': 'DeckChairMother',
                           'at': 'inside', 'then': []}}}
+# a clip whose PC action posts a behaviour as its job ends, which the
+# mobile raises elsewhere: {level: {item: (clip, object, action, behaviour)}}
+# -> PCPostAt {clip: [seconds into the clip, behaviour]}: the job's ticks —
+# the post in its done tick — and the tick the handler's list is built in.
+# 202's mat: its `leave` carries behavior="kid_cry" behavioractor="olga"
+# (cn_b1 objects.xml); the kid cries and Olga's `wakeup` is built the tick
+# after (264 / 265 on the original; 4026 / 4027 with the crab's flow, its
+# SHOUT and repair still ahead) — the mobile's ActionManager.KidActions
+# starts the cry with his next action, the Rake's
+POSTS = {202: {'BeerMat': ('BeachGetUp', 'beachright_mat_hn_guarded', 'leave', 'kid_cry')}}
 # the stations whose action posts a behaviour another actor's script answers
 # early in the stay: the seconds from the use's start to the offer — the
 # parts' jobs up to the posting one and the offer's tick (PCBehaviourAt):
@@ -413,6 +445,11 @@ def pair(n):
 # hold (a handler another actor's behaviour runs): 210's call step 0x1001911e
 # sets the Mother's icon, then its route leaves the deck chair
 ICON_STEPS = {210: {'DeckChair': {'ChairLeave': 0x1001911e}}}
+# a clip over a bar and the step after it: {level: {item: {clip: (the bar's
+# step, the step whose icon is up from the bar's end)}}} -> PCIconClipAt
+# {clip: [[seconds into the clip, icon]]} — 202's shark sea: the bar's null
+# icon, then ICON goswim as its leave step runs (4312 on the original)
+ICON_AT = {202: {'Swimming': {'SeeShark': (0x10021fb9, 0x10021df5)}}}
 
 
 def _bar_ticks(n, step):
@@ -473,6 +510,10 @@ def clip_secs(n):
                     t += CLIP_STEP_TICKS + 1
             if t is not None:
                 out[clip] = round(t / 12.0, 6)
+            if src[0] != 'job' and len(src) > 2 and src[2] == 'wstep' and not clip.endswith('@tricked'):
+                # the clip a wrapped step's list opens with: the scene's
+                # start is that list's first element (PCSceneClip)
+                out['@scene_clip'] = clip
         clips[item] = out
     for key, table in (('@credit_in', CREDIT_IN), ('@linked_credit_in', LINKED_CREDIT_IN)):
         for item, (clip, obj, act, rec) in table.get(n, {}).items():
@@ -500,6 +541,8 @@ def clip_secs(n):
         # sequence's first update)
         if p == ('step',):
             return lap_model_s2.WALK_STEP_TICKS
+        if p[0] == 'ticks':
+            return p[1]
         if len(p) == 3:
             return (d.job_ticks(*p) or 0) + 1
         return d.action_ticks(*p) or 0
@@ -586,7 +629,7 @@ def write_tricked_keys(ov, n, clips):
               'PCToiletPaysAt', 'PCToiletPlace', 'PCFixDepart', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun',
               'PCScene', 'PCSceneLinked', 'PCScenePre', 'PCJingleAt', 'PCJingleAtLinked', 'PCHitJinglesLinked',
               'PCUseSecondsCompound', 'PCCreditAtCompound', 'PCJingleAtCompound', 'PCExtraPaysAt',
-              'PCSecondTricked', 'PCLinkedAlone'):
+              'PCSecondTricked', 'PCLinkedAlone', 'PCIconLeadTricked'):
         ov['patches'] = _strip_key(ov['patches'], k)
     sys.path.insert(0, HERE)
     import lap_model_s2
@@ -749,6 +792,10 @@ def write_tricked_keys(ov, n, clips):
     for item, sc in sorted(lap_model_s2.scene_steps(n).items()):
         # the scene of a tricked flow off the model's lap (SCENE_STEPS)
         _set_key(ov['patches'], item, 'PCScene', sc)
+    for item, lead in sorted(lap_model_s2.scene_step_leads(n).items()):
+        # the next icon's ticks before the first move after the flow, where
+        # steps pass under it (PCIconLeadTricked)
+        _set_key(ov['patches'], item, 'PCIconLeadTricked', round(lead / 12.0, 6))
     departs, icons = {}, {}
     for item, react in sorted(lap_model_s2.scene_step_reactions(n).items()):
         level, repair, tail, dep, icon = react
@@ -923,6 +970,14 @@ def _clip_icons(n, item, base, parts):
     for clip, spec in CLIPS[n][item].items():
         if not isinstance(spec, tuple) or not spec:
             continue
+        if clip.endswith('@tricked'):
+            # a clip's other seconds in the tricked visit: its icon there
+            # where a step of its own sets one (ICON_STEPS), else the clip's
+            if clip in ICON_STEPS.get(n, {}).get(item, {}):
+                ict = lap_model_s2.step_icon(n, ICON_STEPS[n][item][clip])
+                if ict is not None and _texture(ict):
+                    cl[clip] = ict
+            continue
         ic = None
         if clip in ICON_STEPS.get(n, {}).get(item, {}):
             ic = lap_model_s2.step_icon(n, ICON_STEPS[n][item][clip])
@@ -974,6 +1029,9 @@ def icon_keys(n):
             cl = _clip_icons(n, item, own if vis[0] is None else vis[0], parts)
             if cl:
                 keys['PCIconClips'] = cl
+            at = _clip_icon_at(n, item)
+            if at:
+                keys['PCIconClipAt'] = at
         else:
             if any(v is not None for v in vis):
                 keys['PCIcon'] = vis if many and len(set(vis)) > 1 else vis[0]
@@ -1011,7 +1069,22 @@ def icon_keys(n):
         cl = _clip_icons(n, item, mob.get(item), parts)
         if cl:
             out[item] = {'PCIconClips': cl}
+            at = _clip_icon_at(n, item)
+            if at:
+                out[item]['PCIconClipAt'] = at
     return out
+
+
+def _clip_icon_at(n, item):
+    """{clip: [[seconds, icon]]} of ICON_AT: the icon of the step after a
+    clip's bar, from the bar's end"""
+    import lap_model_s2
+    at = {}
+    for clip, (bar, nxt) in ICON_AT.get(n, {}).get(item, {}).items():
+        ic = lap_model_s2.step_icon(n, nxt)
+        if ic is not None and _texture(ic):
+            at[clip] = [[round(_bar_ticks(n, bar) / 12.0, 6), ic]]
+    return at
 
 
 def write_icon_keys(ov, n):
@@ -1022,7 +1095,8 @@ def write_icon_keys(ov, n):
     script's own icons where they are not the mobile item's (icon_keys)"""
     sys.path.insert(0, HERE)
     import lap_model_s2
-    for k in ('PCIcon', 'PCIconTail', 'PCIconAt', 'PCIconClips', 'PCIconLead', 'PCIconClip', 'PCHurtIcon'):
+    for k in ('PCIcon', 'PCIconTail', 'PCIconAt', 'PCIconClips', 'PCIconClipAt', 'PCIconLead', 'PCIconClip',
+              'PCHurtIcon'):
         ov['patches'] = _strip_key(ov['patches'], k)
     steps = lap_model_s2.code_step_leads(n)
     for item, lead in lap_model_s2.code_icon_leads(n).items():
@@ -1082,13 +1156,22 @@ def write_code_keys(n):
     p = os.path.join(ROOT, 'levels', 'pc', 'Level%d.overlay.json' % n)
     ov = json.load(open(p))
     clips, waits = clip_secs(n)
-    for k in ('PCClipSeconds', 'PCWaitFor', 'PCCreditInClip', 'PCLinkedCreditInClip', 'PCBehaviourAt'):
+    for k in ('PCClipSeconds', 'PCWaitFor', 'PCCreditInClip', 'PCLinkedCreditInClip', 'PCBehaviourAt',
+              'PCSceneClip', 'PCPostAt'):
         ov['patches'] = _strip_key(ov['patches'], k)
+    for item, (clip, obj, act, beh) in POSTS.get(n, {}).items():
+        import lap_model_s2
+        dd = lap_model_s2.Data(n)
+        rec = dd._record(obj, act, 'neighbor')
+        assert rec is not None and rec[1].get('behavior') == beh, (obj, act, beh)
+        _set_key(ov['patches'], item, 'PCPostAt',
+                 {clip: [round((dd.action_ticks(obj, act) + 1) / 12.0, 6), beh]})
     ov['patches'] = _strip_key(ov['patches'], 'PCClipSecondsTricked')
     for item, cl in clips.items():
         cl = dict(cl)
         credit_in = cl.pop('@credit_in', None)
         linked_in = cl.pop('@linked_credit_in', None)
+        scene_clip = cl.pop('@scene_clip', None)
         # a clip's seconds in the tricked visit where they are another figure
         # (`<clip>@tricked` in CLIPS)
         tricked = {c[:-len('@tricked')]: cl.pop(c) for c in list(cl) if c.endswith('@tricked')}
@@ -1096,6 +1179,11 @@ def write_code_keys(n):
             _set_key(ov['patches'], item, 'PCClipSecondsTricked', tricked)
         if cl:
             _set_key(ov['patches'], item, 'PCClipSeconds', cl)
+        if scene_clip:
+            # the tricked step's first clip: its scene starts with it, the
+            # visit's clips before it another step's (202's crab beer after
+            # the mat's lie-down and bar)
+            _set_key(ov['patches'], item, 'PCSceneClip', scene_clip)
         if credit_in:
             _set_key(ov['patches'], item, 'PCCreditInClip', credit_in)
         if linked_in:
@@ -1225,15 +1313,19 @@ def main(argv):
                 ov['patches'] = _strip_key(ov['patches'], 'PCCreditInClip')
                 ov['patches'] = _strip_key(ov['patches'], 'PCLinkedCreditInClip')
                 ov['patches'] = _strip_key(ov['patches'], 'PCClipSecondsTricked')
+                ov['patches'] = _strip_key(ov['patches'], 'PCSceneClip')
                 for item, cl in clips.items():
                     cl = dict(cl)
                     credit_in = cl.pop('@credit_in', None)
                     linked_in = cl.pop('@linked_credit_in', None)
+                    scene_clip = cl.pop('@scene_clip', None)
                     tricked = {c[:-len('@tricked')]: cl.pop(c) for c in list(cl) if c.endswith('@tricked')}
                     if tricked:
                         _set_key(ov['patches'], item, 'PCClipSecondsTricked', tricked)
                     if cl:
                         _set_key(ov['patches'], item, 'PCClipSeconds', cl)
+                    if scene_clip:
+                        _set_key(ov['patches'], item, 'PCSceneClip', scene_clip)
                     if credit_in:
                         _set_key(ov['patches'], item, 'PCCreditInClip', credit_in)
                     if linked_in:

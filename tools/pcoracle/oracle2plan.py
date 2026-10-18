@@ -84,6 +84,24 @@ if logp.endswith('.jsonl'):
     # rake and Fifi paid
     timed = {r.get('leg'): r['tick'] for r in recs if r.get('ev') == 'leg' and r.get('why') == 'timeout'}
     wx = {r['tick']: ((r.get('actors') or {}).get('woody') or {}).get('x') for r in recs if r.get('ev') == 'tick'}
+    wy = {r['tick']: ((r.get('actors') or {}).get('woody') or {}).get('y') for r in recs if r.get('ev') == 'tick'}
+    wa = {r['tick']: ((r.get('actors') or {}).get('woody') or {}).get('anim') for r in recs if r.get('ev') == 'tick'}
+    def patch_room(e, default):
+        # the PC room of the patch's zone — the object's place, not its name's prefix (202's pond/rake
+        # lies on the beach: beachright, 1315 / 617)
+        z = next((z for z in lv.zones if z.name == e.get('zone')), None)
+        pr = _room_of(z) if z is not None else None
+        return pr['room'] if pr else default
+    def stand_y(tick, x):
+        # where the walk an input at `tick` started left him: his y as he next stands on that x (the
+        # walk step's check reads the actors' heights, 15 px across — a place off the floor line counts)
+        for t in range(tick, tick + 900):
+            if wx.get(t) == x and (wa.get(t) or '').startswith('ms'):
+                return wy.get(t)
+        return None
+    def gopc(room, x, tick):
+        y = stand_y(tick, int(x))
+        return 'gopc %s %d' % (room, int(x)) + (' %d' % y if y is not None else '')
     def unplayed(st, tick):
         end = timed.get(st.get('leg'))
         if end is None or st.get('kind') not in ('use', 'combine') or not st.get('args') or not st.get('to'):
@@ -113,7 +131,7 @@ if logp.endswith('.jsonl'):
         for e in ov['patches']:
             ap = ((e.get('set') or {}).get('PCApproach') or {}).get('Woody')
             if ap and ap.get('obj') == obj and isinstance(ap.get('x'), (int, float)):
-                return 'gopc %s %d' % (st['to'], int(ap['x']))
+                return gopc(patch_room(e, st['to']), ap['x'], tick)
         return None
     # ... and a declined input he walked to all the same is that walk: the combination's click takes him
     # to the object's hotspot, where the original then declines it (214's code on the wheel with the
@@ -130,7 +148,7 @@ if logp.endswith('.jsonl'):
             if ap and ap.get('obj') == obj and isinstance(ap.get('x'), (int, float)):
                 x0, x1 = wx.get(tick), wx.get(end + 12)
                 if x0 is not None and x1 is not None and abs(x1 - ap['x']) <= 2 and abs(x0 - ap['x']) > 2:
-                    return 'gopc %s %d' % (st['to'], int(ap['x']))
+                    return gopc(patch_room(e, st['to']), ap['x'], tick)
         return None
     evs = []; flag = None
     for r in recs:
@@ -150,7 +168,7 @@ if logp.endswith('.jsonl'):
             # a floor walk is the place the oracle sent him to (GoToPos: room, x) — the plan's own leg
             # (`park Zone02`, `walk x y`) lets the port's harness pick its point, 29 px off on 104
             if st.get('kind') == 'goto' and len(st.get('args') or []) == 2 and not st.get('resneak'):
-                evs.append((r['tick'], 'gopc %s %d' % (st['args'][0], int(st['args'][1]))))
+                evs.append((r['tick'], gopc(st['args'][0], st['args'][1], r['tick'])))
             elif not st.get('resneak'): evs.append((r['tick'], st['leg']))
     # a bare click on the valve that ships open (113's ValveMain, MainValveOpen) is one click on the
     # PC whatever it leaves — shut or open — where the port's `use` clicks on until the item is tricked

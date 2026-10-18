@@ -3593,6 +3593,43 @@ def scene_step_reactions(n):
     return out
 
 
+def scene_step_leads(n):
+    """{mobile item: ticks}: from the next icon to the first move after a
+    SCENE_STEPS flow whose next steps pass under that icon — a step that
+    sets the icon the walking step sets again and builds nothing is a tick
+    of its own before that step's (202's mat with the crab: the rake's
+    step, ICON goswim and no rake laid, then the swim step's — the repair
+    done in 4076, ICON goswim in 4076 and 4077, the first move in 4078;
+    the plain visit's PCIconLead counts the same two). Flows with no such
+    step are left out"""
+    out = {}
+    stepset = {r[1] for r in lap_steps(n)[0]}
+    for item in SCENE_STEPS.get(n, {}):
+        if item in TRICKED_SCENE.get(n, ()):
+            continue
+        try:
+            _ev, _lv, nx = _scene_step_events(n, item, with_next=True)
+        except Exception:
+            continue
+        # (the steps after it in the lap's own state: nothing else laid)
+        lv = Level(n)
+        for hid, shown in LAP_PRESENT.get(n, ()):
+            lv.present.discard(hid); lv.present.add(shown)
+        icons, k = [], 0
+        while nx and k < 4:
+            ev2, nx2 = run_step(lv, nx, dict(LAP_BYTES.get(n) or {}))
+            ic = [e[1][0] for e in ev2 if e[0] == 'IC' and e[1]]
+            if any(e[0] in ('GO', 'DO', 'ODO', 'WAITEVENT', 'SHOUT', 'GOEL') for e in ev2):
+                if icons and ic and all(i == ic[-1] for i in icons):
+                    out[item] = len(icons) + 1
+                break
+            if not ic:
+                break
+            icons.append(ic[-1])
+            nx = nx2; k += 1
+    return out
+
+
 def scene_step_linked_reactions(n):
     """{mobile item: (SHOUT level, repair s or None, tail s, scene, hit,
     depart, icon)} of the SCENE_STEPS flows scene_step_reactions reads, run

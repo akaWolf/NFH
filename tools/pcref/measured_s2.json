@@ -19,21 +19,6 @@
    "PCShout": 2,
    "PCShoutTail": 2.75,
    "PCUseSecondsTricked": 9.42
-  },
-  "Swimming": {
-   "PCClipSeconds": {
-    "EnterSea": 3.166667,
-    "LeaveSea": 1.833333,
-    "SeeShark": 9.92,
-    "SeeSub": 8.166667,
-    "WaitSea": 6.17
-   },
-   "PCWaitFor": {
-    "clip": "WaitSea",
-    "item": "Submarine",
-    "role": "Olga",
-    "then": 0.25
-   }
   }
  },
  "203": {

@@ -393,6 +393,20 @@ lap stay has over the part's job go with it (`own.over`: the pre-ledge's
 33 for the `enter`'s 25), so the ledge's arms are 8 ticks shorter and
 203's toilet pair a tick or three.
 
+2026-10-18, 202 whole. `pc_durations_s2.py`: `POSTS` (PCPostAt: a clip
+whose action posts a behaviour as its job ends — the mat's `leave`,
+kid_cry), a `wstep` clip is the scene's (PCSceneClip), `<clip>@tricked`
+gives a clip's other seconds in the tricked visit, `ICON_AT` the icon of
+the step after a clip's bar (PCIconClipAt), WAITS takes ('ticks', n);
+`lap_model_s2.scene_step_leads` the steps that pass under the next icon
+after a SCENE_STEPS flow (PCIconLeadTricked). `pc_durations_others.py`: a
+clip over `parts` (a step's tick, an action, an instant) with `put` — the
+part after which the use is marked for another actor's poll
+(PCPutAtRole). `measured_s2.json` lost 202's swim: its clips and its wait
+are the code's. `tools/pcoracle/oracle2plan.py` writes a `gopc` with the
+room the object lies in (the overlay patch's zone, not its name's
+prefix) and the height the original's Woody stood at.
+
 `python3 tools/pcref/pc_arms.py [levels] [--all] [--summary]` is the arm
 audit of those scripts: per case, every path through its tests (IsVariant /
 IsTricked / isPresent / LOOKUP / INV / a class byte) with the steps' ticks
