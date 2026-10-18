@@ -39,8 +39,21 @@
    "set": {
     "AngerAmount": 35,
     "PCJingle": true,
+    "PCClipSeconds": {
+     "WaitSea": 6.166667,
+     "EnterSea": 3.166667,
+     "SeeSub": 8.166667,
+     "SeeShark": 10.25,
+     "LeaveSea": 1.833333
+    },
     "PCCreditInClip": {
      "EnterSea": 3.083333
+    },
+    "PCWaitFor": {
+     "clip": "WaitSea",
+     "role": "Olga",
+     "item": "Submarine",
+     "then": 0.25
     },
     "PCScene": [
      0.166667,
@@ -54,18 +67,13 @@
      "SeeShark": "",
      "LeaveSea": "bridge"
     },
-    "PCClipSeconds": {
-     "EnterSea": 3.166667,
-     "LeaveSea": 1.833333,
-     "SeeShark": 9.92,
-     "SeeSub": 8.166667,
-     "WaitSea": 6.17
-    },
-    "PCWaitFor": {
-     "clip": "WaitSea",
-     "item": "Submarine",
-     "role": "Olga",
-     "then": 0.25
+    "PCIconClipAt": {
+     "SeeShark": [
+      [
+       10.0,
+       "goswim"
+      ]
+     ]
     }
    },
    "note": "cn_b1/tricks.xml shark=35000: the coin is read from the Swimming item's AngerAmount when the shark pays, not from the Submarine that arms it (2026-09-17)"
@@ -84,22 +92,33 @@
     "AngerAmount": 20,
     "PCLaugh": 3,
     "PCJingle": true,
+    "PCPostAt": {
+     "BeachGetUp": [
+      0.583333,
+      "kid_cry"
+     ]
+    },
+    "PCClipSecondsTricked": {
+     "BeachGetUp": 0.5
+    },
     "PCClipSeconds": {
      "BeachLayDown": 0.666667,
      "BeachPinLayDown": 0.666667,
      "BeachSleep": 1.440476,
      "BeachSleepCrab": 1.440476,
      "BeachGetBeer": 5.5,
-     "BeachCrabGetBeer": 3.25,
+     "BeachCrabGetBeer": 3.333333,
      "BeachGetUp": 0.583333
     },
+    "PCSceneClip": "BeachCrabGetBeer",
     "PCCreditInClip": {
-     "BeachCrabGetBeer": 1.916667
+     "BeachCrabGetBeer": 2.0
     },
     "PCScene": [
      0.166667,
      "shout"
     ],
+    "PCIconLeadTricked": 0.166667,
     "PCShout": 0,
     "PCFixSeconds": 1.833333,
     "PCIconLead": 0.166667,
@@ -693,8 +712,8 @@
      "Olga": {
       "BeachLayDown": 0.916667,
       "TowelSleep": 7.583333,
-      "TowelLaydown": 3.0,
-      "BeachGetUp": 0.75
+      "TowelLaydown": 3.083333,
+      "BeachGetUp": 0.916667
      }
     }
    }
@@ -721,8 +740,14 @@
     },
     "PCClipSecondsRole": {
      "Olga": {
-      "OlgaPutSub": 1.75,
-      "OlgaPutSubTricked": 1.75
+      "OlgaPutSub": 1.833333,
+      "OlgaPutSubTricked": 1.833333
+     }
+    },
+    "PCPutAtRole": {
+     "Olga": {
+      "OlgaPutSub": 1.666667,
+      "OlgaPutSubTricked": 1.666667
      }
     }
    }

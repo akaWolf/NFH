@@ -247,11 +247,11 @@ class Item:
                  'required_inventory', 'trick_score', 'pc_angry_time', 'pc_use_secs', 'pc_use_visit', 'pc_visit_from', 'pc_visit_reset_on_fire', 'pc_use_secs_role', 'pc_use_visit_role',
                  'pc_shout_index', 'pc_shout_skip', 'pc_stop_skip', 'pc_end_after', 'pc_fire_lead', 'pc_lead_stood', 'pc_visit_needs_held', 'pc_use_secs_fired', 'pc_pass_after', 'pc_use_secs_after_fire', 'pc_use_secs_broken', 'pc_after_fire', 'pc_lap_arm', 'pc_fire_points', 'pc_react_lead', 'pc_notice_lead', 'pc_react_tail', 'pc_case_tail', 'pc_case_handler', 'pc_fix_secs', 'pc_when_tricked', 'pc_when_primed', 'pc_when_fired', 'pc_second_tricked', 'pc_linked_alone', 'pc_alone_on', 'pc_redo_after_urgent', 'pc_use_secs_tricked', 'pc_redo_secs', 'pc_redo_cut', 'pc_fall_secs', 'pc_slide_to', 'pc_come_back_point', 'pc_breath_point', 'pc_alarm_shout_secs', 'pc_drop_x', 'pc_drop_dx', 'pc_leave_secs', 'pc_woody_secs', 'pc_woody_next', 'pc_whistle_pet', 'pc_near_dx', 'pc_redo_goto', 'pc_leave_tricked', 'pc_leave_point', 'pc_next_case_secs', 'pc_branch_done', 'pc_then_look', 'pc_next_tricked', 'pc_rush_next', 'pc_redo_shout', 'pc_redo_icon', 'pc_no_icon', 'pc_wake_pet', 'pc_visit_posts', 'pc_after_shout', 'pc_after_shout_first', 'pc_after_shout_compound', 'pc_own_before_shout', 'pc_fix_icon', 'pc_fix_icon_at', 'pc_use_secs_linked', 'pc_fire_at', 'pc_fire_at_compound', 'pc_fire_before',
                  'pc_slip_secs', 'pc_surprise_secs', 'pc_fire_wait', 'pc_grab_secs', 'pc_grab_secs_tricked', 'pc_fix_use_secs', 'pc_tool_use_secs', 'pc_tool_shout', 'pc_tool_repair',
-                 'pc_return_secs', 'pc_icon_lead', 'pc_icon_clip', 'pc_icon', 'pc_icon_sched', 'pc_icon_clips', 'pc_icon_arrive', 'pc_icon_role', 'pc_icon_clips_role', 'pc_hurt_icon',
+                 'pc_return_secs', 'pc_icon_lead', 'pc_icon_lead_tricked', 'pc_icon_clip', 'pc_icon', 'pc_icon_sched', 'pc_icon_clips', 'pc_icon_clip_at', 'pc_scene_clip', 'pc_icon_arrive', 'pc_icon_role', 'pc_icon_clips_role', 'pc_hurt_icon',
                  'pc_station_ends_on_trick', 'pc_run_to', 'pc_minigame_ticks', 'pc_minigame_levels',
-                 'pc_minigame_failed', 'pc_minigame_failed_ticks', 'pc_behaviour_at', 'pc_behaviour_at_end', 'pc_minigame_failed_clip', 'pc_minigame_lift', 'pc_sit_secs', 'pc_sleep_secs', 'pc_getup_secs',
+                 'pc_minigame_failed', 'pc_minigame_failed_ticks', 'pc_behaviour_at', 'pc_post_at', 'pc_behaviour_at_end', 'pc_minigame_failed_clip', 'pc_minigame_lift', 'pc_sit_secs', 'pc_sleep_secs', 'pc_getup_secs',
                  'pc_clip_secs', 'pc_clip_secs_tricked', 'pc_clip_secs_role', 'pc_wait_for', 'pc_wait_for_role',
-                 'pc_put', 'pc_began', 'pc_mark_index', 'pc_item_clip_secs', 'pc_cut_pending', 'pc_trick_return',
+                 'pc_put', 'pc_put_at_role', 'pc_began', 'pc_mark_index', 'pc_item_clip_secs', 'pc_cut_pending', 'pc_trick_return',
                  'pc_credit_in_clip', 'pc_linked_credit_in_clip', 'pc_plain', 'pc_pair', 'pc_pair_next', 'pc_pair_play', 'pc_credited', 'pc_credit_overflow',
                  'pc_linked_due', 'pc_linked_paid', 'pc_linked_overflow', 'pc_linked_amount',
                  'pc_done_due', 'pc_extra_due', 'pc_masked', 'pc_coin_booked',
@@ -703,6 +703,12 @@ class Item:
         # tools/pcref/pc_durations.py; one value or one per visit)
         v = d.get('PCIconLead')
         self.pc_icon_lead = [float(x) for x in (v if isinstance(v, list) else ([v] if v else []))]
+        # PCIconLeadTricked: the same count after the station's tricked
+        # flow, where the script's next steps pass under the next icon
+        # before the one that walks (202's mat with the crab: the rake's
+        # step and the swim's, two ticks; tools/pcref/lap_model_s2.py
+        # scene_step_leads) — a tick where it has none
+        self.pc_icon_lead_tricked = float(d.get('PCIconLeadTricked') or 0.0)
         # ... or, on a use timed per clip, the clip of that leave the icon is
         # up from (PCIconClip: 207's board, PoolGetOut — the pool's `leave`)
         self.pc_icon_clip = d.get('PCIconClip') or None
@@ -725,6 +731,11 @@ class Item:
         # (PCIconClips: clip -> icon, '' none — a bar the mobile has no
         # sleep bar for, 202's swim)
         self.pc_icon_clips = d.get('PCIconClips') or {}
+        # PCIconClipAt {clip: [[seconds, icon], ...]}: the icon from so far
+        # into the clip on, where the clip stands for more than one step of
+        # the script (202's shark sea: the bar and its leave step,
+        # ICON goswim as the bar ends)
+        self.pc_icon_clip_at = d.get('PCIconClipAt') or {}
         # the icon the stay's own case sets in its run, a tick before the
         # stay starts — over the walk's last tick (PCIconArrive, Season 1:
         # Routine.pc_think_icon)
@@ -766,10 +777,24 @@ class Item:
         # figure (PCClipSecondsTricked: 207's PoolGetOut, the route's leave
         # with its step's tick against the tricked list's own `leave`)
         self.pc_clip_secs_tricked = dict(d.get('PCClipSecondsTricked') or {})
+        # PCSceneClip: the clip the tricked step's list opens with, where
+        # the visit plays another step's clips before it — the scene's
+        # start is that list's first element (202's mat with the crab: the
+        # lie-down and the bar are the mat step's, the wrapper's start comes
+        # with the beer step, Woody held from 3981 on the original;
+        # tools/pcref/pc_durations_s2.py CLIPS `wstep`)
+        self.pc_scene_clip = d.get('PCSceneClip')
         self.pc_clip_secs_role = {r: dict(v) for r, v in (d.get('PCClipSecondsRole') or {}).items()}
         self.pc_wait_for = dict(d['PCWaitFor']) if d.get('PCWaitFor') else None
         self.pc_wait_for_role = {r: dict(v) for r, v in (d.get('PCWaitForRole') or {}).items()}
         self.pc_put = set()
+        # PCPutAtRole {role: {clip: seconds}}: the role's use of the item is
+        # marked (pc_put) so far into this clip — the tick a switch of its
+        # parts shows the object another actor's poll waits for —, not as
+        # the use ends (202's Olga at the sub: the `take` done, the sub in
+        # the sea two ticks before her next walk;
+        # tools/pcref/pc_durations_others.py `put`)
+        self.pc_put_at_role = {r: dict(v) for r, v in (d.get('PCPutAtRole') or {}).items()}
         self.pc_began = set()
         # ('began' | 'put', role) -> the routine index of the use that set the
         # mark: a wait for one of a station's visits (`index`: 213's bull
@@ -1091,6 +1116,16 @@ class Item:
         # that posts it and the offer's tick (205's mat: the `talk`'s
         # pingpong; tools/pcref/pc_durations_s2.py BEHAVIOUR_AT)
         self.pc_behaviour_at = d.get('PCBehaviourAt')
+        # PCPostAt {clip: [seconds, behaviour]}: the behaviour the PC action
+        # this clip plays posts as its job ends, so far into the clip (the
+        # job's ticks and the handler's tick; past the clip's end where the
+        # clip is the job alone). 202's mat: the `leave` carries
+        # behavior="kid_cry" for Olga — the kid cries and she wakes the tick
+        # after it is done, plain or tricked (the post in 264 and her
+        # `wakeup` in 265; in 4026 and 4027 with the crab, the SHOUT and the
+        # repair still to come), where the mobile starts the cry with his
+        # next action (ActionManager.KidActions: the Rake's start)
+        self.pc_post_at = dict(d.get('PCPostAt') or {})
         # and after its use's end, the action's job end and the offer's tick
         # (213's ride: `leave` to the neighbour; PCBehaviourAtEnd)
         self.pc_behaviour_at_end = d.get('PCBehaviourAtEnd')

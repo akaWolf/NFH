@@ -3040,12 +3040,20 @@ class Driver(Recorder):
             self.step_world()
         return False, 'never arrived at x=%.2f (at %.2f)' % (x, w.sprite.x)
 
-    def leg_gopc(self, room, x):
-        """`gopc <room> <x>`: Woody sent to the x of a PC room — an
+    def leg_gopc(self, room, x, pcy=None):
+        """`gopc <room> <x> [<y>]`: Woody sent to the x of a PC room — an
         oracle's GoToPos replayed (tools/pcoracle/oracle2plan.py): the
         click on the mobile floor point that maps back onto it
         (Pawn._pc1_map), a place alone whatever stands there, with no
-        free-floor shift and no wait (the replay's clock goes on)"""
+        free-floor shift and no wait (the replay's clock goes on). The
+        third argument: the height the original's Woody stood at there —
+        the mobile scene has no depth, but the walk step's check reads it
+        (Pawn._pc_place: 202's Woody at the rake, 1315 / 617, 13 px above
+        the beach's floor line and so in the way of the neighbour's climb
+        out of the sea). A point the room's linear map puts outside the
+        zone's click box is clicked at the box's edge (the same rake: the
+        beach's box ends a unit short of its walking limit) — his PC place
+        stays the oracle's"""
         z = next((z for z in self.v.level.zones
                   if getattr(z, 'pc_walk_room', None) and z.pc_walk_room['room'] == room), None)
         if z is None:
@@ -3059,6 +3067,8 @@ class Driver(Recorder):
         else:
             r = z.pc_walk_room
         wx = z.play_left + (int(x) - r['x1']) / float(r['x2'] - r['x1']) * (z.play_right - z.play_left)
+        half = z.w * 0.5 - 0.02
+        wx = min(max(wx, z.x - half), z.x + half)
         y = z.ty + z.height_delta + 0.2
         self._leg_zone = z.pid
         self._leg_x = wx
@@ -3070,6 +3080,9 @@ class Driver(Recorder):
             res = self._click(sx, sy)
         finally:
             self.v.floor_only = False
+        if self.v.woody is not None:
+            self.v.woody._pc_goto_y = (z.pid, int(x), int(pcy) if pcy is not None else None,
+                                       min(max(wx, z.left), z.right))
         return (True, None) if res in ('world', 'stored', 'unhide') else (False, 'click %s' % res)
 
     def leg_park(self, arg):

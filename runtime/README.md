@@ -3356,6 +3356,35 @@ place); the linked flow's parked reaction resumes on its own record's tick
 (PCExtraPaysAfterHit) and a scene may drop some ticks after the SHOUT's
 end (PCScene `shout+N`).
 
+202's lap is two actors' scripts answering each other. The mat's `leave`
+carries behavior="kid_cry" for Olga: the kid cries and her `wakeup` is
+built the tick after the leave is done — with the crab in the beer that
+is 50 ticks before his flow ends, the SHOUT and the repair still ahead
+(4026 / 4027) — where the mobile starts the cry with his next action
+(ActionManager.KidActions); the clip that plays the leave posts it
+(PCPostAt, `World.pc_post`). Her list is the `wakeup` and the `leave`, her
+sub step the tick after it, the `take`, the switch that shows the sub in
+the sea and her way back (PCClipSecondsRole from the parts); his swim
+step's poll reads the sub the tick after that switch, so her use is
+marked for him there, two ticks before it ends (PCPutAtRole), and three
+ticks on — the dive step, the sea step, its `enter` — he goes in
+(PCWaitFor `then`, the code's now: the measured swim keys are gone). A
+wait counts from the mark's own frame, whichever of the two routines
+ticks first. Timed per clip, a tricked visit's clips carry their icons
+like the plain ones' (the season is the profile's: only Woody has
+NFH2Path), a record pays on its clip's own frames (PCCreditInClip: the
+crab's 21 after the wrapper's start, `wstep`), the scene starts with the
+clip the tricked step's list opens with (PCSceneClip: the lie-down and
+the bar are the mat step's) or, behind a held clip, as its poll passes;
+the shark sea's bar clip holds its leave step too, ICON goswim as the bar
+ends (PCIconClipAt), and after the crab's flow the rake's step passes
+under the swim's icon before the swim step walks (PCIconLeadTricked:
+ICON goswim in 4076 and 4077, the first move in 4078). The original's
+Woody stands at the rake, 1315 / 617 — 13 px above the beach's floor
+line — and the neighbour's climb out of the sea walks round him, a tick:
+the replay's `gopc` carries that height and clicks inside the zone's box
+(`tests/run_tricks.py leg_gopc`, `Pawn._pc_place`).
+
 212's cliff plays the boat's trick with the ledge's own not laid: no
 shit on the ledge and the coin's boat under it, the step swaps the water's
 `use` for the boat's `crash` — the cliff's `enter` and `use`, the crash
@@ -3412,7 +3441,7 @@ scenes' pauses off their tick, of those paired — `visits.py <n> armm1
 
 | level | icons paired | off their tick | spans off | unpaired (PC / port) | credits | off | pauses | off |
 |---|---|---|---|---|---|---|---|---|
-| 202 | 35 | 10 | 3 | 4 / 0 | 2 | 2 | 2 | 2 |
+| 202 | 39 | 0 | 0 | 0 / 0 | 2 | 0 | 2 | 0 |
 | 203 | 16 | 0 | 0 | 0 / 0 | 4 | 0 | 3 | 0 |
 | 204 | 28 | 0 | 0 | 0 / 0 | 5 | 0 | 4 | 0 |
 | 205 | 25 | 15 | 13 | 0 / 0 | 3 | 3 | 4 | 4 |
@@ -3427,20 +3456,18 @@ scenes' pauses off their tick, of those paired — `visits.py <n> armm1
 | 214 | 45 | 0 | 0 | 0 / 0 | 4 | 0 | 8 | 0 |
 
 A span is an icon to the next; one span off shifts every icon after it, so
-"off their tick" counts the shifted ones too. 203, 204, 207, 208, 209, 211,
-212 and 214 are on the original's ticks through the whole run — every
-icon, arrival, first move, credit and pause of the neighbour's, 207's and
-214's Mother with him (her 50 and 28 icons: the chair, the pool, her check
-for him at the bar's end); 202 to 3694 of 5880. 208's replay takes the two legs the original never played (a `use`
+"off their tick" counts the shifted ones too. 202, 203, 204, 207, 208, 209,
+211, 212 and 214 are on the original's ticks through the whole run —
+every icon, arrival, first move, credit and pause of the neighbour's,
+207's and 214's Mother with him (her 50 and 28 icons: the chair, the pool,
+her check for him at the bar's end), 202's Olga with him (her twelve
+walks between her mat and the sub: `walks.py 202 armm1 Olga`). 208's replay takes the two legs the original never played (a `use`
 of the rake and of Fifi it timed out on, Woody standing at their hotspots)
 as walks there (`tools/pcoracle/oracle2plan.py`), as it does a declined
 leg he walked to (214's bridge, 212's throne room, 205's pond).
 
 Open, with numbers:
 
-- 202: the tricked mat sets no null and no `beer` icon (the clips' icons are
-  the plain visit's), its credit 1.2 ticks early and no icon lead after the
-  tricked stay; the shark's swim 45 ticks long.
 - Olga's own clock (`walks.py <n> armm1 Olga`), not gone through. 211: her
   `mad` plays after her run to him where the original plays it in the wc
   first (the `mad` 3317-3352, 25 moves 3353-3377, the fight 3379-3422), her

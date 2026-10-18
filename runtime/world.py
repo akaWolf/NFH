@@ -433,6 +433,7 @@ class AnimPlayer:
         self.sprite.current = i
         self.mode = mode
         self._play_serial += 1
+        self.clip_frame = pcprofile.FRAME   # the frame this clip began in (Routine.tick's records in a clip)
         self._second_end = False         # a new play ends the extra period
         if self.clip_pace is not None:
             # the PC profile's use timed per clip (PCClipSeconds): each clip at
@@ -3825,6 +3826,13 @@ class Pawn:
         at = self._pc_at
         if at is not None and at[1] == z.pid and abs(self.sprite.x - at[2]) <= 1e-6 \
                 and abs(self.sprite.y - at[3]) <= 1e-6:
+            gy = getattr(self, '_pc_goto_y', None)
+            if gy is not None and gy[0] == z.pid and abs(self.sprite.x - gy[3]) <= 0.02:
+                # (the place a replayed GoToPos left him at, the harness's
+                # `gopc <room> <x> <y>`: the oracle's x where the click fell
+                # short of it, and its height — the mobile scene has no
+                # depth)
+                return gy[1], (gy[2] if gy[2] is not None else fy), False
             return at[0], fy, False       # where his last walk to a floor point went
         return int(round(pc_room_x(z, self.sprite.x))), fy, False
 
@@ -5059,6 +5067,12 @@ class Routine:
         self.pc_walkby_icon = None       # Season 1: the icon up as a walk-by's handler took over
         self.pc_fix_icon = None          # Season 2: the repair's step's icon over the repair (PCFixIcon)
         self._pc_fear_start = None       # Season 2: the start the after-toilet flow's end takes up (_urgent_finished)
+        self._pc_kid_cried = False       # Season 2: the kid's cry came with a clip's post (PCPostAt)
+        self._pc_put_done = None         # the item whose use was marked inside a clip (PCPutAtRole)
+        self._pc_scene_lag = 0.0         # the frames a held clip's mark was found late by (pc_scene_start)
+        self._pc_clip_at = None          # (clip, play, icon): a later step's icon inside a clip (PCIconClipAt)
+        self._pc_last_clip_icon = None   # Season 2: the last clip icon of a stay timed per clip (pc_think_icon)
+        self._pc_post_clip = None        # the (clip, play) whose post is scheduled (Routine.tick)
         self._pc_fix_t0 = None           # Season 2: the level time a tricked flow's repair began at (play_angry)
         self.pc_shout_icon = None        # Season 1: the fire list's `shout` icon, up to the next case's
         self._pc_icon_t = 0.0
@@ -5372,7 +5386,7 @@ class Routine:
         ic = self._pc_visit_icon(x, x.pc_use_visit)
         self.pc_shout_icon = ic if ic is not None else (x.bubble_icon_active or x.bubble_icon)
 
-    def pc_scene_poll_passed(self):
+    def pc_scene_poll_passed(self, passed=False):
         """the visit's poll clip is over: the step's list, its scene
         (_pc_scene_defer) — read each frame of the routine's tick, and by a
         behaviour's update in the frame it ends the poll's clip itself (207's
@@ -5381,11 +5395,29 @@ class Routine:
         if self.state == self.USING and self._pc_scene_defer is not None:
             head, st, ti, both = self._pc_scene_defer
             cur = self.pawn.anim.anim.name if self.pawn.anim.anim is not None else None
-            if cur is not None and cur != head:
+            # (a clip to pass, or one to reach: ('at', clip))
+            go = cur == head[1] if isinstance(head, tuple) else (cur != head or passed)
+            if cur is not None and go:
                 self._pc_scene_defer = None
                 w = self.pawn.world
                 if w is not None:
                     w.pc_scene_start(self, st, ti, both)
+
+    def _pc_put_mark(self, it):
+        """this role's use of the item is marked for a clip held elsewhere
+        (PCWaitFor: Item.pc_put, its routine index and whether the use is a
+        tricked one)"""
+        it.pc_put.add(self.role)
+        it.pc_mark_index[('put', self.role)] = self.index
+        it.pc_mark_index[('put_tricked', self.role)] = getattr(self, '_pc_use_tricked', False)
+        it.pc_mark_index[('put_frame', self.role)] = pcprofile.FRAME
+
+    def _pc_clip_elapsed(self):
+        """the seconds the pawn's current clip has played by this tick of
+        the routine: the frames since the one it began in (AnimPlayer.
+        clip_frame)"""
+        f0 = getattr(self.pawn.anim, 'clip_frame', None)
+        return max(pcprofile.FRAME - f0, 0) * pcprofile.FRAME_DT if f0 is not None else 0.0
 
     def _take_pending(self):
         """the routine's pending step (Routine.tick): the advance, the
@@ -5643,16 +5675,31 @@ class Routine:
         if self.state == self.USING:
             if self.pc_bubble_next is not None:
                 return self.pc_bubble_next
-            if it.pc_icon_clips and not (not self.pawn.nfh2 and getattr(self, '_pc_use_tricked', False)):
+            if it.pc_icon_clips and not (not pcprofile.SEASON2 and getattr(self, '_pc_use_tricked', False)):
                 # (a Season 1 tricked stand is the case's tricked branch, before
                 # the case whose ICON the clips stand for: 109's bed, case 6's
                 # pins before case 7's sleep, 0x469124-0x46933e — E09's bed
-                # icon up to the shout's)
+                # icon up to the shout's. Season 2's tricked clips are steps
+                # of the script like the plain ones, each with its ICON:
+                # 202's mat with the crab — the bar's null icon in 3859, ICON
+                # beer in 3980 on the original. The season is the profile's,
+                # not the pawn's NFH2Path, which only Woody carries)
                 sp = self.pawn.anim.sprite
                 cur = sp.anims[sp.current].name \
                     if 0 <= getattr(sp, 'current', -1) < len(sp.anims) else None
+                tr = getattr(self, '_pc_use_tricked', False) and pcprofile.SEASON2
                 if cur in it.pc_icon_clips:
-                    return it.pc_icon_clips[cur]
+                    ic = it.pc_icon_clips[cur]
+                    ca = self._pc_clip_at
+                    if ca is not None and ca[0] == cur and ca[1] == self.pawn.anim._play_serial:
+                        ic = ca[2]        # (a later step's icon inside the clip: PCIconClipAt, Routine.tick)
+                    self._pc_last_clip_icon = ic
+                    return self._pc_last_clip_icon
+                if tr and self._pc_last_clip_icon is not None:
+                    # (the reaction's clips are the same step's: its SHOUT
+                    # and repair under the icon it set — 202's crab beer,
+                    # ICON beer from 3980 to the goswim of 4076)
+                    return self._pc_last_clip_icon
             # the visit is counted as its stay starts (_pc_visit_seconds)
             return self._pc_visit_icon(it, max(it.pc_use_visit - 1, 0))
         if it.pc_icon_arrive and not pcprofile.SEASON2 and not self.pawn.nfh2 and self.state == self.MOVING \
@@ -5815,7 +5862,11 @@ class Routine:
         kid = w.pawns.get('Kid') if w is not None else None
         if it is not None and it.name == 'Rake' and kid is not None \
                 and self.role == 'Rottweiler':
-            kid.kid_start_crying = True
+            if self._pc_kid_cried:
+                # (the PC's cry came with the mat's `leave`: World.pc_post)
+                self._pc_kid_cried = False
+            else:
+                kid.kid_start_crying = True
         self.cont_aux += 1
         if self.role == 'Olga' and it is not None and it.name == 'OlgaMat' \
                 and self.cont_aux > 0 and kid is not None:
@@ -6228,6 +6279,7 @@ class Routine:
                 self.pawn.anim.anim.name), file=sys.stderr)
         if it is None:
             self._pending = 'advance'; self.state = self.IDLE; return
+        self._pc_last_clip_icon = None
         self._pc_alone_start(it)
         if self.routine_behavior is not None:
             # ActionManager.StartAction fires the hook right before the
@@ -6243,6 +6295,7 @@ class Routine:
             # it starts, a poll on the actor's arrival)
             it.pc_began.add(self.role)
             it.pc_mark_index[('began', self.role)] = self.index
+            it.pc_mark_index[('began_frame', self.role)] = pcprofile.FRAME
         if pcprofile.is_pc() and self.role == 'Rottweiler' \
                 and pcprofile.sees_while_busy(self.pawn.nfh2):
             # 109's bed: the hideout enter (case 7) sets flag 4, the alarm
@@ -7612,6 +7665,20 @@ class Routine:
                     # table with Olga there: the arrival in 146, the play
                     # from 147; a tick more where his poll finds her later)
                     wt['released'] = 1.0 / pcprofile.TICKS_PER_SECOND if (first and pcprofile.SEASON2) else 0.0
+                    if not first and pcprofile.SEASON2:
+                        # (the frames since the mark: a waiter whose tick
+                        # runs before the marker's finds it a frame on —
+                        # 202's swim a frame a lap behind the original)
+                        f0 = src.pc_mark_index.get((key[0] + '_frame', wt['role']))
+                        if f0 is not None:
+                            wt['released'] = max(pcprofile.FRAME - f0, 0) * pcprofile.FRAME_DT
+                            # (for the scene this pass starts, below)
+                            self._pc_scene_lag = wt['released'] if self._pc_scene_defer is not None else 0.0
+                    # (the scene deferred behind this clip is the list's the
+                    # passed poll builds: from the pass, not from the clip's
+                    # end `then` later — 202's shark: the dive step's tick,
+                    # two before the sea's `enter`)
+                    self.pc_scene_poll_passed(True)
                     if 'then_tricked' in wt and key[0] == 'put' \
                             and src.pc_mark_index.get(('put_tricked', wt['role'])):
                         # a tricked use's behaviour sends her on at once
@@ -7712,8 +7779,14 @@ class Routine:
             head = seq[0] if seq else None
             poll = head is not None and bool(it.pc_clip_secs) and self.role == 'Rottweiler' \
                 and (head not in it.pc_clip_secs or (it.pc_wait_for or {}).get('clip') == head)
+            sc = it.pc_scene_clip
             if poll:
                 self._pc_scene_defer = (head, it, self._pc_trick_item(it), both)
+            elif sc and seq and sc in seq and seq[0] != sc and self.role == 'Rottweiler':
+                # ... and from the clip the tricked step's list opens with
+                # where the visit plays another step's clips first
+                # (PCSceneClip: 202's mat with the crab)
+                self._pc_scene_defer = (('at', sc), it, self._pc_trick_item(it), both)
             else:
                 w.pc_scene_start(self, it, self._pc_trick_item(it), both)
 
@@ -8013,11 +8086,11 @@ class Routine:
         if pcprofile.is_pc() and self.item is not None \
                 and self.state == self.USING:
             # a held clip elsewhere waits for this role's use of this item
-            # (PCWaitFor: Olga's sub in the sea)
-            self.item.pc_put.add(self.role)
-            self.item.pc_mark_index[('put', self.role)] = self.index
-            self.item.pc_mark_index[('put_tricked', self.role)] = \
-                getattr(self, '_pc_use_tricked', False)
+            # (PCWaitFor: Olga's sub in the sea) — marked in the clip
+            # already where the item says so (PCPutAtRole, Routine.tick)
+            if self._pc_put_done is not self.item:
+                self._pc_put_mark(self.item)
+            self._pc_put_done = None
         self.pc_hold = 0.0
         self.pc_fire_at = 0.0; self.pc_fire_item = None
         self.pc_credit_timer = 0.0; self.pc_credit_item = None
@@ -10726,6 +10799,38 @@ class Routine:
             return
         if self.state == self.USING and self._pc_wait is not None:
             self._pc_wait_tick(dt)
+        it0 = self.item
+        if self.state == self.USING and it0 is not None and pcprofile.is_pc() \
+                and self._pc_put_done is not it0 and it0.pc_put_at_role.get(self.role):
+            # the use's mark inside its clip (PCPutAtRole)
+            an = self.pawn.anim
+            cur = an.anim.name if an.anim is not None else None
+            at = it0.pc_put_at_role[self.role].get(cur) if cur is not None else None
+            if at is not None and self._pc_clip_elapsed() >= float(at) - pcprofile.TIMER_EPS:
+                self._pc_put_done = it0
+                self._pc_put_mark(it0)
+        if self.state == self.USING and it0 is not None and it0.pc_icon_clip_at and pcprofile.is_pc():
+            # a later step's icon inside a clip (PCIconClipAt), on the
+            # clip's own frames
+            an = self.pawn.anim
+            cur = an.anim.name if an.anim is not None else None
+            for at_s, ic2 in (it0.pc_icon_clip_at.get(cur) or ()) if cur is not None else ():
+                if self._pc_clip_elapsed() >= float(at_s) - pcprofile.TIMER_EPS:
+                    self._pc_clip_at = (cur, an._play_serial, ic2)
+        if self.state == self.USING and it0 is not None and it0.pc_post_at and self.role == 'Rottweiler' \
+                and pcprofile.is_pc() and pcprofile.SEASON2 and self.urgent_item is None:
+            # a behaviour the clip's PC action posts as its job ends
+            # (PCPostAt), so far into the clip — once a play of it
+            an = self.pawn.anim
+            cur = an.anim.name if an.anim is not None else None
+            spec = it0.pc_post_at.get(cur) if cur is not None else None
+            key = (cur, an._play_serial)
+            if spec is not None and self._pc_post_clip != key:
+                self._pc_post_clip = key
+                w0 = self.pawn.world
+                left = float(spec[0]) - self._pc_clip_elapsed()
+                if w0 is not None:
+                    w0.call_later(max(left, 0.0), lambda b=spec[1]: w0.pc_post(b, self), owner=self.pawn)
         if self.state == self.USING and self._pc_credit is not None:
             # the record pays so far into its clip (PCCreditInClip), the
             # reaction still waiting for the use; a clip paced short of that
@@ -10733,9 +10838,12 @@ class Routine:
             # action's time, fcn.1000140b's last count)
             cur = self.pawn.anim.anim.name if self.pawn.anim.anim is not None else None
             if cur == self._pc_credit['clip']:
-                self._pc_credit['seen'] = True
+                first, self._pc_credit['seen'] = not self._pc_credit['seen'], True
                 if self._pc_credit.get('at') is not None:
-                    self._pc_credit['t'] += dt
+                    # (the clip's own frames: one that began in this frame's
+                    # pawn pass, before this tick, has played none yet — the
+                    # record of 202's crab fell a frame early, 4003.8 for 4004)
+                    self._pc_credit['t'] = self._pc_clip_elapsed() if first else self._pc_credit['t'] + dt
                     if self._pc_credit['t'] >= self._pc_credit['at'] - pcprofile.TIMER_EPS:
                         self._pc_credit = None
                         w = self.pawn.world
@@ -10764,7 +10872,8 @@ class Routine:
             cur = self.pawn.anim.anim.name if self.pawn.anim.anim is not None else None
             cl = self._pc_credit_linked
             if cur == cl['clip']:
-                cl['t'] += dt
+                first, cl['seen'] = not cl.get('seen'), True
+                cl['t'] = self._pc_clip_elapsed() if first else cl['t'] + dt
                 if cl['t'] >= cl['at'] - pcprofile.TIMER_EPS:
                     self._pc_credit_linked = None
                     w = self.pawn.world
@@ -11991,6 +12100,11 @@ class World:
         if not span:
             return
         rise, drop = float(span[0] or 0.0), span[1]
+        # (a start behind a held clip is counted from the awaited mark's own
+        # frame, which a waiter ticking before the marker finds a frame on:
+        # Routine._pc_wait_tick)
+        lag, routine._pc_scene_lag = getattr(routine, '_pc_scene_lag', 0.0), 0.0
+        rise = max(rise - lag, 0.0)
         # (the scene elements' flags where the flow's are not the usual 6)
         flags = int(span[2]) if len(span) > 2 else pcprofile.S2_SCENE_FLAGS
         self._pc_scene_token += 1
@@ -13373,7 +13487,15 @@ class World:
                 routine.pc_fix_icon = ic
                 pawn.anim.time_scale = 1.0
                 pawn._stand()
-                self.call_later(1.0 / pcprofile.TICKS_PER_SECOND, lambda: after_run(played_angry), owner=pawn)
+                hold = 1.0 / pcprofile.TICKS_PER_SECOND
+                st0 = routine.item
+                if not walk and st0 is not None and st0.pc_icon_lead_tricked:
+                    # (the steps that pass under the next icon before the
+                    # one that walks: PCIconLeadTricked — 202's mat, the
+                    # rake's step between the beer's and the swim's: ICON
+                    # goswim in 4076 and 4077, the first move in 4078)
+                    hold = max(hold, st0.pc_icon_lead_tricked)
+                self.call_later(hold, lambda: after_run(played_angry), owner=pawn)
 
             def tail_s2(played_angry=True):
                 # the rest of the SHOUT's step after the repair, or after
@@ -16148,6 +16270,17 @@ class World:
             kid.kid_remote = False
             if kid.default_anim and kid.anim.has(kid.default_anim):
                 kid.anim.play_looping(kid.default_anim)
+
+    def pc_post(self, behaviour, routine):
+        """a behaviour a PC action posts as its job ends (Item.pc_post_at):
+        `kid_cry` — the kid cries and Olga wakes (Kid.Update's StartCrying
+        arm, _kid_update), in place of the mobile's cry at his next
+        action's start (Routine._kid_actions)"""
+        if behaviour == 'kid_cry':
+            kid = self.pawns.get('Kid')
+            if kid is not None:
+                kid.kid_start_crying = True
+                routine._pc_kid_cried = True
 
     def kid_start_crying(self):
         """Kid.StartCrying (Kid.cs:53-59): plays only with UseCryingSequence"""

@@ -129,6 +129,7 @@
      "ChairAwake": 6.0,
      "ChairLeave": 1.5
     },
+    "PCSceneClip": "ChairHedgehogEnter",
     "PCCreditInClip": {
      "ChairHedgehogEnter": 1.0
     },
