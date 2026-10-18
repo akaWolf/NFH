@@ -13226,6 +13226,9 @@ class World:
         self.music_bank = music
         self.sound_sink = sound_sink
         self._last_input_time = 0.0      # Woody.LastInputTime
+        self._pc_idle_at = None          # the PC's Season 1 idle job: the level time its next clip shows at, 'chain' behind a use of no PC length (_pc_idle_tick)
+        self._pc_idle_busy = 0.0         # ... the last frame Woody was under way in
+        self.pc_idle_draws = None        # ... a replayed run's own draws of the two clips, in order (tests/run_tricks.py `option idles`)
         self.pay_log = []                # (t, item, points, hot) per paid trick under the profile
         self.pc_jingle_log = []          # the level time of each trick jingle (pc_trick_jingle)
         # the PC's Season 1 success check (game.exe fcn.00436bb0): the flag +0x8a
@@ -17735,6 +17738,77 @@ class World:
         self._woody_show_after.append(item)
         self.set_active_object_hidden(item, True)
 
+    def _pc_idle_tick(self, w0):
+        """the PC profile's Season 1 boredom: game.exe's idle job
+        (fcn.00479040; pcprofile.S1_IDLE_TICKS) in the remaster's place — a
+        clip 361 ticks after the job's first update, which is the update
+        after his walk's last move (the clip's animation set two updates
+        on: 363 ticks after the frame he stands in), the second after an
+        action's next animation (_pc_idle_after_use: 363 after its end
+        here), the one his `start` ends in (362: the entrance's greeting);
+        then one every 361 ticks, counted from the clip's start. The clip is
+        one of the two by a draw, at its PC animation's ticks, and leaves
+        him in ms2. 101 on the original: his last move in update 509, the
+        idle2 pushed in 871 and shown from the record of 873 to 894, the
+        next pushed in 1232"""
+        tk = 1.0 / pcprofile.TICKS_PER_SECOND
+        if w0.state != w0.IDLE or self.game.ending:
+            self._pc_idle_at = None
+            self._pc_idle_busy = self.time
+            return
+        at = self._pc_idle_at
+        if at == 'chain':
+            # (behind a use of no PC length: from its clips' end)
+            if not w0.animations_in_progress:
+                self._pc_idle_at = self.time + (pcprofile.S1_IDLE_TICKS + 2) * tk
+            return
+        if at is None:
+            # (from the frame he arrived in: the last this saw him under way,
+            # his own turn of the frame after it)
+            self._pc_idle_at = self._pc_idle_busy + (pcprofile.S1_IDLE_TICKS + 2) * tk
+            return
+        # (the action's animation is set on an update — a tick's first
+        # frame here: a job that ended off it, a use begun in the frame
+        # after a door's, has the clip in the tick it falls in)
+        if pcprofile.FRAME % 5 or self.time + 4 * pcprofile.FRAME_DT < at - pcprofile.TIMER_EPS or w0.hiding:
+            return
+        self._pc_idle_at = self.time + pcprofile.S1_IDLE_TICKS * tk
+        names = [n for n in w0.idle_animations if w0.anim.has(n)]
+        if not names:
+            return
+        draws = self.pc_idle_draws
+        if draws and draws[0] in names:
+            name = draws.pop(0)           # (a replayed run's own draw)
+        else:
+            import random
+            name = random.choice(names)
+        ticks = pcprofile.S1_IDLE_CLIPS.get(name)
+        # (the clip at its PC animation's ticks: the player's per-clip pace)
+        w0.anim.clip_pace = {name: ticks * tk} if ticks else None
+
+        def over():
+            w0.anim.clip_pace = None
+            w0.anim.time_scale = 1.0
+        w0.anim.play_sequence([name], on_end=over, as_sequence=False)
+        # (idle1 / idle2 leave him in ms2, generic/objects.xml: no `start`
+        # px for the walk after)
+        w0.pc1_pose('ms2')
+
+    def _pc_idle_after_use(self, secs):
+        """the idle job behind an action of Woody's (_pc_idle_tick): its
+        first update is the second after the action's next animation is set
+        — the action here lasts `secs` and shows that animation at its end
+        (107 on the original: his `smile` set in update 1292, the remaster's
+        laugh from 1293 here; idle1 pushed in 1655 and set in 1656; 112's
+        saw: `open` in 1649, the take's ms0 set in 1670, idle1 set in
+        2034); with no PC length for it, from the end of its clips"""
+        if not (pcprofile.is_pc() and not pcprofile.SEASON2) or self.woody is None or self.woody.nfh2:
+            return
+        # (half a frame on: an action begun between two frames — a click's,
+        # after a tick's last — shows from the next, the tick's first)
+        self._pc_idle_at = (self.time + 0.5 * pcprofile.FRAME_DT + secs
+                            + (pcprofile.S1_IDLE_TICKS + 2) / pcprofile.TICKS_PER_SECOND) if secs else 'chain'
+
     def _woody_single_ended(self, name):
         """Woody.OnSingleAnimationEnded's ItemToShowAfterAnim restore
         (Woody.cs:381-385) plus the layer restore of
@@ -17760,6 +17834,21 @@ class World:
     def _woody_cant_use(self):
         """Woody.PlayCantUseAnimation"""
         if self.woody.anim.has('NoNo'):
+            if pcprofile.is_pc() and not pcprofile.SEASON2 and not self.woody.nfh2:
+                # the PC's `decline` (pcprofile.S1_DECLINE_TICKS): the clip at
+                # its animation's ticks, his stand after it ms2, and the idle
+                # job behind it (_pc_idle_after_use)
+                wa = self.woody.anim
+                secs = pcprofile.S1_DECLINE_TICKS / pcprofile.TICKS_PER_SECOND
+                wa.clip_pace = {'NoNo': secs}
+
+                def over():
+                    wa.clip_pace = None
+                    wa.time_scale = 1.0
+                wa.play_sequence(['NoNo'], on_end=over, as_sequence=False)
+                self.woody.pc1_pose('ms2')
+                self._pc_idle_after_use(secs)
+                return
             self.woody.anim.play_single('NoNo')
 
     def show_item_tooltip(self, item, key=None):
@@ -17822,6 +17911,7 @@ class World:
         ok = self._can_woody_use(item)
         if ok is not True:
             return
+        self._pc_idle_after_use(None)      # (the PC's idle job waits behind the action)
         if item.hide_during_woody_use_anim:
             self._woody_use_anim_item = item   # Woody.itemAux (Woody.cs:216)
         # the use teleports (Woody.cs:520-533)
@@ -17928,6 +18018,11 @@ class World:
                 # the soap's givelow0 from 781, done in 795 for its 14; the
                 # knife 1398, 1399 and 1412 for 13)
                 secs = secs + 1.0 / pcprofile.TICKS_PER_SECOND
+            if secs:
+                # (a container holds his queue an update past its actions —
+                # tools/pcref/pc_woody.py PICK, in `secs`: his standing
+                # animation is back the update before)
+                self._pc_idle_after_use(secs - (1.0 / pcprofile.TICKS_PER_SECOND if searching else 0.0))
             mobile = self.woody.anim.sequence_seconds(clips)
             if secs and mobile > 0.0:
                 self.woody.anim.clip_pace = {
@@ -19828,6 +19923,11 @@ class World:
                         w.finished_entrance = True
                         self._entrance_hello = False
                         w.anim.time_scale = 1.0
+                        if pc_s1 is not None:
+                            # (the idle job's first update: the one his
+                            # `start` ends in — _pc_idle_tick)
+                            self._pc_idle_at = self.time \
+                                + (pcprofile.S1_IDLE_TICKS + 1) / pcprofile.TICKS_PER_SECOND
                     if name and w.anim.has(name):
                         self._entrance_hello = True
                         w.pc1_pose('start')       # (his `start` action's animation: no standing one)
@@ -19881,7 +19981,9 @@ class World:
         # Woody.FindInput's boredom (Woody.cs:612-623): 30 idle seconds
         # play a random stretch/yawn — Season 1 only (the NFH2Path gate)
         w0 = self.woody
-        if w0 is not None:
+        if w0 is not None and pcprofile.is_pc() and not pcprofile.SEASON2 and not w0.nfh2:
+            self._pc_idle_tick(w0)
+        elif w0 is not None:
             if w0.state != w0.IDLE or self.game.ending:
                 self._last_input_time = self.time
             elif not w0.hiding and \

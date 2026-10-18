@@ -3121,7 +3121,31 @@ What was read from game.exe to get there:
   3600, 111: 7204 of 7200), by 29 where he is busy (105, 114). The
   remaster's chain reaches its clock arm only with nobody seeing Woody and
   ends a second short of the limit (`int(time) <= 0`): under the profile
-  the clock runs through a sighting no catch comes of and ends on the limit.
+  the clock runs through a sighting no catch comes of and ends on the limit;
+- **his idle job** (fcn.00479040, the job under all his others;
+  `World._pc_idle_tick`, pcprofile.S1_IDLE_TICKS): its first update notes
+  the level's tick and each later one compares — on the 361st past it (0x168,
+  the `jae` at 0x479083) it notes the tick again, draws one of two names
+  (fcn.00435810 with 2 over the table at 0x51b430) and pushes `idle1` or
+  `idle2` on his queue; the count goes on under the clip, so the clips
+  follow one another 361 ticks apart, start to start. The job starts anew
+  when the job above it is done — the update after a walk's last move, the
+  second after an action's next animation is set, the one his `start` ends
+  in — and the pushed action's animation is set the update after the push:
+  363 records after a walk's stand, 364 after an action's `smile` or `ms0`
+  (a container's take the same: its queue's extra update is in its
+  seconds), 372 after `start`. generic/anims.xml has idle1 as w_clock, 31
+  frames, and idle2 as w_toc with the knock on the glass, 22 — the
+  remaster's IdleClock and IdleKnock, played at those ticks, ms2 after
+  either. His `decline` of an input (w_nono, 19 frames: the remaster's
+  NoNo, `World._woody_cant_use`) is a job as any and the idle job starts
+  anew behind it. A click walks him out of the clip (level_DIY: idle2 from
+  3152, an input in 3154, the move in 3156's record). The remaster's rule
+  was 30 s of no input and the clips at their own lengths: on the 38 runs
+  none of the original's 137 clips fell on its tick, all of them do now,
+  start and length (`tools/pcoracle/tick/idle.py`; a replay draws the run's
+  own clips, `option idles`, and plays the run's declines of inputs the
+  scene has no item for, `decline`).
 
 The plans follow: Woody on the original's ticks is later where he takes
 and where a door is handed over, and two of the twenty-eight had a window
@@ -3147,9 +3171,9 @@ What stays, each with its number:
   shorter (`after` legs) — every door-exit constant is counted from there;
 - the repair's walk to an object off the station (107's wheel, 115 px) is
   stood out, not walked: the remaster's fix clip plays at the station;
-- Woody's idle clip plays by the remaster's rule (30 s of no input), the
-  original's after 361 ticks without a job (0x479040) — two ticks apart
-  where both fire; only its ms2 is carried;
+- Woody's idle clips in a hideout: the remaster plays none there, and no
+  run of the original has him hidden for 361 ticks; the draw of the two is
+  the level's generator's on the original (a replay takes the run's own);
 - after the time limit the original's neighbour finishes the job he is in
   (111: nine ticks of a walk) while Woody's `lose` waits its four ticks;
   the port freezes both on the limit;

@@ -679,6 +679,28 @@ def frame_seconds():
 # 0 — 37 steps — so the class's case 0 (the first icon, 0x46f96a) runs on the
 # 37th tick after the first: 3.08 s, the video's 3.07-3.10 s (E01-E06)
 S1_START_TICKS = 37
+# Woody's idle job of Season 1 (game.exe fcn.00479040, the job under all his
+# others): its first update notes the level's tick (+0xc, the flag +0x10)
+# and each later one compares — past 360 ticks (0x168, the `jae` at
+# 0x479083: on the 361st) it notes the tick again, draws one of two names
+# (fcn.00435810 with 2, the table at 0x51b430) and pushes that action on his
+# queue: `idle1` or `idle2` (generic/objects.xml: time auto, the next
+# animation ms2; anims.xml: w_clock, 31 frames, and w_toc with its knock on
+# the glass, 22 — a frame a tick). Its first update is the one after a
+# walk's last move, the second after an action's next animation is set, the
+# one the start job ends in; the pushed action's animation is set the update
+# after the push. The original's runs, 137 clips in 38: 363 records after a
+# walk's stand, 364 after an action's `smile` or `ms0`, 372 after `start`,
+# and 361 from clip to clip — the count goes on under the clip
+S1_IDLE_TICKS = 361
+# ... the remaster's two clips for them, at the PC animations' ticks
+S1_IDLE_CLIPS = {'IdleClock': 31, 'IdleKnock': 22}
+# his `decline` of an input (generic/objects.xml: time auto, the next
+# animation ms2; anims.xml: w_nono, 19 frames) — the remaster's NoNo. A job
+# of his as any: the idle job starts anew behind it (112 on the original:
+# the action built in update 3041, the animation in the records 3043-3061,
+# idle1 pushed in 3423 where the trick before it had it due in 3261)
+S1_DECLINE_TICKS = 19
 # the Season 2 scripts' first move, so many ticks after the clock's origin:
 # the level update's first call a tick in (its status tick counts the time
 # the HUD clock divides by 12), the script's first step there pushing its

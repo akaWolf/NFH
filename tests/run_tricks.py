@@ -64,6 +64,11 @@ N-th in the level's order, from 1):
                              reference run's crossing past the sleeper)
     manual <text...>         a step the data cannot script — recorded as
                              such in the results (a pass-3 finding)
+    option idles <a,b,...>   Woody's idle clips of a replayed Season 1 run in
+                             the order the original drew them (the PC
+                             profile: game.exe's idle job draws one of two)
+    decline                  Woody's `decline` of an input the port's scene
+                             has no item for, replayed as the clip alone
     option seed <n>          the seed of the Season 2 level's generator
                              (the PC profile: the count the original made
                              the level at, in its gamelog — a replayed run's
@@ -2387,6 +2392,11 @@ class Driver(Recorder):
             return False
         if w.hiding:
             return True                  # the click is what brings him out
+        if pcprofile.is_pc() and w.anim.anim is not None and w.anim.anim.name in (w.idle_animations or ()):
+            # (his idle clip under the profile: the original's click walks
+            # him out of it — level_DIY: idle2 from 3152, an input in 3154,
+            # the move in 3156's record, three records of the clip's 22)
+            return True
         return w.anim.mode == 'looping' and not w.anim.seq
 
     def click_point(self, zone, x):
@@ -3220,6 +3230,14 @@ class Driver(Recorder):
         ok = moved or inv.current is entry
         return ok, None if ok else 'icon click had no effect'
 
+    def leg_decline(self):
+        """Woody's `decline` of an input, replayed where the original
+        played it for an input the port's scene has no item for (tools/
+        pcoracle/oracle2plan.py: 112's skate sent as a combination of the
+        room): his can't-use clip, World._woody_cant_use"""
+        self.world._woody_cant_use()
+        return True, None
+
     def leg_hide(self, name):
         """climb into a HideItem (the bed / wardrobe) and stay there:
         Woody.Hide keeps him out of both catch predicates until the next
@@ -3283,6 +3301,11 @@ class Driver(Recorder):
         if seed is None and int(os.environ.get('NFH_SEED', '0')):
             seed = int(os.environ['NFH_SEED'])
         self.app.viewer.world.pc_seed = seed
+        # Woody's idle clips of a replayed Season 1 run, as the original
+        # drew them (`option idles`: World.pc_idle_draws)
+        idles = next((leg[2] for leg in self.legs if leg[:2] == ['option', 'idles'] and len(leg) > 2), None)
+        if idles:
+            self.app.viewer.world.pc_idle_draws = idles.split(',')
         self.app.tick(pcprofile.frame_seconds(), events=(False, True, False, False))
         self.v = self.app.viewer
         self.v.virtual_mouse = self.mouse
@@ -3471,7 +3494,7 @@ class Driver(Recorder):
                   'usewith': self.leg_use, 'prime': self.leg_prime,
                   'unlock': self.leg_unlock, 'await': self.leg_await,
                   'reclick': self.leg_reclick, 'park': self.leg_park, 'gopc': self.leg_gopc,
-                  'visit': self.leg_visit,
+                  'visit': self.leg_visit, 'decline': self.leg_decline,
                   'hide': self.leg_hide, 'icon': self.leg_icon,
                   'tutorial': self.leg_tutorial,
                   'walk': self.leg_walk,
