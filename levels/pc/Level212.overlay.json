@@ -17,13 +17,19 @@
      0.083333,
      "shout"
     ],
+    "PCScenePre": [
+     "PreAztecThrone",
+     0.166667
+    ],
     "PCSceneLinked": [
      0.083333,
      "shout"
     ],
+    "PCUseSecondsTricked": 6.416667,
     "PCUseSecondsLinked": 9.583333,
     "PCShout": 0,
     "PCFixSeconds": 2.333333,
+    "PCCreditAt": 4.166667,
     "PCJingleAt": [
      4.166667
     ],
@@ -34,9 +40,7 @@
     "PCShoutLinked": 1,
     "PCFixSecondsLinked": 2.333333,
     "PCLinkedPaysAt": 5.25,
-    "PCUseSeconds": 6.916667,
-    "PCCreditAt": 7.92,
-    "PCUseSecondsTricked": 10.33
+    "PCUseSeconds": 6.916667
    }
   },
   {
@@ -119,6 +123,10 @@
      "shout",
      2
     ],
+    "PCScenePre": [
+     "PreParrotLedge",
+     0.166667
+    ],
     "PCSceneLinked": [
      0.166667,
      "shout",
@@ -142,7 +150,7 @@
     "PCFixSecondsLinked": 0,
     "PCShoutTailLinked": 0.333333,
     "PCLinkedPaysAt": 4.0,
-    "PCUseSeconds": 9.083333
+    "PCUseSeconds": 9.25
    }
   },
   {
@@ -177,12 +185,12 @@
    "set": {
     "PCLaugh": 3,
     "PCScene": [
-     6.166667,
+     6.333333,
      "shout"
     ],
     "PCUseSecondsTricked": 11.083333,
     "PCShout": 1,
-    "PCFixSeconds": 6.5,
+    "PCFixSeconds": 6.583333,
     "PCCreditAt": 10.333333,
     "PCJingleAt": [
      10.333333
@@ -750,7 +758,8 @@
         "Zone01",
         "Zone02"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "bottomleft/bullride",
@@ -802,7 +811,8 @@
         "Zone03",
         "Zone02"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "topright/throne_empty",
@@ -897,7 +907,8 @@
         "Zone03",
         "Zone02"
        ]
-      }
+      },
+      "ms": 1
      },
      "Woody": {
       "obj": "midleft/cigars",
@@ -949,7 +960,8 @@
         "Zone03",
         "Zone02"
        ]
-      }
+      },
+      "inv": true
      }
     },
     "PCUseSeconds": 3.75
@@ -1162,7 +1174,9 @@
         "Zone03",
         "Zone02"
        ]
-      }
+      },
+      "inv": true,
+      "ms": 1
      },
      "Woody": {
       "obj": "midright/whip",
@@ -1267,6 +1281,8 @@
         "Zone02"
        ]
       },
+      "inv": true,
+      "ms": 3,
       "txt": 75,
       "dpxt": -64
      },
@@ -1954,6 +1970,27 @@
      "x": 300,
      "px": 0
     }
+   }
+  },
+  {
+   "object": "Mother",
+   "component": "Mother",
+   "set": {
+    "PCOrder": 0
+   }
+  },
+  {
+   "object": "Player2",
+   "component": "Woody",
+   "set": {
+    "PCOrder": 1
+   }
+  },
+  {
+   "object": "Rottweiler2",
+   "component": "Rottweiler",
+   "set": {
+    "PCOrder": 2
    }
   }
  ]

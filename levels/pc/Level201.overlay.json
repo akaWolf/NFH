@@ -425,7 +425,8 @@
         "Zone04",
         "Zone03"
        ]
-      }
+      },
+      "inv": true
      },
      "Olga": {
       "obj": "topleft/buffet",
@@ -517,7 +518,8 @@
         "Zone03",
         "Zone04"
        ]
-      }
+      },
+      "ms": 1
      },
      "Woody": {
       "obj": "topright/reling",
@@ -577,7 +579,8 @@
         "Zone04",
         "Zone03"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "topleft/captncap",
@@ -1007,6 +1010,27 @@
      "x": 633,
      "px": 13
     }
+   }
+  },
+  {
+   "object": "Rottweiler2",
+   "component": "Rottweiler",
+   "set": {
+    "PCOrder": 0
+   }
+  },
+  {
+   "object": "Player2",
+   "component": "Woody",
+   "set": {
+    "PCOrder": 1
+   }
+  },
+  {
+   "object": "Olga",
+   "component": "Olga",
+   "set": {
+    "PCOrder": 2
    }
   }
  ]

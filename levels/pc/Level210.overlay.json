@@ -730,7 +730,8 @@
         "Zone04",
         "Zone03"
        ]
-      }
+      },
+      "ms": 1
      }
     },
     "PCUseSeconds": 1.25
@@ -746,7 +747,8 @@
       "obj": "pool/deckchair",
       "x": 235,
       "px": -23,
-      "routes": {}
+      "routes": {},
+      "inv": true
      }
     }
    }
@@ -826,7 +828,8 @@
       "obj": "pool/deckchair",
       "x": 235,
       "px": -23,
-      "routes": {}
+      "routes": {},
+      "inv": true
      }
     },
     "PCClipSecondsRole": {
@@ -874,7 +877,8 @@
       "obj": "beachleft/shower_guarded",
       "x": 567,
       "px": -43,
-      "routes": {}
+      "routes": {},
+      "inv": true
      }
     },
     "PCClipSecondsRole": {
@@ -982,7 +986,8 @@
         "Zone03",
         "Zone04"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "beachright/turbanshop",
@@ -1003,7 +1008,8 @@
       "obj": "beachleft/mat_olga_guarded",
       "x": 562,
       "px": 27,
-      "routes": {}
+      "routes": {},
+      "inv": true
      }
     },
     "PCItemClipSeconds": {
@@ -1061,6 +1067,7 @@
         "Zone04"
        ]
       },
+      "inv": true,
       "txt": 0,
       "dpxt": -10
      },
@@ -1560,6 +1567,34 @@
      "x": 1150,
      "px": 0
     }
+   }
+  },
+  {
+   "object": "Olga",
+   "component": "Olga",
+   "set": {
+    "PCOrder": 0
+   }
+  },
+  {
+   "object": "Rottweiler2",
+   "component": "Rottweiler",
+   "set": {
+    "PCOrder": 1
+   }
+  },
+  {
+   "object": "Player2",
+   "component": "Woody",
+   "set": {
+    "PCOrder": 2
+   }
+  },
+  {
+   "object": "Mother",
+   "component": "Mother",
+   "set": {
+    "PCOrder": 3
    }
   }
  ]

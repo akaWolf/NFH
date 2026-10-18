@@ -104,7 +104,7 @@
    "set": {
     "PCLaugh": 3,
     "PCScene": [
-     0.25,
+     0.333333,
      "shout"
     ],
     "PCUseSecondsTricked": 5.75,
@@ -556,7 +556,9 @@
         "Zone01",
         "Zone02"
        ]
-      }
+      },
+      "inv": true,
+      "ms": 1
      },
      "Woody": {
       "obj": "groundleft/headbanging",
@@ -621,13 +623,16 @@
         "Zone01",
         "Zone02"
        ]
-      }
+      },
+      "inv": true,
+      "ms": 1
      },
      "Olga": {
       "obj": "groundleft/rickshaw",
       "x": 208,
       "px": -15,
-      "routes": {}
+      "routes": {},
+      "inv": true
      },
      "Woody": {
       "obj": "groundleft/rickshaw",
@@ -666,7 +671,8 @@
         "Zone02",
         "Zone03"
        ]
-      }
+      },
+      "ms": 1
      },
      "Woody": {
       "obj": "groundright/jade",
@@ -735,7 +741,8 @@
         "Zone01",
         "Zone02"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "wallleft/gong",
@@ -775,7 +782,9 @@
         "Zone03",
         "Zone02"
        ]
-      }
+      },
+      "inv": true,
+      "ms": 1
      },
      "Woody": {
       "obj": "wallright/hotdogshop",
@@ -1181,6 +1190,27 @@
      "x": 480,
      "px": 40
     }
+   }
+  },
+  {
+   "object": "Rottweiler2",
+   "component": "Rottweiler",
+   "set": {
+    "PCOrder": 0
+   }
+  },
+  {
+   "object": "Olga",
+   "component": "Olga",
+   "set": {
+    "PCOrder": 1
+   }
+  },
+  {
+   "object": "Player2",
+   "component": "Woody",
+   "set": {
+    "PCOrder": 2
    }
   }
  ]

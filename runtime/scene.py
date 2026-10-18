@@ -250,7 +250,7 @@ class Item:
                  'pc_return_secs', 'pc_icon_lead', 'pc_icon_clip', 'pc_icon', 'pc_icon_sched', 'pc_icon_clips', 'pc_icon_arrive', 'pc_icon_role', 'pc_icon_clips_role', 'pc_hurt_icon',
                  'pc_station_ends_on_trick', 'pc_run_to', 'pc_minigame_ticks', 'pc_minigame_levels',
                  'pc_minigame_failed', 'pc_minigame_failed_ticks', 'pc_behaviour_at', 'pc_behaviour_at_end', 'pc_minigame_failed_clip', 'pc_minigame_lift', 'pc_sit_secs', 'pc_sleep_secs', 'pc_getup_secs',
-                 'pc_clip_secs', 'pc_clip_secs_role', 'pc_wait_for', 'pc_wait_for_role',
+                 'pc_clip_secs', 'pc_clip_secs_tricked', 'pc_clip_secs_role', 'pc_wait_for', 'pc_wait_for_role',
                  'pc_put', 'pc_began', 'pc_mark_index', 'pc_item_clip_secs', 'pc_cut_pending', 'pc_trick_return',
                  'pc_credit_in_clip', 'pc_linked_credit_in_clip', 'pc_plain', 'pc_pair', 'pc_pair_next', 'pc_pair_play', 'pc_credited', 'pc_credit_overflow',
                  'pc_linked_due', 'pc_linked_paid', 'pc_linked_overflow', 'pc_linked_amount',
@@ -327,7 +327,7 @@ class Item:
                  'pc_extra_coin', 'pc_extra_coin_206', 'pc_laugh', 'pc_shout',
                  'pc_credit_at', 'pc_credit_at_linked',
                  'pc_shout_linked', 'pc_fix_secs_linked', 'pc_linked_pays_at',
-                 'pc_shout_tail', 'pc_shout_tail_linked', 'pc_scene', 'pc_scene_linked',
+                 'pc_shout_tail', 'pc_shout_tail_linked', 'pc_scene', 'pc_scene_linked', 'pc_scene_pre',
                  'pc_jingle_at', 'pc_jingle_at_linked', 'pc_hit_jingles_linked', 'pc_jingle',
                  'pc_hit_secs', 'pc_hit_after', 'pc_hit_run', 'pc_hit_secs_linked', 'pc_resume_head_secs', 'pc_extra_coin_linked',
                  'pc_extra_pays_at_linked', 'pc_trick_arm', 'pc_trick_fire', 'pc_toilet_pays_at',
@@ -761,6 +761,10 @@ class Item:
         # role's clip likewise (PCWaitForRole); pc_put / pc_began — the roles
         # whose use of this item, ended / begun, a held clip has yet to see
         self.pc_clip_secs = dict(d.get('PCClipSeconds') or {})
+        # ... and the clips whose seconds in the tricked visit are another
+        # figure (PCClipSecondsTricked: 207's PoolGetOut, the route's leave
+        # with its step's tick against the tricked list's own `leave`)
+        self.pc_clip_secs_tricked = dict(d.get('PCClipSecondsTricked') or {})
         self.pc_clip_secs_role = {r: dict(v) for r, v in (d.get('PCClipSecondsRole') or {}).items()}
         self.pc_wait_for = dict(d['PCWaitFor']) if d.get('PCWaitFor') else None
         self.pc_wait_for_role = {r: dict(v) for r, v in (d.get('PCWaitForRole') or {}).items()}
@@ -1307,6 +1311,12 @@ class Item:
         # reaction's own span (World.pc_scene_span)
         self.pc_scene = d.get('PCScene')
         self.pc_scene_linked = d.get('PCSceneLinked')
+        # ... and the station whose visit opens this one's step in the
+        # mobile's routine: the tricked flow's list — and its scene — begins
+        # there, so far into that visit (PCScenePre [station, seconds]:
+        # tools/pcref/lap_model_s2.py scene_pre; 212's throne after its look
+        # around)
+        self.pc_scene_pre = d.get('PCScenePre')
         # the jingle records (fcn.1000140b plays jingle_joke on the tick of
         # each jingle="true" record, named or not, 0x10001528-0x1000153f):
         # the seconds of the tricked stand they fall on (PCJingleAt, the
@@ -2889,6 +2899,7 @@ class Level:
                 # scripted actor — its zone, x in px of the PC scene and the
                 # height against the room's floor (tools/pcref/pc_walks_s2.py)
                 'pc_start': pd.get('PCStart'),
+                'pc_order': pd.get('PCOrder'),
                 'speed_sneaking': pd.get('SpeedSneaking', 0.65),
                 'force': pd.get('ForceMagnitude', 300.0),
                 'door_force': pd.get('DoorForceMagnitude', 80.0),

@@ -547,7 +547,8 @@
         "Zone01",
         "Zone04"
        ]
-      }
+      },
+      "ms": 1
      },
      "Woody": {
       "obj": "beachleft/sandlion",
@@ -601,13 +602,15 @@
         "Zone02",
         "Zone01"
        ]
-      }
+      },
+      "inv": true
      },
      "Olga": {
       "obj": "beachright/pingpong_guarded",
       "x": 1172,
       "px": -70,
-      "routes": {}
+      "routes": {},
+      "inv": true
      },
      "Woody": {
       "obj": "beachright/pingpong",
@@ -716,7 +719,8 @@
       "obj": "beachright/mat_guarded",
       "x": 993,
       "px": -45,
-      "routes": {}
+      "routes": {},
+      "inv": true
      }
     },
     "PCItemClipSeconds": {
@@ -789,6 +793,7 @@
         "Zone04"
        ]
       },
+      "inv": true,
       "tx": [
        -400,
        0
@@ -1224,6 +1229,27 @@
      "x": 395,
      "px": 0
     }
+   }
+  },
+  {
+   "object": "Rottweiler2",
+   "component": "Rottweiler",
+   "set": {
+    "PCOrder": 0
+   }
+  },
+  {
+   "object": "Olga",
+   "component": "Olga",
+   "set": {
+    "PCOrder": 1
+   }
+  },
+  {
+   "object": "Player2",
+   "component": "Woody",
+   "set": {
+    "PCOrder": 2
    }
   }
  ]

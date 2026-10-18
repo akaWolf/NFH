@@ -36,6 +36,10 @@
      0.083333,
      "shout"
     ],
+    "PCScenePre": [
+     "TadjMahal",
+     10.25
+    ],
     "PCSceneLinked": [
      0.083333,
      "shout"
@@ -621,7 +625,8 @@
         "Zone02",
         "Zone01"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "bazar/icecream_machine",
@@ -760,7 +765,8 @@
       "obj": "bazar/dressing_room",
       "x": 951,
       "px": -70,
-      "routes": {}
+      "routes": {},
+      "inv": true
      }
     }
    }
@@ -823,7 +829,8 @@
         "Zone02",
         "Zone01"
        ]
-      }
+      },
+      "inv": true
      }
     }
    }
@@ -872,6 +879,7 @@
         "Zone01"
        ]
       },
+      "inv": true,
       "tx": [
        0,
        -1
@@ -1001,7 +1009,8 @@
         "Zone01",
         "Zone02"
        ]
-      }
+      },
+      "ms": 3
      }
     }
    }
@@ -1513,6 +1522,27 @@
      "x": 330,
      "px": 0
     }
+   }
+  },
+  {
+   "object": "Mother",
+   "component": "Mother",
+   "set": {
+    "PCOrder": 0
+   }
+  },
+  {
+   "object": "Player2",
+   "component": "Woody",
+   "set": {
+    "PCOrder": 1
+   }
+  },
+  {
+   "object": "Rottweiler2",
+   "component": "Rottweiler",
+   "set": {
+    "PCOrder": 2
    }
   }
  ]

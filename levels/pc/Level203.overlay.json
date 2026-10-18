@@ -63,6 +63,10 @@
      0.166667,
      "shout"
     ],
+    "PCScenePre": [
+     "ToiletPaper",
+     0.166667
+    ],
     "PCUseSecondsTricked": 5.833333,
     "PCShout": 0,
     "PCFixSeconds": 1.833333,
@@ -483,7 +487,8 @@
         "Zone01",
         "Zone04"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "wallleft/melons",
@@ -583,7 +588,8 @@
         "Zone04",
         "Zone01"
        ]
-      }
+      },
+      "inv": true
      }
     }
    }
@@ -612,7 +618,8 @@
         "Zone01",
         "Zone04"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "groundleft/bike",
@@ -646,7 +653,8 @@
         "Zone04",
         "Zone01"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "groundleft/toiletpaper",
@@ -710,7 +718,8 @@
         "Zone04",
         "Zone01"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "groundleft/ricechute",
@@ -1106,6 +1115,27 @@
      "x": 422,
      "px": 0
     }
+   }
+  },
+  {
+   "object": "Player2",
+   "component": "Woody",
+   "set": {
+    "PCOrder": 0
+   }
+  },
+  {
+   "object": "Olga",
+   "component": "Olga",
+   "set": {
+    "PCOrder": 1
+   }
+  },
+  {
+   "object": "Rottweiler2",
+   "component": "Rottweiler",
+   "set": {
+    "PCOrder": 2
    }
   }
  ]

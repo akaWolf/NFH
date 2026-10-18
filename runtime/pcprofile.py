@@ -829,8 +829,152 @@ def s2_pass_ticks(role, gait, p, sneaking=False):
     if 'enter' in p:
         return t + p['enter'] + p['leave'] + jt[1]
     if 'dx' in p or 'dy' in p:
-        t += run(p.get('dx', 0), h) + run(p.get('dy', 0), v) + jt[1]
+        dx = p.get('dx', 0)
+        tx = run(dx, h)
+        if dx and p.get('dxs'):
+            # a movement that leaves the stand facing its way (`dxs`: 1
+            # right, -1 left): the first step the `start` px longer
+            st = S2_START_PX.get('Woody_sneak' if (role == 'Woody' and sneaking) else role, (0, 0))[0 if p['dxs'] > 0 else 1]
+            tx = 1 + run(max(abs(dx) - h - st, 0), h)
+        t += tx + run(p.get('dy', 0), v) + jt[1]
     return t
+
+
+# Season 2's walk step (GameLogic.dll fcn.10009889, one a tick): fcn.10009215 computes the
+# movement's next place — towards its first waypoint, y before x, each axis by the gait's
+# record of that facing (the tables 0x100debe8 down, 0x100de870 up, 0x100de8dc right,
+# 0x100de8b0 left), the first step along the floor from the stand facing its way the
+# record's `start` px longer (0x10009332, 0x100093e5: the movement's +0x2c and the actor's
+# animation `ms1` / `ms3`) — and with no waypoint left fcn.10009177 sets one: off the
+# target's x, down or up to the room's floor line first (the room path's first point, the
+# movement's +0x20), then along it to the target's x, then to the target's height. Then
+# fcn.10009489 tests that place against the room's other actors — the same room pointer
+# (fcn.10040a7d), not paused (flag 0x100000, fcn.1000885f), not playing `inv`
+# (0x100e1b90) — one after the other: one within 15 px of the place across and 50 along
+# (0x10009649, 0x10009659) that the step heads at (0x10009662-0x10009670), the movement's
+# target outside that box around him (0x10009676-0x1000969d: with the target inside it
+# the step is taken and no other actor looked at), is walked round — the waypoints
+# dropped (fcn.10009b7e) and a detour set, the step recomputed at once (fcn.10009215 at
+# 0x10009807) and the pass going on over the actors left — when he stands, and stops the
+# step when he walks (his flag 0x80000, which the step sets on a move, 0x1000991b, and
+# clears on a stop and at the arrival, 0x1000986d, 0x10009a49): a tick with no move, the
+# mover's own flag cleared. The detour of a step along the floor (0x100096cf-0x1000975b):
+# straight up or down from where the mover stands to 15 px beside the actor's height —
+# below him (y + 15) when he stands above the mover or on or above the floor line, else
+# above (0x10009706-0x1000971b); on the target's side where the target's x is within 50
+# px of his (0x100096ed-0x10009701) — and along there to 50 px past his x, the target's x
+# if that comes first (0x10009733-0x10009753); fcn.10009177 then takes the mover back to
+# the floor line, or with the target's x reached straight to its height. The detour of a
+# step up or down (0x1000975d-0x100097c9): along to 50 px beside his x at the mover's
+# height — the side the room's path has the 50 px on (its ends, the movement's +0x1c and
+# +0x24), with both the target's side — and on the way up two more waypoints, up there to
+# the blocked place's height and back over to it.
+S2_CHECK_ACROSS = 15              # px, 0x10009649
+S2_CHECK_ALONG = 50               # px, 0x10009659 (and the detour's 50 px past him)
+
+
+def s2_walk_rec(role, gait='walk', sneaking=False):
+    """(along, across, (start right, start left)) px a tick of a Season 2 gait: the
+    records the walk step moves by (WALK_PX_PER_TICK, GAIT_PX_PER_TICK, S2_START_PX);
+    None for a pawn without one"""
+    key = 'Woody_sneak' if (role == 'Woody' and sneaking) else role
+    rec = WALK_PX_PER_TICK.get(key)
+    if rec is None:
+        return None
+    h, v = rec[0], rec[1]
+    if (role, gait) in GAIT_PX_PER_TICK:
+        h, v = GAIT_PX_PER_TICK[(role, gait)]
+    return h, v, S2_START_PX.get(key, (0, 0))
+
+
+def s2_walk_next(cur, wps, target, floor, rec, stand=None):
+    """fcn.10009215 with fcn.10009177: the place the movement at `cur` steps to —
+    `wps` its waypoints (the list is filled here when empty), `target` its end,
+    `floor` the room's floor line, `rec` the gait's records (s2_walk_rec), `stand`
+    1 / 3 while the actor still plays the stand facing right / left"""
+    x, y = cur
+    if not wps:
+        if x != target[0]:
+            wps.append((x, floor) if y != floor else (target[0], floor))
+        else:
+            wps.append((target[0], target[1]))
+    wx, wy = wps[0]
+    h, v, st = rec
+    if y < wy:
+        return x, min(y + v, wy)
+    if y > wy:
+        return x, max(y - v, wy)
+    if x < wx:
+        return min(x + (st[0] if stand == 1 else 0) + h, wx), y
+    if x > wx:
+        return max(x - (st[1] if stand == 3 else 0) - h, wx), y
+    return x, y
+
+
+def s2_walk_check(cur, nxt, wps, target, floor, bounds, rec, others, stand=None):
+    """fcn.10009489 on the step from `cur` to `nxt`: `others` the room's visible
+    actors as (x, y, walking, key); returns (place, blocker) — the place the step
+    takes (the recomputed one after a detour, which rewrites `wps`) and the key
+    of the last actor walked round, or (None, key) where a walking actor stops
+    the step (a movement off a route ends there, its target the mover's place,
+    0x10009851-0x10009860 — the caller's)"""
+    by = None
+    for ox, oy, walking, key in others:
+        sx, sy = nxt[0] - cur[0], nxt[1] - cur[1]
+        if abs(oy - nxt[1]) >= S2_CHECK_ACROSS or abs(ox - nxt[0]) >= S2_CHECK_ALONG:
+            continue
+        if (ox - nxt[0]) * sx <= 0 and (oy - nxt[1]) * sy <= 0:
+            continue                      # not heading at him
+        if abs(ox - target[0]) < S2_CHECK_ALONG and abs(oy - target[1]) < S2_CHECK_ACROSS:
+            return nxt, by                # the target beside him: the step is taken
+        if walking:
+            return None, key
+        del wps[:]
+        if sx:
+            if abs(target[0] - ox) < S2_CHECK_ALONG:
+                y2 = oy + S2_CHECK_ACROSS if target[1] >= oy else oy - S2_CHECK_ACROSS
+            elif oy < cur[1] or oy <= floor:
+                y2 = oy + S2_CHECK_ACROSS
+            else:
+                y2 = oy - S2_CHECK_ACROSS
+            wps.append((cur[0], y2))
+            x2 = max(ox - S2_CHECK_ALONG, target[0]) if ox - nxt[0] < 0 \
+                else min(ox + S2_CHECK_ALONG, target[0])
+            wps.append((x2, y2))
+        else:
+            left, right = ox - S2_CHECK_ALONG, ox + S2_CHECK_ALONG
+            if bounds is not None and bounds[0] > left:
+                side = right
+            elif bounds is not None and bounds[1] < right:
+                side = left
+            else:
+                side = right if target[0] >= cur[0] else left
+            wps.append((side, cur[1]))
+            if sy < 0:
+                wps.append((side, nxt[1]))
+                wps.append((nxt[0], nxt[1]))
+        by = key
+        nxt = s2_walk_next(cur, wps, target, floor, rec, stand)
+    return nxt, by
+
+
+def s2_walk_ticks(cur, target, floor, bounds, rec, others=(), stand=None, wps=None, limit=2000):
+    """the ticks of a movement from `cur` to `target` past the standing actors
+    `others` (s2_walk_check; a walking one is passed): the steps fcn.10009889
+    takes until the place is the target's (0x10009a55-0x10009a66)"""
+    wps = list(wps or ())
+    others = [o for o in others if not o[2]]
+    n = 0
+    while cur != tuple(target) and n < limit:
+        nxt = s2_walk_next(cur, wps, target, floor, rec, stand)
+        nxt, _by = s2_walk_check(cur, nxt, wps, target, floor, bounds, rec, others, stand)
+        if nxt != cur:
+            stand = None
+        cur = nxt
+        n += 1
+        if wps and cur == wps[0]:
+            wps.pop(0)                    # 0x1000999b-0x100099d6
+    return n
 
 
 # Season 1 (game.exe, docs/PC_VERIFICATION.md "the walking speed"): a GOTO's walk job

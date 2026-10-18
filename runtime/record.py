@@ -239,6 +239,11 @@ class Recorder:
                     mt = next((r for r in w.routines if r.role == 'Mother'), None)
                     shown, name = v.hud.think_icon(mt)
                     hud['think_m'] = '' if (not shown or mom.hud_disable_think) else name
+                # a tricked flow's scene and the actors it pauses (Season 2's
+                # flag +0x6e and the actors' 0x100000 under the Trick Camera)
+                hud['scene'] = bool(getattr(w, '_pc_scene', False))
+                hud['frozen'] = [p.role for p in list(w.pawns.values()) + [w.woody]
+                                 if p is not None and getattr(p, 'pc_frozen', False)]
         return {
             't': round(t, 3),
             'woody': None if wd is None else {

@@ -14,9 +14,12 @@
    "set": {
     "PCLaugh": 0,
     "PCJingle": true,
+    "PCClipSecondsTricked": {
+     "PoolGetOut": 1.416667
+    },
     "PCClipSeconds": {
      "PoolDive": 4.833333,
-     "PoolGetOut": 1.416667,
+     "PoolGetOut": 1.5,
      "PoolSpring": 1.75,
      "PoolAwningFall": 2.916667,
      "CrashMother": 2.666667
@@ -103,12 +106,12 @@
     "PCJingleAt": [
      4.083333
     ],
-    "PCUseSeconds": 6.083333,
     "PCHurtIcon": {
      "wait": "olgafight",
      "shout": "olgafight",
      "fix": null
-    }
+    },
+    "PCUseSeconds": 6.0
    }
   },
   {
@@ -615,6 +618,7 @@
         "Zone01"
        ]
       },
+      "inv": true,
       "tx": -217,
       "dpx": -4
      },
@@ -656,7 +660,8 @@
         "Zone01",
         "Zone02"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "beachleft/mat",
@@ -714,13 +719,15 @@
         "Zone02",
         "Zone01"
        ]
-      }
+      },
+      "inv": true
      },
      "Olga": {
       "obj": "beachright/mat_guarded",
       "x": 1317,
       "px": -81,
-      "routes": {}
+      "routes": {},
+      "inv": true
      },
      "Woody": {
       "obj": "beachright/shell",
@@ -876,7 +883,8 @@
       "obj": "pool/pool",
       "x": 432,
       "px": -4,
-      "routes": {}
+      "routes": {},
+      "inv": true
      }
     }
    }
@@ -911,6 +919,7 @@
         "Zone02"
        ]
       },
+      "ms": 1,
       "txt": -154,
       "txtl": -324,
       "dpxtl": -11
@@ -934,7 +943,8 @@
       "obj": "beachright/mat_guarded",
       "x": 1317,
       "px": -81,
-      "routes": {}
+      "routes": {},
+      "inv": true
      }
     },
     "PCClipSecondsRole": {
@@ -973,7 +983,9 @@
         "Zone04",
         "Zone01"
        ]
-      }
+      },
+      "inv": true,
+      "ms": 1
      },
      "Woody": {
       "obj": "bar/elefant",
@@ -994,7 +1006,8 @@
       "obj": "pool/deckchair",
       "x": 265,
       "px": -13,
-      "routes": {}
+      "routes": {},
+      "inv": true
      }
     }
    }
@@ -1529,6 +1542,34 @@
      "x": 1010,
      "px": 0
     }
+   }
+  },
+  {
+   "object": "Rottweiler2",
+   "component": "Rottweiler",
+   "set": {
+    "PCOrder": 0
+   }
+  },
+  {
+   "object": "Olga",
+   "component": "Olga",
+   "set": {
+    "PCOrder": 1
+   }
+  },
+  {
+   "object": "Player2",
+   "component": "Woody",
+   "set": {
+    "PCOrder": 2
+   }
+  },
+  {
+   "object": "Mother",
+   "component": "Mother",
+   "set": {
+    "PCOrder": 3
    }
   }
  ]

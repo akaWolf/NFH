@@ -884,7 +884,8 @@
         "Zone04",
         "Zone01"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "midleft/bull",
@@ -933,7 +934,8 @@
         "Zone03",
         "Zone04"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "bottomright/tortilla",
@@ -963,7 +965,8 @@
         "Zone01",
         "Zone02"
        ]
-      }
+      },
+      "inv": true
      }
     },
     "PCWaitForRole": {
@@ -1058,7 +1061,8 @@
         "Zone03",
         "Zone04"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "topright/carnivore",
@@ -1132,7 +1136,8 @@
         "Zone01",
         "Zone04"
        ]
-      }
+      },
+      "inv": true
      }
     }
    }
@@ -1170,7 +1175,8 @@
         "Zone01",
         "Zone04"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "bottomleft/bullride_controls",
@@ -1238,6 +1244,7 @@
         "Zone04"
        ]
       },
+      "inv": true,
       "tx": -5,
       "dpx": 75,
       "txt": 200,
@@ -1256,7 +1263,8 @@
         "Zone02",
         "Zone01"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "bottomright/picnic",
@@ -1348,7 +1356,8 @@
         "Zone04",
         "Zone01"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "midleft/washingtub",
@@ -1462,7 +1471,8 @@
         "Zone01",
         "Zone02"
        ]
-      }
+      },
+      "inv": true
      }
     },
     "PCClipSecondsRole": {
@@ -1506,7 +1516,8 @@
         "Zone01",
         "Zone04"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "bottomleft/pinata",
@@ -2265,6 +2276,34 @@
      "x": 1110,
      "px": -5
     }
+   }
+  },
+  {
+   "object": "Olga",
+   "component": "Olga",
+   "set": {
+    "PCOrder": 0
+   }
+  },
+  {
+   "object": "Rottweiler2",
+   "component": "Rottweiler",
+   "set": {
+    "PCOrder": 1
+   }
+  },
+  {
+   "object": "Player2",
+   "component": "Woody",
+   "set": {
+    "PCOrder": 2
+   }
+  },
+  {
+   "object": "Mother",
+   "component": "Mother",
+   "set": {
+    "PCOrder": 3
    }
   }
  ]

@@ -593,7 +593,8 @@
         "Zone04",
         "Zone01"
        ]
-      }
+      },
+      "ms": 3
      },
      "Woody": {
       "obj": "altar/statue",
@@ -660,7 +661,8 @@
       "obj": "bazar/dressing_room",
       "x": 951,
       "px": -70,
-      "routes": {}
+      "routes": {},
+      "inv": true
      }
     }
    }
@@ -742,7 +744,8 @@
         "Zone01",
         "Zone04"
        ]
-      }
+      },
+      "inv": true
      },
      "Woody": {
       "obj": "tadj_mahal/shoe_cleaner",
@@ -781,7 +784,8 @@
         "Zone05",
         "Zone04"
        ]
-      }
+      },
+      "inv": true
      }
     }
    }
@@ -838,6 +842,8 @@
         "Zone04"
        ]
       },
+      "inv": true,
+      "ms": 3,
       "xt": 192,
       "pxt": 5
      },
@@ -1384,6 +1390,27 @@
      "x": 811,
      "px": 0
     }
+   }
+  },
+  {
+   "object": "Rottweiler2",
+   "component": "Rottweiler",
+   "set": {
+    "PCOrder": 0
+   }
+  },
+  {
+   "object": "Mother",
+   "component": "Mother",
+   "set": {
+    "PCOrder": 1
+   }
+  },
+  {
+   "object": "Player2",
+   "component": "Woody",
+   "set": {
+    "PCOrder": 2
    }
   }
  ]

@@ -3147,11 +3147,13 @@ its tutorial waits for its own boxes) against the port's frame-level
 replays, a port frame f the original's tick f / 5 + 1
 (`tools/pcoracle/tick/visits.py`: every icon change of the neighbour, his
 arrivals and the trick records' credits on one clock; `legs.py` the same by
-station; `flows.py` each tricked flow in the overlay's terms). What it
-compares is the script's clock — the icons, the credits, the SHOUT, the
-arrivals and the first moves. The places along a walk are not compared:
-the mobile scene's geometry is not the PC's, a walk's pieces carry the
-PC's ticks over the mobile's path.
+station; `flows.py` each tricked flow in the overlay's terms; `scenes.py`
+the Trick Camera's pauses of Woody and the Mother, the original's flag
+0x100000 against the port's `hud.frozen`; `walks.py` each walk's first and
+last tick). What it compares is the script's clock — the icons, the
+credits, the SHOUT, the arrivals, the first moves and the pauses. The
+places along a walk are not compared: the mobile scene's geometry is not
+the PC's, a walk's pieces carry the PC's ticks over the mobile's path.
 
 **The queue, as the runs show it** (GameLogic.dll: the runner
 fcn.100492a8, the sequence's update 0x1000ad52, the DoActions job
@@ -3190,6 +3192,39 @@ ticks of several levels and put where the port's data comes from
   gait record's `start` px longer (0x10009332; mg1 8 + 8, mg3 8 + 10): the
   run along x after a straight door pass takes a tick less (209's bazaar
   door: 385 -> 370 in one tick; `pcprofile.S2_START_PX`, `oxs`).
+- The actors' queues run in level.xml's order every tick (PCOrder,
+  `tools/pcref/pc_walks_s2.py` `orders`): what a step changes is seen by an
+  actor later in the order in the same tick, by one earlier in the next.
+  Read off both ways on 212 (the Mother, Woody, the neighbour): a straight
+  door pass frees its pair in the tick of its last move, and a waiter later
+  in the order goes through in that tick (450 / 450), one earlier in the
+  next (2033 / 2034). The run into a door takes the route's last tick and
+  the straight pass's first.
+- A scene's pause (the Trick Camera: flag 0x100000 on Woody and the Mother)
+  is set and cleared inside the neighbour's sequence: an actor whose queue
+  runs before his stands from the tick after the flag's to the tick after
+  its end, one after him over the flag's own ticks.
+- The wrapper wraps the list its step holds in a local (fcn.1000aeb8), so
+  the scene starts with that list's first element — which may be another
+  station's part: 212's throne and ledge (the station before's lookaround),
+  203's flush (the paper's stand), 209's hot shoe (the Taj Mahal's bar: 122
+  ticks and one). 206's dumbbell wraps a list of its own after Fifi's put:
+  no scene before it.
+- A step handed over to that pushes its list without naming a next step
+  runs again when the list is done and passes: a tick (212's bench,
+  0x10035fdf).
+- A GoTo that finds him on its hotspot is done in the step's own tick: the
+  arrival is the icon's tick, no move.
+- The walk step (fcn.10009889) takes the next place from the first waypoint
+  — y before x, the gait record's px (fcn.10009215; with none left
+  fcn.10009177 lays them: off the target's x to the room's floor line first,
+  along it, then to the target's height) — and checks the room's other
+  actors before it moves (fcn.10009489): one not paused and not `inv`,
+  within 15 px across and 50 px along of the next place, ahead of him. A
+  walking one (flag 0x80000) costs the tick, no move; a standing one drops
+  the waypoints for a detour round him — 15 px aside, 50 px past, clamped
+  to the target's x — whose first step is taken at once. A door pass's
+  movement skips the check (fcn.10008f6a, +0x30).
 
 **What follows in the port.** The stay lasts to the walk's first move: of
 a walking step's two own ticks one is its sequence's start, the other —
@@ -3211,41 +3246,97 @@ second its own share after the first's stand (PCPair `tricked`, `credit`:
 203's toilet); a flow opened by another station's part leaves that part's
 tick to it (209's shoe take after the curtain's leave).
 
-**Where it stands** (the neighbour's icons / the trick credits off their
-tick, of those paired — `visits.py <n> armm1 --sum`):
+The walk check runs once a tick of a floor piece's own clock
+(`Pawn._pc_walk_check` over `pcprofile.s2_walk_next`, `s2_walk_check` and
+`s2_walk_ticks`, the three functions above ported — their ticks are the
+traces': 211's 43 -> 53, 30 -> 31 and 46 -> 47, 212's + 10 a pass of the
+Mother's statue): a walking actor ahead stands the piece a tick, a standing
+one the detour's extra ticks (`pc_wait`). An actor is placed by
+`Pawn._pc_place`: the PC x of his mark, hotspot or floor point; nobody
+while paused, hidden, on an unmarked walk or at a station whose PC action
+plays him `inv` (PCApproach `inv`, `pc_walks_s2.inv_objects`). The door
+pair's hand-over is `Pawn._pc_lets_go`, the waiter's claim tried on his own
+whole ticks; a straight pass carries the PC's split (`pc_pass_piece`); a
+back door's climb is paced over its frames less one and the descent over
+its frames (`_pc_back_door_pace`), a zero-px walk to it starts the climb in
+its frame (`_pc_no_move_door`). The scene's pause is order-aware
+(`World._pc_scene_early`, `_pc_scene_release`) and its rise the flag's tick
+less the arrival's plus one everywhere (PCScene); a scene that starts in
+the station before (PCScenePre, `World.pc_scene_pre`) is decided as it
+would rise and handed on by a tricked first station (`_pc_scene_hand_on`).
+No icon lead and no stand under the next icon where the next station is on
+the same hotspot (`Routine._pc_next_here`). A clip's seconds in a tricked
+visit are its own where the list differs (PCClipSecondsTricked: 207's pool
+leave, an element of the tricked list, a tick less than the route's leave
+after the bar step).
 
-| level | icons paired | off their tick | spans off | unpaired (PC / port) | credits | off |
-|---|---|---|---|---|---|---|
-| 202 | 35 | 31 | 8 | 4 / 0 | 2 | 2 |
-| 203 | 16 | 0 | 0 | 0 / 0 | 4 | 0 |
-| 204 | 28 | 0 | 0 | 0 / 0 | 5 | 0 |
-| 205 | 25 | 24 | 16 | 0 / 0 | 3 | 3 |
-| 206 | 30 | 30 | 24 | 0 / 1 | 4 | 4 |
-| 207 | 35 | 34 | 18 | 0 / 0 | 6 | 6 |
-| 208 | 29 | 16 | 3 | 3 / 4 | 4 | 2 |
-| 209 | 34 | 0 | 0 | 0 / 0 | 6 | 0 |
-| 210 | 37 | 34 | 23 | 0 / 5 | 7 | 7 |
-| 211 | 27 | 21 | 12 | 1 / 0 | 6 | 6 |
-| 212 | 50 | 48 | 38 | 0 / 0 | 7 | 7 |
-| 213 | 30 | 26 | 19 | 1 / 3 | 8 | 8 |
-| 214 | 39 | 35 | 18 | 6 / 4 | 4 | 4 |
+**Where it stands** (the neighbour's icons, the trick credits and the
+scenes' pauses off their tick, of those paired — `visits.py <n> armm1
+--sum`, `scenes.py <n> armm1`):
+
+| level | icons paired | off their tick | spans off | unpaired (PC / port) | credits | off | pauses | off |
+|---|---|---|---|---|---|---|---|---|
+| 202 | 35 | 10 | 3 | 4 / 0 | 2 | 2 | 2 | 2 |
+| 203 | 16 | 0 | 0 | 0 / 0 | 4 | 0 | 3 | 0 |
+| 204 | 28 | 0 | 0 | 0 / 0 | 5 | 0 | 4 | 0 |
+| 205 | 25 | 15 | 13 | 0 / 0 | 3 | 3 | 4 | 4 |
+| 206 | 30 | 30 | 24 | 0 / 1 | 4 | 4 | 7 | 7 |
+| 207 | 35 | 17 | 7 | 0 / 0 | 6 | 3 | 8 | 6 |
+| 208 | 29 | 16 | 3 | 3 / 4 | 4 | 2 | 6 | 4 |
+| 209 | 34 | 0 | 0 | 0 / 0 | 6 | 0 | 8 | 0 |
+| 210 | 37 | 35 | 22 | 0 / 5 | 7 | 7 | 7 | 7 |
+| 211 | 27 | 10 | 6 | 1 / 0 | 6 | 3 | 10 | 6 |
+| 212 | 50 | 8 | 2 | 0 / 1 | 7 | 1 | 12 | 2 |
+| 213 | 30 | 26 | 19 | 1 / 3 | 8 | 8 | 12 | 12 |
+| 214 | 39 | 35 | 19 | 6 / 4 | 4 | 4 | 8 | 8 |
 
 A span is an icon to the next; one span off shifts every icon after it, so
 "off their tick" counts the shifted ones too. 203, 204 and 209 are on the
-original's ticks through the whole run — every icon, arrival, first move
-and credit; 208 but for its tricked platform's flow and the laps after the
-Mother's call.
+original's ticks through the whole run — every icon, arrival, first move,
+credit and pause; 212 to tick 10811 of its 13080, 202 to 3694 of 5880,
+207 to 3601 of 6960 (three laps, the spring board and the tricked elephant
+among them); 208 but for its tricked platform's flow and the laps after
+the Mother's call.
 
-Open, with numbers: the levels above that are not at 0; the Mother's
-bubble a tick late where her stay has no PCIconLead (her icon comes with
-her walk: 212's 184 against 185); the scene of a tricked flow whose first
-part is another station's starts with the tricked item's own stand — 209's
-hot shoe, Woody paused from the take step's tick 2 on the original and 11
-ticks later here (the curtain's leave is the Taj Mahal's clip), 203's
-rice-only flush the same through the paper's stand; 202's and 206's
-replays have legs the port cannot make (`gopc!` into a PC room with no
-zone: beachleft, bottomright) and 205's a `usewith!` without its item —
-their laps after those legs are not comparable yet.
+Open, with numbers:
+
+- 212: the cliff tricked with the boat alone. The original's step swaps the
+  water's `use` for the boat's `crash` (enter, the cliff's `use` 52, the
+  crash 40 with the record `boat` at 0: the credit 84 ticks after the
+  arrival, the SHOUT at 167); the mobile plays a linked trick only with both
+  set, so the port's visit is the plain one there.
+- 202: the tricked mat sets no null and no `beer` icon (the clips' icons are
+  the plain visit's), its credit 1.2 ticks early and no icon lead after the
+  tricked stay; the shark's swim 45 ticks long.
+- 211: the laxative chain — the run to the toilet 19 ticks against 12.4, the
+  `o_hurt_n` icon from the `fear` wait 49 ticks after the arrival, the repair
+  59 against 63; Olga blocked on a vertical step by the wc sign (the walk
+  check reads floor pieces only).
+- 207: the spring board's scene 0.2 ticks late; the shell's stand with the
+  action's first update in the arrival's tick (60 ticks where a step's push
+  gives 61 — measured, `measured_s2.json`, not read from the code), the
+  tricked one the same way off by one, fear to fight 38 against 37, the
+  fight 44 against 43; the castle's scene 1 and 2.4 ticks early; a destroyed
+  sandcastle's passing step is a tick the port does not spend; a later
+  board 112 against 103.
+- 214: the pistol. With the Mother seated the original's `use` is built in
+  the arrival's tick and done 101 ticks on, the port's clip lasts 102; with
+  him waiting it is built the tick after her flag 4 clears — 12 ticks after
+  her arrival (her chair's `enter` done in 11) — and the port starts it as
+  her sit starts. Her own cycle: the sleep's bar 601 ticks from the step
+  that makes it against 600, the chair's `leave` 18 from the icon to the
+  first move against 17. Past them the closed hatch's `use` (42 ticks, the
+  port's stay 64), then Olga's part of the laps.
+- 205: the replay's `usewith!` of the eels has no item (a leg the original
+  timed out on), the laps after it are not comparable; 206, 210 and 213 are
+  not gone through yet.
+- The walk check is made for floor pieces: vertical steps, stood-out runs
+  and Woody's unmarked walks are not checked or placed, and a detour is
+  stood out where the original walks it (the ticks are its own, the places
+  are not).
+- The Mother's bubble a tick late where her stay has no PCIconLead (212's
+  184 against 185); her and Olga's stays are still the lap model's older
+  conventions (`tools/pcref/pc_durations_others.py`).
 
 ## Not implemented
 

@@ -834,7 +834,8 @@
         "Zone01",
         "Zone04"
        ]
-      }
+      },
+      "inv": true
      }
     }
    }
@@ -950,6 +951,7 @@
         "Zone02"
        ]
       },
+      "inv": true,
       "txt": 95
      },
      "Woody": {
@@ -990,6 +992,8 @@
         "Zone02"
        ]
       },
+      "inv": true,
+      "ms": 3,
       "xt": 367,
       "pxt": -22
      },
@@ -1031,6 +1035,8 @@
         "Zone03"
        ]
       },
+      "inv": true,
+      "ms": 1,
       "xt": 875,
       "pxt": -69
      },
@@ -1073,7 +1079,8 @@
         "Zone03",
         "Zone02"
        ]
-      }
+      },
+      "inv": true
      }
     }
    }
@@ -1709,6 +1716,34 @@
      "x": 1074,
      "px": 49
     }
+   }
+  },
+  {
+   "object": "Rottweiler2",
+   "component": "Rottweiler",
+   "set": {
+    "PCOrder": 0
+   }
+  },
+  {
+   "object": "Player2",
+   "component": "Woody",
+   "set": {
+    "PCOrder": 1
+   }
+  },
+  {
+   "object": "Olga",
+   "component": "Olga",
+   "set": {
+    "PCOrder": 2
+   }
+  },
+  {
+   "object": "Mother",
+   "component": "Mother",
+   "set": {
+    "PCOrder": 3
    }
   }
  ]

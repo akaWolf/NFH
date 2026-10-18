@@ -3049,8 +3049,15 @@ class Driver(Recorder):
         z = next((z for z in self.v.level.zones
                   if getattr(z, 'pc_walk_room', None) and z.pc_walk_room['room'] == room), None)
         if z is None:
-            return False, 'no zone for the room %s' % room
-        r = z.pc_walk_room
+            # Season 2: the zone of the PC room (Zone.pc_room — the floor
+            # line's ends against the zone's walking limits, world.pc_room_x)
+            z = next((z for z in self.v.level.zones
+                      if getattr(z, 'pc_room', None) and z.pc_room.get('room') == room), None)
+            if z is None:
+                return False, 'no zone for the room %s' % room
+            r = z.pc_room
+        else:
+            r = z.pc_walk_room
         wx = z.play_left + (int(x) - r['x1']) / float(r['x2'] - r['x1']) * (z.play_right - z.play_left)
         y = z.ty + z.height_delta + 0.2
         self._leg_zone = z.pid
