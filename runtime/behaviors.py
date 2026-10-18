@@ -1694,6 +1694,10 @@ class SandCastleBehavior(Behavior):
             if rt is not None and len(rt.actions) > 4:
                 rt.actions.pop(4)                     # RemoveActionByIndex(4)
                 rt.index -= 1                         # ActiveActionIndex--
+                # (the PC's castle step stays in the script and names the
+                # mat's once the castle is the destroyed one, a tick:
+                # PCPassAfter — from the lap after this flow)
+                self.world._pc_pass_mark(rt, 4, self.sand_castle, True)
         if name == self.destroy_castle_animation:     # cs:79-82
             self.world.kid_start_crying()             # Kid.StartCrying
         if name == 'BeachLogo':                       # cs:83-89
@@ -2563,16 +2567,17 @@ class RottweilerMotherBehaviour(Behavior):
 
     def _pc_mother_awake(self):
         """the PC pistol step's test (0x1003abc9-0x1003ac19): the Mother's
-        current action is the deck chair's (fcn.10049190 against
-        topright_deckchair) and her flag 4 is clear (fcn.100450dc) — she sits
-        in it awake, between the awake step's `enter` and the next sleep"""
+        current object is the deck chair (fcn.10049190 against
+        topright_deckchair — set as its `enter` is pushed, 0x100067f9) and
+        her flag 4 is clear (fcn.100450dc) — she sits in it awake, from the
+        tick the awake step finds the `enter` done to the next sleep, as his
+        step reads it in its turn of the tick (World._pc_inside_awake)"""
         m = self.mother
         chair = self.target_item_mother
-        if m is None or chair is None:
+        rott = self.rott()
+        if m is None or chair is None or rott is None:
             return False
-        r = self.routine_of(m)
-        return r is not None and r.urgent_item is None and r.item is chair \
-            and r.state == r.USING and not m.pc_flag4
+        return self.world._pc_inside_awake(self.routine_of(m), chair, rott)
 
     def update(self, dt):
         """the PC's pistol step: at the pistol he waits (the `wait` clip,
@@ -2651,8 +2656,14 @@ class RottweilerMotherBehaviour(Behavior):
             # behavior="standup" for the Mother (ship4 objects.xml), posted
             # as its job ends (state 2, GameLogic fcn.1004000a at
             # 0x10002708), and her script's handler (0x1003a2bb) sends her
-            # to sleep
-            self.world.fire_event('mother_sleep')
+            # to sleep — her sleep step (0x1003a0b8) runs the tick after
+            # the post: its null icon and its bar in 699 after the post in
+            # 698 on the original
+            if pcprofile.is_pc():
+                self.world.call_later(1.0 / pcprofile.TICKS_PER_SECOND,
+                                      lambda: self.world.fire_event('mother_sleep'))
+            else:
+                self.world.fire_event('mother_sleep')
         if self.hide_bool:                            # cs:123-127
             self.hide_bool = False
             self.hide_obj(self.target_item, False)

@@ -14,11 +14,16 @@
    "set": {
     "PCLaugh": 3,
     "PCRunTo": true,
+    "PCWhenFired": {
+     "Bouquet": {
+      "PCUseSeconds": 13.25
+     }
+    },
     "PCScene": [
      0.166667,
      "shout"
     ],
-    "PCUseSecondsTricked": 4.416667,
+    "PCUseSecondsTricked": 8.083333,
     "PCShout": 1,
     "PCFixSeconds": 0,
     "PCShoutTail": 0.083333,
@@ -31,13 +36,13 @@
     "PCHitRun": {
      "Olga": 1.75
     },
-    "PCCreditAt": 2.833333,
+    "PCCreditAt": 6.5,
     "PCJingleAt": [
-     2.833333
+     6.5
     ],
     "PCUseSeconds": 3.833333,
     "PCHurtIcon": {
-     "wait": "bouquet",
+     "wait": "olgafight",
      "shout": "olgafight",
      "fix": null
     }
@@ -50,6 +55,20 @@
     "PCLaugh": 3,
     "PCRunTo": true,
     "PCJingle": true,
+    "PCClipSeconds": {
+     "PistolPlay": 8.416667,
+     "PistolFire": 8.333333
+    },
+    "PCCreditInClip": {
+     "PistolFire": 5.75
+    },
+    "PCWaitFor": {
+     "clip": "WaitWatch",
+     "role": "Mother",
+     "item": "DeckChairMother",
+     "then": 0.0,
+     "at": "inside"
+    },
     "PCScene": [
      0.166667,
      "shout",
@@ -74,20 +93,6 @@
      "wait": "being_hit",
      "shout": "being_hit",
      "fix": null
-    },
-    "PCClipSeconds": {
-     "PistolFire": 8.42,
-     "PistolPlay": 8.5
-    },
-    "PCCreditInClip": {
-     "PistolFire": 5.75
-    },
-    "PCWaitFor": {
-     "at": "inside",
-     "clip": "WaitWatch",
-     "item": "DeckChairMother",
-     "role": "Mother",
-     "then": 0.92
     }
    }
   },
@@ -108,14 +113,17 @@
     "PCHitSeconds": {
      "Olga": 3.583333
     },
-    "PCHitAfter": {
-     "Olga": 0.083333
+    "PCHitRun": {
+     "Olga": 1.083333
     },
     "PCCreditAt": 2.833333,
     "PCJingleAt": [
      2.833333
     ],
     "PCUseSeconds": 4.583333,
+    "PCPassAfter": {
+     "icon": true
+    },
     "PCHurtIcon": {
      "wait": "olgafight",
      "shout": "olgafight",
@@ -136,14 +144,6 @@
     "PCMinigameFailed": "neighbor",
     "PCMinigameLift": 84,
     "PCMinigameFailedTicks": 10,
-    "PCSecondTricked": {
-     "PCUseSecondsTricked": 9.08,
-     "PCShout": 2,
-     "PCCreditAt": 1.5,
-     "PCJingleAt": [
-      1.5
-     ]
-    },
     "PCScene": [
      0.166667,
      "shout"
@@ -156,7 +156,23 @@
     "PCJingleAt": [
      1.083333
     ],
-    "PCUseSeconds": 5.416667
+    "PCSecondTricked": {
+     "PCUseSecondsTricked": 9.083333,
+     "PCShout": 2,
+     "PCFixSeconds": 0,
+     "PCCreditAt": 1.583333,
+     "PCJingleAt": [
+      1.583333
+     ],
+     "PCShoutTail": 0.083333
+    },
+    "PCUseSeconds": 5.416667,
+    "PCUseSecondsFired": [
+     3.583333
+    ],
+    "PCPassAfter": {
+     "icon": false
+    }
    }
   },
   {
@@ -185,23 +201,21 @@
    "set": {
     "PCHideout": {
      "Mother": {
-      "clear": [
-       "MotherLookLoop"
-      ],
       "set": [
        "MotherSleepSingle"
-      ]
+      ],
+      "clear_after": 0.916667
      }
     },
-    "PCSitSeconds": 1.0,
-    "PCSleepSeconds": 50.0,
-    "PCGetUpSeconds": 1.42,
     "PCIconClipsRole": {
      "Mother": {
       "MotherSleepSingle": "",
       "MotherGetUpPillow": "water"
      }
-    }
+    },
+    "PCSitSeconds": 0.916667,
+    "PCSleepSeconds": 50.083333,
+    "PCGetUpSeconds": 1.5
    }
   },
   {
@@ -785,7 +799,7 @@
       "role": "Rottweiler",
       "item": "Bouquet",
       "then_tricked": 0.0,
-      "then": 2.67
+      "then": 2.666667
      }
     }
    }
@@ -819,7 +833,9 @@
         "Zone01",
         "Zone02"
        ]
-      }
+      },
+      "txt": -43,
+      "dpxt": -72
      },
      "Olga": {
       "obj": "bottomleft/shipshower_guarded",
@@ -918,11 +934,11 @@
       }
      }
     },
-    "PCUseSecondsRole": {
-     "Mother": 7.0
-    },
     "PCIconRole": {
      "Mother": "water"
+    },
+    "PCUseSecondsRole": {
+     "Mother": 7.0
     }
    }
   },
@@ -1645,17 +1661,6 @@
   {
    "object": "BirdPerch",
    "component": "TrickItem",
-   "set": {
-    "PCClipSecondsRole": {
-     "Olga": {
-      "OlgaStandDownInfinite": 0.57
-     }
-    }
-   }
-  },
-  {
-   "object": "BirdPerch",
-   "component": "TrickItem",
    "zone": "Zone04",
    "set": {
     "PCApproach": {
@@ -1669,6 +1674,11 @@
         "Zone01"
        ]
       }
+     }
+    },
+    "PCClipSecondsRole": {
+     "Olga": {
+      "OlgaStandDownInfinite": 0.566667
      }
     }
    }

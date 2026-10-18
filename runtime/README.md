@@ -3215,6 +3215,37 @@ ticks of several levels and put where the port's data comes from
   0x10035fdf).
 - A GoTo that finds him on its hotspot is done in the step's own tick: the
   arrival is the icon's tick, no move.
+- A step that builds nothing names the next and is done: a tick. 214's
+  hatch step once the shards have written the hatch off (the class byte
+  +0xe, tested before the icon: the pistol's `use` done in 4485, ICON
+  shipshower in 4486), its bouquet step once the bouquet is the empty one
+  (the icon set, then IsVariant finds neither: ICON bouquet in 7374, ICON
+  steering in 7375).
+- A poll of another actor's flag reads what that actor's step has left by
+  the poll's turn of the tick. 214's pistol step asks for the Mother in her
+  deck chair with her flag 4 clear (0x1003abc9-0x1003ac19); her awake step
+  clears it in the tick the chair's `enter` is done, 11 ticks after her
+  arrival, and his queue runs before hers: his `use` is built in the tick
+  after, done 101 ticks on (her arrival in 1891, the next ICON in 2004) —
+  in his arrival's own tick where she sits already (597, 698).
+- A co-actor called to him from where she stands starts her GoTo in the
+  tick her handler runs, the tick after his part's post; her fight's first
+  update is two ticks after her last move (214's Olga from the bouquet:
+  the post in 6247, eleven moves from 6249, the fight from 6261). From a
+  hideout the route's `leave` comes first (her shower: 39 ticks) — or her
+  step's own list, its elements a tick each and the step again for the
+  GoTo (207's Olga off her mat: the `leave` from 3662, the switch, her
+  first move in 3673).
+- A composite element runs its children in its one tick (the list at +4,
+  fcn.1000dada, where a sequence's is +8): 207's shell step shows the shell
+  and sets his pose in the tick its action is done, the next step the tick
+  after (3660, 3661).
+- A poll of another actor's animation passes in the poll's turn of the
+  tick as well: 207's castle step sees Olga's lift the tick after its
+  first update (4172, 4173), the billboard's `enter` — its record 30 ticks
+  in — starts the tick after that, and the scene's flag clears with the
+  wrapper's end, an element after the SHOUT's (its job done in 4320, the
+  flag in 4321).
 - The walk step (fcn.10009889) takes the next place from the first waypoint
   — y before x, the gait record's px (fcn.10009215; with none left
   fcn.10009177 lays them: off the target's x to the room's floor line first,
@@ -3270,6 +3301,36 @@ visit are its own where the list differs (PCClipSecondsTricked: 207's pool
 leave, an element of the tricked list, a tick less than the route's leave
 after the bar step).
 
+A station the mobile takes out of the routine once its trick has played
+stays a passing step where the PC's script keeps it (PCPassAfter,
+`lap_model_s2.code_passes`): the action after it carries the pass
+(`World._pc_pass_mark`), stood out a tick under that action's icon before
+its walk (`Routine._pc_pass_hold`), the pass's own icon — where its step
+sets one — the tick before; the pass starts with the lap after the trick's
+own flow, which names its next step itself. A catcher's flag 4 that a step
+clears as the hideout's `enter` ends is cleared on that tick, not with the
+mobile clip that starts about then (PCHideout `clear_after`), and read by
+another actor's poll order-aware (`World._pc_flag4_seen_clear`,
+`_pc_inside_awake`: 214's pistol). A station's other arms come from the
+same steps run in the state the tricks leave: its own trick played
+(PCUseSecondsFired: 214's closed hatch, 41 ticks' `use`), another item's
+(PCWhenFired: the shower with Olga in it, `lookaround` and the guarded
+shower's `use`, 158 ticks), its second trick (PCSecondTricked: the shards
+through the closed hatch). The co-actor's run from a station lasts her
+moves and two ticks (PCHitRun, `lap_model_s2.HIT_AT`), and after a hit
+whose interrupted action the trick has cut from her list she goes on to the
+next (`Routine._urgent_finished`: Olga from the fight to the shower, her
+first move the tick after its end). A walk from the floor point the last
+one ended on is placed like one from a station (`Pawn._pc_departure_step`
+over `_pc_at`): Woody's run to a door and his pass are the original's
+ticks, and an actor waiting for the pair behind him waits as long (214:
+the neighbour 13 ticks at the hatchway). A co-actor's timed run ends on its
+tick whatever frames the step machine loses on the mobile path
+(`Routine.run_to_hit_pawn`: the fight starts by the clock, not by her
+place); the linked flow's parked reaction resumes on its own record's tick
+(PCExtraPaysAfterHit) and a scene may drop some ticks after the SHOUT's
+end (PCScene `shout+N`).
+
 **Where it stands** (the neighbour's icons, the trick credits and the
 scenes' pauses off their tick, of those paired — `visits.py <n> armm1
 --sum`, `scenes.py <n> armm1`):
@@ -3281,22 +3342,23 @@ scenes' pauses off their tick, of those paired — `visits.py <n> armm1
 | 204 | 28 | 0 | 0 | 0 / 0 | 5 | 0 | 4 | 0 |
 | 205 | 25 | 15 | 13 | 0 / 0 | 3 | 3 | 4 | 4 |
 | 206 | 30 | 30 | 24 | 0 / 1 | 4 | 4 | 7 | 7 |
-| 207 | 35 | 17 | 7 | 0 / 0 | 6 | 3 | 8 | 6 |
+| 207 | 35 | 11 | 2 | 0 / 0 | 6 | 0 | 8 | 2 |
 | 208 | 29 | 16 | 3 | 3 / 4 | 4 | 2 | 6 | 4 |
 | 209 | 34 | 0 | 0 | 0 / 0 | 6 | 0 | 8 | 0 |
 | 210 | 37 | 35 | 22 | 0 / 5 | 7 | 7 | 7 | 7 |
 | 211 | 27 | 10 | 6 | 1 / 0 | 6 | 3 | 10 | 6 |
 | 212 | 50 | 8 | 2 | 0 / 1 | 7 | 1 | 12 | 2 |
 | 213 | 30 | 26 | 19 | 1 / 3 | 8 | 8 | 12 | 12 |
-| 214 | 39 | 35 | 19 | 6 / 4 | 4 | 4 | 8 | 8 |
+| 214 | 44 | 0 | 1 | 0 / 0 | 4 | 0 | 8 | 0 |
 
 A span is an icon to the next; one span off shifts every icon after it, so
 "off their tick" counts the shifted ones too. 203, 204 and 209 are on the
 original's ticks through the whole run — every icon, arrival, first move,
-credit and pause; 212 to tick 10811 of its 13080, 202 to 3694 of 5880,
-207 to 3601 of 6960 (three laps, the spring board and the tricked elephant
-among them); 208 but for its tricked platform's flow and the laps after
-the Mother's call.
+credit and pause; 214 to its last walk, to the bridge (11202 of 11760);
+212 to tick 10811 of its 13080, 207 to 4673 of 6960 (every trick of the
+run: the spring board, the elephant, the shell's crayfish and the castle
+over the towel), 202 to 3694 of 5880; 208 but for its tricked platform's
+flow and the laps after the Mother's call.
 
 Open, with numbers:
 
@@ -3312,21 +3374,26 @@ Open, with numbers:
   `o_hurt_n` icon from the `fear` wait 49 ticks after the arrival, the repair
   59 against 63; Olga blocked on a vertical step by the wc sign (the walk
   check reads floor pieces only).
-- 207: the spring board's scene 0.2 ticks late; the shell's stand with the
-  action's first update in the arrival's tick (60 ticks where a step's push
-  gives 61 — measured, `measured_s2.json`, not read from the code), the
-  tricked one the same way off by one, fear to fight 38 against 37, the
-  fight 44 against 43; the castle's scene 1 and 2.4 ticks early; a destroyed
-  sandcastle's passing step is a tick the port does not spend; a later
-  board 112 against 103.
-- 214: the pistol. With the Mother seated the original's `use` is built in
-  the arrival's tick and done 101 ticks on, the port's clip lasts 102; with
-  him waiting it is built the tick after her flag 4 clears — 12 ticks after
-  her arrival (her chair's `enter` done in 11) — and the port starts it as
-  her sit starts. Her own cycle: the sleep's bar 601 ticks from the step
-  that makes it against 600, the chair's `leave` 18 from the icon to the
-  first move against 17. Past them the closed hatch's `use` (42 ticks, the
-  port's stay 64), then Olga's part of the laps.
+- 207: the board's wait for the Mother. His board step waits until she
+  sits in her deck chair (the `dive` built the tick after her `enter`),
+  and her own lap is not on the original's ticks yet: her sit a tick long
+  (12 against 11), her bars a tick short (240 and 200 against 241 and 201),
+  the chair's leave not under the pool's icon, and her check step's wait
+  for him to leave the pool room (12, 1 and 58 ticks on three laps) not
+  carried — his board stays 103 and 95 ticks against 112 and 101. The
+  spring board's scene starts 0.2 ticks late.
+- 214: the bridge. With the captain's door open the steering step walks
+  him to the door's hotspot and hands over to the wheel's step a tick
+  later, whose GoTo passes the door — its `enter` from the third tick after
+  the arrival, 16 ticks, the `leave` 16, 30 px down, 270 along — to the
+  wheel's `use`, 109 ticks (the arrival in 11604, ICON pistol in 11714);
+  the port has no PC place for him at the wheel, walks the mobile's route
+  through the other deck (the arrival 9.6 ticks late) and stays 160.6.
+  Olga's walk to the shower after her fight starts a tick early and is 10
+  ticks short: it leaves from no station. The tricked pistol and 207's
+  hedgehog towel are in no run of the original — their stands are the
+  code's (100 ticks; the lay-down and `hurt_low`, 53), not seen on its
+  ticks.
 - 205: the replay's `usewith!` of the eels has no item (a leg the original
   timed out on), the laps after it are not comparable; 206, 210 and 213 are
   not gone through yet.

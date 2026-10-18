@@ -89,7 +89,7 @@
      0.166667,
      "shout"
     ],
-    "PCUseSecondsTricked": 5.083333,
+    "PCUseSecondsTricked": 5.0,
     "PCShout": 0,
     "PCFixSeconds": 0,
     "PCShoutTail": 0.083333,
@@ -97,7 +97,7 @@
      "Olga": 3.583333
     },
     "PCHitAfter": {
-     "Olga": 0.75
+     "Olga": 0.916667
     },
     "PCHitRun": {
      "Olga": 2.333333
@@ -106,12 +106,12 @@
     "PCJingleAt": [
      4.083333
     ],
+    "PCUseSeconds": 6.0,
     "PCHurtIcon": {
      "wait": "olgafight",
      "shout": "olgafight",
      "fix": null
-    },
-    "PCUseSeconds": 6.0
+    }
    }
   },
   {
@@ -127,7 +127,7 @@
     ],
     "PCSceneLinked": [
      3.833333,
-     "shout"
+     "shout+1"
     ],
     "PCUseSecondsTricked": 8.666667,
     "PCUseSecondsLinked": 9.833333,
@@ -160,9 +160,13 @@
       0.0
      ]
     },
-    "PCResumeHeadSeconds": 2.416667,
+    "PCResumeHeadSeconds": 2.333333,
     "PCExtraCoinLinked": 30,
+    "PCExtraPaysAfterHit": 0.166667,
     "PCUseSeconds": 8.083333,
+    "PCPassAfter": {
+     "icon": false
+    },
     "PCHurtIcon": {
      "wait": "olgafight",
      "shout": "olgafight",
@@ -179,7 +183,7 @@
      0.166667,
      "shout"
     ],
-    "PCUseSecondsTricked": 1.416667,
+    "PCUseSecondsTricked": 4.416667,
     "PCShout": 0,
     "PCFixSeconds": 1.833333,
     "PCCreditAt": 0.666667,
