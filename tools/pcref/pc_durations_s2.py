@@ -83,19 +83,21 @@ CLIPS = {202: {'Swimming': {'WaitSea': ('anim', 'neighbor', 'waitsea'),
                # takecrab — and the `leave`): its flag 4 ends where the PC's does
                # (the lie-down the visit's first clip after his walk: with
                # the step's own ticks, 'step')
+               # (the beer step's own tick opens its first clip; the mat's
+               # switch back after the `leave` closes its last: 0x1002299f)
                'BeerMat': {'BeachLayDown': ('beachright_mat_hn_guarded', 'enter', 'step'),
                            'BeachPinLayDown': ('beachright_mat_hn_guarded', 'enter', 'step'),
                            'BeachSleep': ('bar', 0x10022c8d, 7),
                            'BeachSleepCrab': ('bar', 0x10022c8d, 7),
-                           'BeachGetBeer': ('beachright_mat_hn_guarded', 'use'),
-                           'BeachCrabGetBeer': ('beachright_mat_hn_guarded_manip', 'use'),
-                           'BeachGetUp': ('beachright_mat_hn_guarded', 'leave')}},
+                           'BeachGetBeer': ('beachright_mat_hn_guarded', 'use', 'step'),
+                           'BeachCrabGetBeer': ('beachright_mat_hn_guarded_manip', 'use', 'step'),
+                           'BeachGetUp': ('parts', (('beachright_mat_hn_guarded', 'leave'), ('ticks', 1)))}},
         # 209's Taj Mahal (the curtain's bar step 0x10020bc6: its own tick at
         # the place of the last, fcn.1000e7f2's 120 ticks behind the curtain;
         # then the take step, 0x10020806, its own tick and the curtain's
         # `leave` under its icon — the slippers, PCIconClips): the mobile's
         # bar ends with the PC's
-        209: {'TadjMahal': {'TadjMahalStay': ('parts', (('ticks', 1), ('bar', 0x10020bc6))),
+        209: {'TadjMahal': {'TadjMahalStay': ('parts', (('bar', 0x10020bc6),)),
                             'TadjMahalLeave': ('parts', (('ticks', 1), ('tadj_mahal_curtain', 'leave')))}},
         # 210's deck chair (his chair step 0x100195a4: the hideout's `enter`,
         # the bar of 120 ticks over the mobile's four sun clips; then the
@@ -103,7 +105,7 @@ CLIPS = {202: {'Swimming': {'WaitSea': ('anim', 'neighbor', 'waitsea'),
         # call, 0x10018f4a; the call's step leaves it, 0x1001911e)
         210: {'DeckChair': {'ChairEnter': ('beachleft_deckchair_guarded', 'enter', 'step'),
                             # tricked, the hedgehog chair's (0x1001964b)
-                            'ChairHedgehogEnter': ('beachleft_deckchair_hedgehog', 'enter', 'step'),
+                            'ChairHedgehogEnter': ('beachleft_deckchair_hedgehog', 'enter', 'wstep'),
                             'ChairHedgeHogLeave': ('beachleft_deckchair_hedgehog', 'leave'),
                             # the pole's linked variant: the chair's
                             # `electrify` between the two (0x1001964b's
@@ -142,11 +144,20 @@ CLIPS = {202: {'Swimming': {'WaitSea': ('anim', 'neighbor', 'waitsea'),
                             # pool's `enter`; over the closed awning the
                             # Ef51a's tick, the Mother's deck chair's `enter`
                             # and `leave` (lap_model_s2 SCENE_STEPS)
-                            'PoolSpring': ('pool_divingboard_spring', 'dive', 'step'),
+                            'PoolSpring': ('pool_divingboard_spring', 'dive', 'wstep'),
                             'PoolAwningFall': ('parts', (('pool_awning', 'crash'), ('ticks', 1),
                                                          ('pool_pool', 'enter'))),
                             'CrashMother': ('parts', (('ticks', 1), ('pool_deckchair', 'enter'),
                                                       ('pool_deckchair', 'leave')))}}}
+# a clip that opens a visit after his walk ('step'): the step's own tick
+# before its first part — its sequence's first update, the tick after the
+# arrival's. The step's other tick, between its ICON and its GoTo's first
+# move, ends the stay BEFORE the walk: a stay timed per clip stands it out
+# under the next station's icon (runtime: Routine._pc_step_tick) — the
+# originals' runs, 202's mat: the arrival in 63, the `enter` from 64, the
+# bar's null icon in 71 (lap_model_s2.WALK_STEP_TICKS counts both for a
+# whole stay)
+CLIP_STEP_TICKS = 1
 # the items whose per-visit stays stand beside their clips: the clips time a
 # visit whose stay is 0
 KEEP_STAYS = {}
@@ -373,10 +384,13 @@ ICON_STEPS = {210: {'DeckChair': {'ChairLeave': 0x1001911e}}}
 
 
 def _bar_ticks(n, step):
-    """the ticks a step's bar (fcn.1000e7f2) counts (0 where none is read)"""
+    """the ticks of a step's bar (fcn.1000e7f2) from the tick it is made —
+    the null icon's — to the continuation's run: its count and the tick
+    after it (lap_model_s2._station_parts; 0 where none is read)"""
     import lap_model_s2
     ev, _nxt = lap_model_s2.run_step(lap_model_s2.Level(n), step, {})
-    return next((e[2] for e in ev if e[0] == 'WAITEVENT' and isinstance(e[2], int)), 0)
+    t = next((e[2] for e in ev if e[0] == 'WAITEVENT' and isinstance(e[2], int)), None)
+    return t + 1 if t is not None else 0
 
 
 def clip_secs(n):
@@ -392,8 +406,7 @@ def clip_secs(n):
         out = {}
         for clip, src in table.items():
             if src[0] == 'bar':
-                ev, _nxt = lap_model_s2.run_step(lap_model_s2.Level(n), src[1], {})
-                t = next((e[2] for e in ev if e[0] == 'WAITEVENT' and isinstance(e[2], int)), None)
+                t = _bar_ticks(n, src[1]) or None
                 if t is not None and len(src) > 2:
                     t = t / float(src[2])      # the bar over so many mobile clips
             elif src[0] == 'anim':
@@ -405,7 +418,7 @@ def clip_secs(n):
                 # PoolAwningFall: the awning's `crash`, a pose's tick, the
                 # pool's `enter`)
                 t = sum(p[1] if p[0] == 'ticks' else _bar_ticks(n, p[1]) if p[0] == 'bar'
-                        else lap_model_s2.WALK_STEP_TICKS if p[0] == 'step'
+                        else CLIP_STEP_TICKS if p[0] == 'step'
                         else (d.action_ticks(*p) or 0) for p in src[1])
             elif src[0] == 'job':
                 # another actor's action whose job posts the behaviour the
@@ -419,24 +432,32 @@ def clip_secs(n):
                 t = d.action_ticks(src[0], src[1])
                 if t is not None and len(src) > 2 and src[2] == 'step':
                     # the visit's first clip after his walk: the step's own
-                    # ticks before it (lap_model_s2.WALK_STEP_TICKS)
-                    t += lap_model_s2.WALK_STEP_TICKS
+                    # tick before it (CLIP_STEP_TICKS)
+                    t += CLIP_STEP_TICKS
+                elif t is not None and len(src) > 2 and src[2] == 'wstep':
+                    # ... of a tricked flow under the wrapper (fcn.1000f5c9):
+                    # the scene's start is the list's first element, a tick
+                    # more (lap_model_s2._flow)
+                    t += CLIP_STEP_TICKS + 1
             if t is not None:
-                out[clip] = round(t / 12.0, 2)
+                out[clip] = round(t / 12.0, 6)
         clips[item] = out
     for key, table in (('@credit_in', CREDIT_IN), ('@linked_credit_in', LINKED_CREDIT_IN)):
         for item, (clip, obj, act, rec) in table.get(n, {}).items():
             t = next((tm for nm, tm in d.tricks(obj, act) if nm == rec), None)
             assert t is not None, (obj, act, rec)
+            t += lap_model_s2.RECORD_LAG      # (the record pays a tick after its time)
             src = CLIPS.get(n, {}).get(item, {}).get(clip)
             if src is not None and src[0] == 'parts':
                 # the clip's parts before the record's action
                 k = next(i for i, p in enumerate(src[1]) if tuple(p[:2]) == (obj, act))
-                t += sum(p[1] if p[0] == 'ticks' else lap_model_s2.WALK_STEP_TICKS if p[0] == 'step'
+                t += sum(p[1] if p[0] == 'ticks' else CLIP_STEP_TICKS if p[0] == 'step'
                          else (d.action_ticks(*p) or 0) for p in src[1][:k])
             elif src is not None and len(src) > 2 and src[2] == 'step':
-                t += lap_model_s2.WALK_STEP_TICKS     # the clip opens with the step's ticks
-            clips.setdefault(item, {})[key] = {clip: round(t / 12.0, 2)}
+                t += CLIP_STEP_TICKS     # the clip opens with the step's tick
+            elif src is not None and len(src) > 2 and src[2] == 'wstep':
+                t += CLIP_STEP_TICKS + 1
+            clips.setdefault(item, {})[key] = {clip: round(t / 12.0, 6)}
     waits = {}
 
     def part(p):
@@ -453,7 +474,7 @@ def clip_secs(n):
     for item, w in WAITS.get(n, {}).items():
         then = sum(part(p) for p in w['then'])
         waits[item] = {'clip': w['clip'], 'role': w['role'], 'item': w['item'],
-                       'then': round(then / 12.0, 2)}
+                       'then': round(then / 12.0, 6)}
         for k in ('at', 'abort'):
             if w.get(k):
                 waits[item][k] = w[k]
@@ -471,7 +492,7 @@ def behaviour_at(n):
     for item, parts in BEHAVIOUR_AT[n].items():
         t = [d.job_ticks(*p) for p in parts]
         if None not in t:
-            out[item] = round((sum(t) + 1) / 12.0, 2)
+            out[item] = round((sum(t) + 1) / 12.0, 6)
     return out
 
 
@@ -486,7 +507,7 @@ def behaviour_at_end(n):
     for item, (obj, act, actor) in BEHAVIOUR_AT_END[n].items():
         j, f = d.job_ticks(obj, act, actor), d.action_ticks(obj, act, actor)
         if None not in (j, f):
-            out[item] = round((j - f + 1) / 12.0, 2)
+            out[item] = round((j - f + 1) / 12.0, 6)
     return out
 
 
@@ -507,7 +528,7 @@ def stays_code(n):
             t = 0
             for p in parts:
                 t += p[1] if p[0] == 'ticks' else (d.action_ticks(*p) or 0)
-            vals.append(round(t / 12.0, 2))
+            vals.append(round(t / 12.0, 6))
         out[item] = vals
     return out
 
@@ -530,7 +551,7 @@ def write_tricked_keys(ov, n, clips):
               'PCCreditAt', 'PCCreditAtLinked', 'PCShoutLinked', 'PCFixSecondsLinked',
               'PCLinkedPaysAt', 'PCHitSeconds', 'PCHitSecondsLinked', 'PCResumeHeadSeconds',
               'PCExtraCoinLinked', 'PCExtraPaysAtLinked', 'PCTrickArm', 'PCTrickFire',
-              'PCToiletPaysAt', 'PCFixDepart', 'PCFixIcon', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun',
+              'PCToiletPaysAt', 'PCFixDepart', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun',
               'PCScene', 'PCSceneLinked', 'PCJingleAt', 'PCJingleAtLinked', 'PCHitJinglesLinked',
               'PCUseSecondsCompound', 'PCCreditAtCompound', 'PCJingleAtCompound', 'PCExtraPaysAt'):
         ov['patches'] = _strip_key(ov['patches'], k)
@@ -633,8 +654,11 @@ def write_tricked_keys(ov, n, clips):
             _set_key(ov['patches'], item, 'PCFixDepart', list(tr['fix_depart']))
         if tr.get('fix_icon') is not None:
             # the icon of the step the repair is in, over it ('' the
-            # bubble hidden: 203's generator)
+            # bubble hidden: 203's generator) — from the second into the
+            # repair that step runs at (PCFixIconAt)
             _set_key(ov['patches'], item, 'PCFixIcon', tr['fix_icon'])
+            if tr.get('fix_icon_at'):
+                _set_key(ov['patches'], item, 'PCFixIconAt', tr['fix_icon_at'])
         if tr.get('toilet_pays_at') is not None:
             # the rush's own record, its tick into the wc's
             # action (211's wcright, 27 of the puke's 40)
@@ -651,7 +675,8 @@ def write_tricked_keys(ov, n, clips):
         # the scene of a tricked flow off the model's lap (SCENE_STEPS)
         _set_key(ov['patches'], item, 'PCScene', sc)
     departs, icons = {}, {}
-    for item, (level, repair, tail, dep, icon) in sorted(lap_model_s2.scene_step_reactions(n).items()):
+    for item, react in sorted(lap_model_s2.scene_step_reactions(n).items()):
+        level, repair, tail, dep, icon = react
         # and its SHOUT and repair (the flow's reaction, in the stand-in's
         # record laugh's stead) — a repair in the step the flow hands over
         # to with its walk, where it leaves him and the icon over it (207's
@@ -666,6 +691,8 @@ def write_tricked_keys(ov, n, clips):
         if icon is not None:
             icons[item] = icon
             _set_key(ov['patches'], item, 'PCFixIcon', icon)
+            if getattr(react, 'icon_at', None):
+                _set_key(ov['patches'], item, 'PCFixIconAt', react.icon_at)
     ov['patches'] = _strip_key(ov['patches'], 'PCPair')
     ov['patches'] = _strip_key(ov['patches'], 'PCPairNext')
     for item, pair in sorted(lap_model_s2.paired_reactions(n).items()):
@@ -742,7 +769,7 @@ def write_code_stays(ov, n, clips):
         for item, (obj, act) in RUSH[n].items():
             t = d.action_ticks(obj, act)
             if t is not None:
-                put(item, [round(t / 12.0, 2)])
+                put(item, [round(t / 12.0, 6)])
     # a station's stay while a priming of Woody's stands in the scene
     # (lap_model_s2.PRIMED_ARMS: 207's bar after the whiskey) — the item's
     # PCWhenPrimed arm of that primed item, other arms left as they are
@@ -913,6 +940,18 @@ def write_icon_keys(ov, n):
         ov['source'] = ov.get('source', '') + note
 
 
+def apply_measured(ov, n):
+    """the keys measured on the originals' runs (measured_s2.json) over the
+    generated ones — a flow the lap model does not read, or reads another
+    branch of; null removes a generated key"""
+    tab = json.load(open(os.path.join(HERE, 'measured_s2.json'))).get(str(n), {})
+    for item, ks in sorted(tab.items()):
+        for key, value in sorted(ks.items()):
+            _strip_item_key(ov['patches'], item, key)
+            if value is not None:
+                _set_key(ov['patches'], item, key, value)
+
+
 def write_code_keys(n):
     """the keys read from the code and the level data alone (PCClipSeconds,
     PCWaitFor, PCCreditInClip, PCBehaviourAt) into the level's overlay — the
@@ -942,6 +981,7 @@ def write_code_keys(n):
     write_tricked_keys(ov, n, clips)
     write_code_stays(ov, n, clips)
     write_icon_keys(ov, n)
+    apply_measured(ov, n)
     json.dump(ov, open(p, 'w'), ensure_ascii=False, indent=1); open(p, 'a').write('\n')
     print('   written', p)
 
@@ -1084,7 +1124,7 @@ def main(argv):
                 for item, (obj, act) in RUSH[n].items():
                     t = d.action_ticks(obj, act)
                     if t is not None:
-                        _set_key(ov['patches'], item, 'PCUseSeconds', round(t / 12.0, 2))
+                        _set_key(ov['patches'], item, 'PCUseSeconds', round(t / 12.0, 6))
             note = ' Station durations (tools/pcref/pc_durations_s2.py): the PC video bubble spans of docs/PC_LAPS_DETAIL.md less the walk to each station where the spans touch (an unlabelled gap before a span is walk outside it), PCUseSeconds per visit.'
             if n in CODE:
                 note = ' Station durations (tools/pcref/pc_durations_s2.py): GameLogic.dll\'s level script (tools/pcref/lap_model_s2.py code_stays: the untricked lap\'s actions, hideouts and bars per mobile item), the PC video bubble spans of docs/PC_LAPS_DETAIL.md less the walk for the items the model leaves untimed, PCUseSeconds per visit.'

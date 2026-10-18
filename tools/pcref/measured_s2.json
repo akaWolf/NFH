@@ -1,0 +1,116 @@
+{
+ "201": {
+  "CaptainHat": {
+   "PCScene": [
+    0.17,
+    "shout"
+   ]
+  },
+  "WaterPuddle": {
+   "PCScene": [
+    0.17,
+    "shout"
+   ]
+  }
+ },
+ "202": {
+  "BridgeRail": {
+   "PCFixSeconds": 0.0,
+   "PCShout": 2,
+   "PCShoutTail": 2.75,
+   "PCUseSecondsTricked": 9.42
+  },
+  "Swimming": {
+   "PCClipSeconds": {
+    "EnterSea": 3.166667,
+    "LeaveSea": 1.833333,
+    "SeeShark": 9.92,
+    "SeeSub": 8.166667,
+    "WaitSea": 6.17
+   },
+   "PCWaitFor": {
+    "clip": "WaitSea",
+    "item": "Submarine",
+    "role": "Olga",
+    "then": 0.25
+   }
+  }
+ },
+ "203": {
+  "Watermelon": {
+   "PCShoutTail": 2.08
+  }
+ },
+ "204": {
+  "JadeNecklace": {
+   "PCFixSeconds": 1.416667,
+   "PCShout": 2,
+   "PCUseSecondsTricked": 6.833333
+  },
+  "PullKart": {
+   "PCFixSeconds": 1.67
+  }
+ },
+ "205": {
+  "Rockets": {
+   "PCUseSecondsTricked": 6.416667
+  }
+ },
+ "208": {
+  "IndianPlatform": {
+   "PCFixSeconds": 1.833333,
+   "PCShout": 3,
+   "PCUseSecondsTricked": 10.25
+  }
+ },
+ "210": {
+  "DogBasket": {
+   "PCShoutTailLinked": 3.92
+  }
+ },
+ "211": {
+  "Sweets": {
+   "PCHitSeconds": {
+    "Olga": 8.83
+   }
+  }
+ },
+ "212": {
+  "AztecThrone": {
+   "PCCreditAt": 7.92,
+   "PCUseSecondsTricked": 10.33
+  }
+ },
+ "213": {
+  "CementBath": {
+   "PCFixIcon": null,
+   "PCFixSeconds": 1.67
+  },
+  "PlantCarnivore": {
+   "PCUseSecondsTricked": 8.58
+  }
+ },
+ "214": {
+  "Pistol": {
+   "PCClipSeconds": {
+    "PistolFire": 8.42,
+    "PistolPlay": 8.5
+   },
+   "PCCreditAt": null,
+   "PCCreditInClip": {
+    "PistolFire": 5.75
+   },
+   "PCJingleAt": null,
+   "PCUseSeconds": null,
+   "PCUseSecondsTricked": null,
+   "PCWaitFor": {
+    "at": "inside",
+    "clip": "WaitWatch",
+    "item": "DeckChairMother",
+    "role": "Mother",
+    "then": 0.92
+   }
+  }
+ },
+ "_note": "Keys of the Season 2 overlays measured on the originals' runs (tools/pcoracle: the idle, park and arm runs' traces) where the lap model does not read the flow, or reads another branch: applied over pc_durations_s2.py's generated keys (apply_measured), null removes a generated key. Per level and mobile item."
+}

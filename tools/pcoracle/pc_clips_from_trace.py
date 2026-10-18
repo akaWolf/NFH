@@ -83,7 +83,7 @@ def main(argv):
             vals = [m[c] for m in seen if c in m]
             if not vals or c == d.get('wait'): continue
             v = collections.Counter(vals).most_common(1)[0][0]
-            new[c] = round(v / 12.0, 2)
+            new[c] = round(v / 12.0, 6)
         if new != d['clips']:
             print('%s: %s -> %s' % (item, d['clips'], new))
             if write:

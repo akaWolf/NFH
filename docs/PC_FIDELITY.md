@@ -4604,9 +4604,10 @@ ticks after Olga's put ends: the poll, the GoTo, the enter) — the sea leg
 as the PC's absolute ones everywhere: 205's station seconds (video-paired)
 carry them, its legs paired within a tick before and ran 0.6 s per 100 s
 late after — the keys are settled per level as the net ticks each leg
-lacks against the original (tools/pcoracle/calib_depart.py, calib.sh:
-the port's replay without them first; a level drifting under 0.1 s per
-100 s without them keeps none). Season 1 on the same oracle (NFH1,
+lacks against the original (calib_depart.py, calib.sh: the port's replay
+without them first; a level drifting under 0.1 s per 100 s without them
+keeps none — withdrawn 2026-10-18 with the keys, "Season 2, tick for
+tick" below). Season 1 on the same oracle (NFH1,
 tools/pcoracle/s1_oracle.py; the idle laps with Woody parked, or hidden
 in the hall's wardrobe where the lap crosses the port's park zone — a
 Season 1 catch ends the level): the port's neighbour runs 0.03-0.58 s per
@@ -5181,6 +5182,18 @@ again: 105's plan less a trick reaches the bowling ball's leg before the
 piano has rolled the football in, and the original took the runner's
 combine on the absent ball — the action played, the swap found nothing —
 which no click can send; the leg now waits for the ball.
+
+**Season 2, tick for tick (2026-10-18, in progress).** The thirteen arm
+runs of the Season 2 originals read the same way (tools/pcoracle/tick:
+visits.py, legs.py, flows.py). The step dispatch written per station on
+2026-10-02 (PCDepartTicks, PCStart `depart`) was the stays' own last ticks
+counted twice and is withdrawn — no walk of the originals starts with a
+stand; the queue's rules the runs show (a sequence's start, the wrapper's
+tick, a part's done tick, the record's lag, a bar's and a wait's done tick,
+a post read the tick after, the first step's `start` px) are in
+tools/pcref/lap_model_s2.py and runtime/README.md "The PC profile's Season
+2, tick for tick", with the levels that are on the original's ticks and
+the ones that are not yet.
 
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is
 the water turned back on after the neighbour has closed it: his lap-1

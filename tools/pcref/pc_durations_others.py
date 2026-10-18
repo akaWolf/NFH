@@ -316,7 +316,7 @@ def role_clips(n, tables=CLIPS_ROLE):
                     # buffet, 0x1002abfa, stores no next step)
                     t += 1
             if t is not None:
-                cl[clip] = round(t / 12.0, 2)
+                cl[clip] = round(t / 12.0, 6)
         out[item] = (role, cl)
     return out
 
@@ -349,7 +349,7 @@ def bar_secs(n, step, chair):
     # go-and-enter step's before the bar step, 0x10039e6c)
     parts = {(o, a): t for cur, ps in lap for o, a, t in ps if o == chair}
     sit, sleep, leave = parts[(chair, 'enter')], parts[(chair, 'bar')], parts[(chair, 'leave')]
-    return round(sit / 12.0, 2), round(sleep / 12.0, 2), round(leave / 12.0, 2)
+    return round(sit / 12.0, 6), round(sleep / 12.0, 6), round(leave / 12.0, 6)
 
 
 def _strip_key(patches, key):
@@ -590,7 +590,7 @@ def main(argv):
                     # the seconds held after the release: the action's job
                     import lap_model_s2
                     o, a = wt.pop('then_action')
-                    wt['then'] = round(lap_model_s2.Data(n).action_ticks(o, a, actor=role.lower()) / 12.0, 2)
+                    wt['then'] = round(lap_model_s2.Data(n).action_ticks(o, a, actor=role.lower()) / 12.0, 6)
                 if 'visit' in wt:
                     # the awaited role's routine index of that visit of the
                     # item (the runtime's `index`: another visit's mark goes by)

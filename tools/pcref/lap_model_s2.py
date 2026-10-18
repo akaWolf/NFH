@@ -512,6 +512,17 @@ def run_step(lv, start, bytevars, maxn=4000, trace=False, unknown=0, streq=0, la
                 # toilet step: the women's or the men's wc by the sign,
                 # 0x10030e34-0x10030e45)
                 vars_[lea_ecx] = gpush[-1]
+            elif fn == 'fcn.10049246':
+                # the queue's push with a first run (its last parameter, the
+                # first pushed, nonzero: fcn.10049246 runs the job's update
+                # at once, 0x1004926c-0x10049289): a step's own sequence
+                # pushed this way has its first element in the step's tick,
+                # not the next (205's rockets step, 0x100248e9: the rocket's
+                # start_rocket in the arrival's tick on the original, where
+                # the other stations' first action shows a tick later); a
+                # sequence built for another actor's queue is that actor's
+                if first_push and not (ecx_var in actor_vars):
+                    ev.append(('PUSHNOW',))
             elif fn in ('fcn.1000aeb8', 'fcn.1000ae19', 'fcn.100088be', 'fcn.10059e30', 'fcn.10009b58',
                         'fcn.1000ee93', 'fcn.1000eec6', 'fcn.1000ef28', 'fcn.10049216'):
                 pass
@@ -946,7 +957,11 @@ def step_ticks(ev, ctx):
     # a step that calls its next step itself (CALLNEXT) builds no sequence
     # of its own: the next one's starts in the tick it runs again in
     own = 1 if any(e[0] == 'CALLNEXT' for e in ev) else 0
-    return n + (WALK_STEP_TICKS if walks else 1) - own
+    # (a sequence pushed with a first run starts in the step's own tick:
+    # ('PUSHNOW',), fcn.10049246 — 205's rockets, the rocket's start_rocket
+    # in the arrival's tick on the original)
+    now = 1 if any(e[0] == 'PUSHNOW' for e in ev) else 0
+    return n + (WALK_STEP_TICKS if walks else 1) - own - now
 
 
 def station_ticks(d, ev, ctx=None):
@@ -1050,7 +1065,11 @@ def _station_parts(d, ev, ctx):
                 if t is not None:
                     parts.append((obj, 'enter', t))
             if obj: ctx['hideout'] = obj; ctx['inside'] = obj
-            parts.append((obj or '?', 'bar', e[2]))
+            # (the bar's object counts its ticks from the tick after it is
+            # made — the null icon's — and the continuation it hands over to
+            # runs the tick after the last: the originals' runs, 202's mat
+            # 71 -> 192, 208's platform 66 -> 127, 209's curtain 251 -> 372)
+            parts.append((obj or '?', 'bar', e[2] + 1))
         elif k == 'ODO':
             # another actor's job (run_step: pushed onto its queue): his
             # steps go on without it, but for one whose record posts him a
@@ -1061,9 +1080,19 @@ def _station_parts(d, ev, ctx):
             who = ctx.get('actor', 'neighbor')
             names = [x for x in e[1] if not x.startswith('$')]
             if _waits_on(d, e, who):
-                parts.append((names[0], names[1], d.action_ticks(names[0], names[1], who)))
+                # (the behaviour is posted in the job's done tick, on its
+                # actor's queue — run after his own in the tick —, and his
+                # step's latch reads it the tick after: 204's gong on the
+                # original, the Elvis's `use` from 4067, the post in 4128,
+                # his leave step's run in 4129)
+                t = d.action_ticks(names[0], names[1], who)
+                parts.append((names[0], names[1], t + 1 if t is not None else None))
         elif k == 'WAIT':
-            parts.append(('-', 'wait', e[2][-1] if e[2] else None))
+            # (the wait counts its ticks down from the tick after it is
+            # pushed and is done the tick after the last, as a bar is: 205's
+            # mat on the original — the talk done in 27, the wait's 72, the
+            # table's step in 100)
+            parts.append(('-', 'wait', e[2][-1] + 1 if e[2] else None))
         elif k == 'GOEL':
             # a GoTo element: pushed with a first run (the sequence's
             # update 0x1000ad52, fcn.10049246), its walk from its first
@@ -1324,7 +1353,7 @@ def report(n):
         unk = [a for _o, a, t in parts if t is None]
         if loop is not None and i >= loop: lap += tot
         print('  %s %-12s %6.2f s  %s%s' % ('>>' if i == loop else '  ', icon, tot / 12.0,
-              ', '.join('%s.%s %s' % (short(o), a, '?' if t is None else round(t / 12.0, 2)) for o, a, t in parts),
+              ', '.join('%s.%s %s' % (short(o), a, '?' if t is None else round(t / 12.0, 6)) for o, a, t in parts),
               '  [unknown: %s]' % ', '.join(unk) if unk else ''))
     print("  the lap's actions: %.1f s" % (lap / 12.0))
 
@@ -1911,6 +1940,100 @@ PAIRS = {
 OPEN_LAPS = (204, 205, 207, 210)
 
 
+# {level: {(row index in the lap, part index): [the lap rows of the passing
+# steps whose own tick the part ends with]}} (_walk_shares)
+PASS_TICKS = {}
+
+
+def _walk_shares(n, lap):
+    """{(row index in `lap`, part index): ticks} — the steps' own ticks put
+    where the originals' runs have them. A step runs, sets its ICON and
+    pushes its GoTo in one tick, and the GoTo's mover makes its first move
+    in the next: that tick ends the stay BEFORE the walk — the stay lasts
+    to the first move — and of a walking step's own two (step_ticks) only
+    one, its sequence's start, is the walked-to visit's. So each walking
+    row gives a tick from the part its own ticks went with (station_ticks:
+    its first timed part, or through `carry` the next row's) to the last
+    timed part before it. And a step with no part of its own — one that
+    only sets an icon or posts another actor a job, run in the tick the
+    sequence before it is done, the next step the tick after — ends the
+    stay before it the same way: its tick, carried forward by
+    station_ticks, goes back to the last timed part before it (205's sand
+    lion: the kick done and the kid's rebuild step in 88 ticks, ICON
+    pingpong in 89, the first move in 90; 208's platform: the bar's end and
+    the fakir's stop in 127, ICON shoecleaner in 128). One station's visit
+    has both ends of a walk and nets nothing; where a row's parts or a
+    place's rows are several mobile visits the walked-to one is a tick
+    shorter and the walked-from one a tick longer (209's shoe mat: the
+    put's stay 34 to the curtain's null icon, the take's 36 to the coals'
+    first move; 203's toilet: the flush starts 136 after the arrival). A
+    walk from a row with no timed part of its own — a station the model
+    does not time — gives nothing back"""
+    walks = LAP_WALKS.get(n, {})
+    rl = ROUTE_LEAVES.get(n, {})
+    m = len(lap)
+    timed = [[k for k, q in enumerate(r[4]) if q[2] is not None] for r in lap]
+    # the parts the step itself timed: a route's leave lap_steps put on the
+    # row afterwards (ROUTE_LEAVES) had none of its own ticks
+    real = []
+    for r, ts in zip(lap, timed):
+        hid = rl.get(r[0])
+        if hid and ts and r[4][ts[-1]][0] == hid and r[4][ts[-1]][1] == 'leave':
+            ts = ts[:-1]
+        real.append(ts)
+    adj = {}
+    passing = {}
+
+    def recv(i):
+        # (the rows are a walk from the lap's start: a step's ticks are
+        # carried forward, not round to the first row)
+        for k in range(i, m):
+            if real[k]:
+                return (k, real[k][0])
+        return None
+
+    def before(i):
+        # the last timed part before row i, back over the passing steps (the
+        # lap goes round: the first row's walk leaves the last row's stay)
+        for d in range(1, m):
+            k = (i - d) % m
+            if timed[k]:
+                return (k, timed[k][-1])
+            if walks.get(lap[k][0]):
+                return None
+        return None
+
+    for i, r in enumerate(lap):
+        own = walks.get(r[0]) or not real[i]      # a walk's first-move tick, a passing step's own
+        if not own:
+            continue
+        key = recv(i if walks.get(r[0]) else i + 1)
+        tgt = (i, timed[i][-1]) if (not walks.get(r[0]) and timed[i]) else before(i)
+        if not walks.get(r[0]) and timed[i]:
+            # (a passing step with a route's leave on its row: its tick
+            # before that leave, the stay's before it — the last timed part
+            # before the row)
+            tgt = before(i) or tgt
+        if key is not None:
+            adj[key] = adj.get(key, 0) - 1
+        if tgt is not None and (key is not None or walks.get(r[0])):
+            adj[tgt] = adj.get(tgt, 0) + 1
+            if not walks.get(r[0]):
+                # (the passing step's own icon shows for its tick, the
+                # last of the part its tick went to: code_icons)
+                passing.setdefault(tgt, []).append(r[0])
+    PASS_TICKS[n] = passing
+    return adj
+
+
+# a visit that ends in the step a co-actor's post sends him to, where the lap
+# is walked from that step (LAP_START): its parts and its own tick are the
+# visit's end — 204's gong: the strike's `gong` behaviour, then the leave step
+# 0x10032f52's `leave` before the hot dog's ICON (the original's run: the post
+# in 501, the step in 502, the leave from 503, ICON hotdog in 505)
+VISIT_END_STEP = {204: {'GongDrumstick': 0x10032f52}}
+
+
 def code_stays(n):
     """{mobile item: seconds, or a list of seconds per visit} from the lap's parts
     by PAIRS[n] and the walks between a visit's steps (_visit_walks); an item
@@ -1925,8 +2048,18 @@ def code_stays(n):
             walks = [_visit_walks(n, d, g, lap, v) for v in visits]
             if None in walks:
                 continue
-            secs = [round((sum(t for _i, _j, (_o, _a, t) in v) + w) / 12.0, 2) for v, w in zip(visits, walks)]
+            secs = [round((sum(t for _i, _j, (_o, _a, t) in v) + w) / 12.0, 6) for v, w in zip(visits, walks)]
             out[item] = secs if many else secs[0]
+    for item, step in VISIT_END_STEP.get(n, {}).items():
+        if item not in out or isinstance(out[item], list):
+            continue
+        # the step's row of the lap: its parts with its own tick, and the
+        # tick of the walk after it (_walk_shares)
+        k = next((k for k, r in enumerate(lap) if r[1] == step), None)
+        if k is None or any(t is None for _o, _a, t in lap[k][4]):
+            continue
+        extra = sum(t for _o, _a, t in lap[k][4])
+        out[item] = round(out[item] + extra / 12.0, 6)
     return out
 
 
@@ -2039,6 +2172,31 @@ def code_moves(n):
     return out
 
 
+def code_moves_y(n):
+    """{mobile item: px, or a list per visit}: code_moves' other axis — the
+    net move up or down of the step's actions, off the station's hotspot's
+    height: the next walk comes down to the floor from there (209's coal
+    walk: +190 along and 25 down, the walk on from 1262/467 on the
+    original, 8 px above the floor where the hotspot is 33)"""
+    d = Data(n)
+    lap, pairs = _paired_parts(n)
+    out = {}
+    for item, (many, visits) in pairs.items():
+        if any(v is None for v in visits):
+            continue
+        dy = []
+        for v in visits:
+            i, j = max((i, j) for i, j, _p in v)
+            parts = lap[i][4]
+            if j != len(parts) - 1 or any(a == 'leave' for _o, a, _t in parts):
+                dy.append(0)
+            else:
+                dy.append(sum(d.translation(o, a)[1] for o, a, _t in parts))
+        if any(dy):
+            out[item] = dy if many else dy[0]
+    return out
+
+
 # a station whose step ends with him inside a hideout, past a poll the walk
 # does not follow: the next step's GoTo leaves it — the route's `leave` and
 # the placement at its `<actor>_out` (_leave_place) — 207's board: 0x100169c5
@@ -2069,11 +2227,40 @@ def code_icon_leads(n):
             parts = row[4]
             hid = rl.get(row[0])
             last = parts[-1] if parts else None
-            per.append(round(last[2] / 12.0, 3) if hid and last and last[0] == hid
-                       and last[1] == 'leave' and last[2] else 0.0)
+            per.append(round(last[2] / 12.0, 6) if hid and last and last[0] == hid
+                       and last[1] == 'leave' and last[2] else _step_lead(n, lap, i))
         if any(per):
             out[item] = per if many else per[0]
     return out
+
+
+def _step_lead(n, lap, i):
+    """the seconds the next station's icon is up before the first move of
+    the walk after row `i` where a passing step — one with no part of its
+    own, run the tick before the walking step — sets it: its tick and the
+    walking step's (202's mat: the rake's step sets `goswim` in 265, the
+    swim's step runs in 266, the first move in 267); 0.0 where the walking
+    step sets it itself, a tick before the move (the runtime's own)"""
+    walks = LAP_WALKS.get(n, {})
+    icons = LAP_ICONS.get(n, {})
+    m = len(lap)
+    k = (i + 1) % m
+    cnt = 0
+    while k != i and not walks.get(lap[k][0]) and not any(q[2] is not None for q in lap[k][4]):
+        cnt += 1
+        k = (k + 1) % m
+    if not cnt or not walks.get(lap[k][0]):
+        return 0.0
+    # the passing steps from the first that sets the walking step's icon
+    tgt = (icons.get(lap[k][0]) or (None, None))[0]
+    first = None
+    for d in range(cnt):
+        kk = (i + 1 + d) % m
+        ic = (icons.get(lap[kk][0]) or (None, None))[1]
+        if ic is not None and ic == tgt:
+            first = d
+            break
+    return round((cnt - first + 1) / 12.0, 6) if first is not None else 0.0
 
 
 def _icon_parts(n, lap):
@@ -2163,10 +2350,18 @@ def code_icons(n):
             for li, j, p in v:
                 ic = part[(lap[li][0], j)]
                 if ic != cur:
-                    at.append((round(t / 12.0, 3), ic)); cur = ic
+                    at.append((round(t / 12.0, 6), ic)); cur = ic
                 if p[2] is None:
                     break
                 t += p[2]
+                # a passing step's own icon over its tick, the part's last
+                # (208's platform: the fakir's stop step sets `platform`
+                # again for the tick before the shoe cleaner's)
+                ps = PASS_TICKS.get(n, {}).get((li, j), [])
+                for q, row in enumerate(ps):
+                    pic = (LAP_ICONS.get(n, {}).get(row) or (None, None))[1]
+                    if pic is not None and pic != cur:
+                        at.append((round((t - (len(ps) - q)) / 12.0, 6), pic)); cur = pic
             per['icon'].append(start)
             per['at'].append(at)
         out[item] = per if many else {k: vv[0] for k, vv in per.items()}
@@ -2944,7 +3139,8 @@ def scene_step_reactions(n):
             continue
         h = _scene_handover(n, d, item, ev, lv, nx, level, repair)
         if h is not None:
-            out[item] = (level,) + h
+            out[item] = _Handover((level,) + h)
+            out[item].icon_at = h.icon_at
             continue
         out[item] = (level, _secs(repair), _secs(_shout_tail(d, ev)), None, None)
     return out
@@ -2994,22 +3190,36 @@ def scene_step_linked_reactions(n):
 
 
 def paired_reactions(n):
-    """{mobile item: {partner: {shout, repair, tail}}} of PAIRED_STEP: the
-    step run with both stations' tricks in the scene (tricked_presence) —
-    the reaction that ends the partnered visit"""
+    """{mobile item: {partner: {shout, repair, tail[, tricked, credit,
+    jingles]}}} of PAIRED_STEP: the step run with both stations' tricks in
+    the scene (tricked_presence) — the reaction that ends the partnered
+    visit, and the item's own share of the step there: its stand from the
+    partner's stand's end to the SHOUT and its record's and jingles' seconds
+    into it (the item's own tricked flow counts the step's start and the
+    elements before its action again — 203's toilet with the chili paper
+    and the rice: the flush's flush_rice starts a tick after the chili's
+    stand, its record 20 ticks into it, the SHOUT 66; alone 5, 24 and 70)"""
     d = Data(n)
     out = {}
     trick = tricked_presence(n)
+    alone = code_stays_tricked(n) if PAIRED_STEP.get(n) else {}
     for item, (partner, step) in PAIRED_STEP.get(n, {}).items():
         lv = Level(n)
         for it in (item, partner):
             sh, hd = trick.get(it, (set(), set()))
             lv.present = (set(lv.present) - set(hd)) | set(sh)
         ev, _nx = run_step(lv, step, dict(LAP_BYTES.get(n) or {}), unknown=1, latch=1)
-        _s, level, repair, _c = _step_parts_split(d, ev)
+        stand, level, repair, _c = _step_parts_split(d, ev)
         if level is None:
             continue
         out[item] = {partner: {'shout': level, 'repair': _secs(repair), 'tail': _secs(_shout_tail(d, ev))}}
+        before = (alone.get(partner) or {}).get('tricked')
+        recs = _step_records(d, ev)
+        jing = _step_jingles(d, ev)
+        if before is not None and stand is not None and len(recs) >= 2:
+            b = int(round(before * 12))
+            out[item][partner].update({'tricked': _secs(stand - b), 'credit': _secs(recs[1][1] - b),
+                                       'jingles': [_secs(t - b) for t in jing if t > b]})
     return out
 
 
@@ -3091,6 +3301,14 @@ def _repair_walk(n, d, ev):
     return t, (q[0], q[1] - g.floor(g.room_of(b)))
 
 
+class _Handover(tuple):
+    """a _handover_repair with the second into the repair its step runs at
+    (`icon_at`: the step's icon from there — the SHOUT's step's own elements
+    after it come first, 203's stage: the wrapper's end and the image's
+    hide, the generator step's null icon two ticks after the shout)"""
+    icon_at = None
+
+
 def _handover_repair(n, d, ev, lv, nx, by):
     """(repair s, tail s, depart, icon) | None: the repair in the step a
     tricked flow `ev` hands over to off the lap, `nx` (run on `lv`, the
@@ -3112,7 +3330,16 @@ def _handover_repair(n, d, ev, lv, nx, by):
     wk, dep = _repair_walk(n, d, ev + evr)
     ics = [x[1] for x in evr if x[0] == 'IC']
     icon = (ics[0][0] if ics[0] else '') if ics else None
-    return round((crep + wk) / 12.0, 2), _secs(_shout_tail(d, ev + [('STEP',)] + evr)), dep, icon
+    out = _Handover((round((crep + wk) / 12.0, 6), _secs(_shout_tail(d, ev + [('STEP',)] + evr)), dep, icon))
+    # the tick the handed-over step runs at, from the SHOUT: the first
+    # 'step' row after it on the flow's clock
+    fl = _flow(d, ev + [('STEP',)] + evr)
+    ks = next((i for i, r in enumerate(fl) if r[1] == 'shout'), None)
+    if ks is not None:
+        st = next((r[0] for r in fl[ks + 1:] if r[1] == 'step'), None)
+        if st is not None:
+            out.icon_at = _secs(st - fl[ks][0])
+    return out
 
 
 def _goel_depart(n, d, ev):
@@ -3178,23 +3405,62 @@ def _is_instant(e):
 
 
 def _flow(d, ev, own=None, walked=True, actor='neighbor'):
-    """a flow's events on the lap's clock (step_ticks, station_ticks): [(tick,
-    kind, payload)] — 'part' (object, action, ticks) at the tick it starts,
-    'shout' its level at its tick, 'step' at each step's start after the
-    first. Each step of the flow takes its own start — 2 where it walks (its
-    GoTo, walk_span; the flow's first step only where the visit walked to
-    it, `walked`), else 1 —, an instant element a tick, a part its ticks. A
-    step starts at a ('STEP',) mark or at a GO after the step's first element
-    (fcn.1000e3e0 runs before the step builds its sequence). `own(object,
-    action)` keeps a station's own parts where the step is shared with
-    another mobile station (212's cliff: the ledge's `enter` is the
-    pre-ledge's); `actor` whose records time the parts (213's Olga out of
-    the tricked boat)"""
+    """a flow's events on the actor's own clock: [(tick, kind, payload)] —
+    'part' (object, action, ticks) at the tick it starts, 'shout' its level
+    at its tick, 'step' at each step's run after the first — counted from
+    the tick the flow's first step runs in (the arrival's, where the visit
+    walked to it). The queue's runner (fcn.100492a8) and the sequence
+    (vtable 0x100ab6c0, update 0x1000ad52) as the originals' runs show them
+    tick for tick (2026-10-18, the thirteen levels' arm runs):
+
+    - a step pushes its sequence without a first run (fcn.10049216): its
+      first element in the tick after the step's — in the step's own where
+      it is pushed with one (fcn.10049246, ('PUSHNOW',): 205's rockets);
+      a step that walks runs again in its GoTo's done tick, the tick after
+      the last move, and its first element is the tick after that (2 with
+      the step's own run, the walk between them the caller's);
+    - the wrapper fcn.1000f5c9 (SET) puts a start before the list built so
+      far and an end after it: the start is the list's first element, a
+      tick (Woody's pause flag in the tick after the arrival's, the first
+      action's animation the tick after that — 203's stage, 205's sand
+      lion, 209's fakir); the end is the instant at the wrapper's place;
+    - the sequence's update pushes its next element with a first run and
+      returns 0 — one element a tick: an instant element takes its tick; a
+      part's job is done the Loader's time + 2 ticks after its first update
+      (the tick its next animations are set in) and the runner, going on
+      past the done job, has the sequence push the next element in that
+      tick — a part is its ticks, the element after it starts where it ends
+      (207's elephant: lookaround 2, spit_1 46, the bucket's hide 131,
+      spit_2 132);
+    - with no element left the sequence is done on that update and the
+      runner goes on to the script's job, which runs the next step in the
+      same tick: the tick after an instant's, the done tick of a part (203's
+      melons: the `use` from 784, its ms0 and ICON bike in 828; 205's
+      rockets: the SHOUT's ms2 and the wrapper's end in 3956, the sand
+      lion's ICON in 3957).
+
+    A step starts at a ('STEP',) mark or at a GO after the step's first
+    element (fcn.1000e3e0 runs before the step builds its sequence).
+    `own(object, action)` keeps a station's own parts where the step is
+    shared with another mobile station (212's cliff: the ledge's `enter` is
+    the pre-ledge's); `actor` whose records time the parts (213's Olga out
+    of the tricked boat). Until 2026-10-18 a walked first step took 2 and
+    the wrapper's start none — the same ticks for a wrapped step, one late
+    for a step with the camera element of its own (fcn.1000f51a: 211's
+    sweets, 214's bouquet)"""
     out = []
     t = 0
     first, started, go, elems = True, False, False, 0
+    k0 = 0                    # the first row of the step under way
+    wrapped = False           # the step under way has its wrapper's start
+    lead = False              # the flow's first step opens with another station's part
     ctx = {'actor': actor}
     waited = _waited(d, ev, actor)
+
+    def shift(n):
+        for i in range(k0, len(out)):
+            out[i] = (out[i][0] + n,) + tuple(out[i][1:])
+
     for ie, e in enumerate(ev or []):
         if e[0] == 'STEP' or (e[0] == 'GO' and elems):
             if elems:
@@ -3213,6 +3479,10 @@ def _flow(d, ev, own=None, walked=True, actor='neighbor'):
             if e[0] == 'GO':
                 go = True
             continue
+        if e[0] == 'PUSHNOW':
+            if started:
+                shift(-1); t -= 1
+            continue
         instant = _is_instant(e) or (ie in waited and e[0][1:] in TICK_ELEMENTS)
         parts = [] if (instant or e[0] == 'SHOUT') else _station_parts(d, [e], ctx)
         if not (instant or e[0] == 'SHOUT' or parts):
@@ -3220,9 +3490,14 @@ def _flow(d, ev, own=None, walked=True, actor='neighbor'):
         if not started:
             if not first:
                 out.append((t, 'step', go))
-            t += 2 if (go and (walked or not first)) else 1
-            started = True
+            t += 2 if (go and not first) else 1
+            started, wrapped = True, False
+            k0 = len(out)
         elems += 1
+        if e[0] == 'SET' and not wrapped:
+            # the wrapper's start, before the list built so far
+            wrapped = True
+            shift(1); t += 1
         if e[0] == 'SHOUT':
             imms = e[2] if len(e) > 2 else []
             # the level is the SHOUT's last parameter (fcn.1000f977's
@@ -3239,6 +3514,15 @@ def _flow(d, ev, own=None, walked=True, actor='neighbor'):
             if a in ('-', '?') and jt is None:
                 continue
             if own is not None and a not in ('-', '?') and not own(o, a):
+                if first and not out and not lead:
+                    # the step opens with another station's part: its start
+                    # tick is that station's (209's shoe take: the curtain's
+                    # leave first, the Taj Mahal's clip with the step's tick —
+                    # the burn a tick after it on the wrapped flow, the
+                    # original's credit 31 ticks after the step's run: the
+                    # leave's 12, the wrapper's start, the burn's 17 + 1)
+                    lead = True
+                    t -= 1
                 continue
             out.append((t, 'part', (o, a, jt)))
             if jt is None:
@@ -3246,6 +3530,14 @@ def _flow(d, ev, own=None, walked=True, actor='neighbor'):
                 continue
             t += jt
     return out + [(t, 'end', None)]
+
+
+# a trick record pays — and its jingle plays — on the tick its `time` equals
+# the action's count as fcn.1000140b reads it, before the tick's increment:
+# the tick after the part's start plus the time (the thirteen arm runs: 203's
+# stage, crash from 79 with time 8, the credit in 88; 204's vase, from 2,
+# 12 and 50, in 15 and 53; 205's rope, from 1, 28, in 30)
+RECORD_LAG = 1
 
 
 def _step_parts_split(d, ev, own=None, walked=True):
@@ -3274,7 +3566,7 @@ def _step_parts_split(d, ev, own=None, walked=True):
                     and x[1] not in ('-', '?', 'bar') and x[2] is not None:
                 recs = d.tricks(x[0], x[1])
                 if recs:
-                    credit = t + recs[0][1]
+                    credit = t + RECORD_LAG + recs[0][1]
             continue
         if kind == 'part' and x[1] == 'repair':
             repair = t + (x[2] or 0) - shout_t
@@ -3367,7 +3659,12 @@ def _scene_span2(d, ev, own=None, walked=True):
             elif kind == 'part' and shout is not None:
                 part_after = True
             elif kind == 'instant' and x.lstrip('O') in SCENE_ON and rise is None:
-                rise = t
+                # (the camera element's own tick stores the flag; Woody's
+                # queue, run before the neighbour's, is paused from the next —
+                # the tick the wrapper's start gives as the list's first
+                # element. An element in another actor's sequence — 'O' —
+                # keeps its row's tick)
+                rise = t + (0 if x.startswith('O') else 1)
             elif kind == 'instant' and x.lstrip('O') in SCENE_OFF and rise is not None:
                 if shout is None:
                     # before any SHOUT: its tick, or the stand's end where no
@@ -3518,7 +3815,7 @@ def mobile_linked(n):
 
 
 def _secs(t):
-    return round(t / 12.0, 2) if t is not None else None
+    return round(t / 12.0, 6) if t is not None else None
 
 
 def _scene_secs(span):
@@ -3582,7 +3879,7 @@ def _step_records(d, ev, own=None, walked=True):
         if kind == 'shout':
             break
         if kind == 'part' and x[1] not in ('-', '?', 'bar'):
-            out += [(nm, t + tm) for nm, tm in d.tricks(x[0], x[1])]
+            out += [(nm, t + RECORD_LAG + tm) for nm, tm in d.tricks(x[0], x[1])]
         if kind == 'unknown':
             break
     return out
@@ -3598,7 +3895,7 @@ def _step_jingles(d, ev, own=None, walked=True):
         if kind == 'shout':
             break
         if kind == 'part' and x[1] not in ('-', '?', 'bar'):
-            out += [t + tm for tm in d.jingles(x[0], x[1])]
+            out += [t + RECORD_LAG + tm for tm in d.jingles(x[0], x[1])]
         if kind == 'unknown':
             break
     return sorted(out)
@@ -3641,9 +3938,9 @@ def code_stays_tricked(n):
 
     def entry(ev2, own=None, walked=True):
         stand, level, repair, credit = _step_parts_split(d, ev2, own, walked)
-        return {'tricked': round(stand / 12.0, 2) if stand is not None else None, 'shout': level,
-                'repair': round(repair / 12.0, 2) if repair is not None else None,
-                'credit': round(credit / 12.0, 2) if credit is not None else None,
+        return {'tricked': round(stand / 12.0, 6) if stand is not None else None, 'shout': level,
+                'repair': round(repair / 12.0, 6) if repair is not None else None,
+                'credit': round(credit / 12.0, 6) if credit is not None else None,
                 'jingles': [_secs(t) for t in _step_jingles(d, ev2, own, walked)],
                 'tail': _secs(_shout_tail(d, ev2, own, walked)),
                 'scene': _scene_secs(_scene_span(d, ev2, own, walked))}
@@ -3729,8 +4026,8 @@ def code_stays_tricked(n):
                         wk, dep = _repair_walk(n, d, evc) if crepair is not None else (0, None)
                         e.update({'shout': clevel,
                                   'tail': _secs(_shout_tail(d, evc)),
-                                  'repair': round((crepair + wk) / 12.0, 2) if crepair is not None else None,
-                                  'cont': round(cstand / 12.0, 2) if cstand is not None else None})
+                                  'repair': round((crepair + wk) / 12.0, 6) if crepair is not None else None,
+                                  'cont': round(cstand / 12.0, 6) if cstand is not None else None})
                         if clevel is not None and clevel >= 0 and crepair is None and nxc is not None:
                             # the steps the reaction hands on to before the
                             # lap resumes restore the station (_restore):
@@ -3751,14 +4048,14 @@ def code_stays_tricked(n):
                             d, ev2 + [('STEP',)] + evc, own_i,
                             LAP_WALKS.get(n, {}).get(lap[rows_v[0] if prefix else i][0], True)))
                         if cont[3:] == ('stand',) and cstand is not None and e['tricked'] is not None:
-                            e['tricked'] = round(e['tricked'] + cstand / 12.0, 2)
+                            e['tricked'] = round(e['tricked'] + cstand / 12.0, 6)
                         if dep is not None:
                             # the repair's walk leaves him at the repaired
                             # object (211's sign)
                             e['fix_depart'] = dep
                         if kind == 'fight':
                             ft = d.action_ticks('neighbor', 'fight', actor=actor)
-                            e['hit'] = {actor: round(ft / 12.0, 2) if ft is not None else None}
+                            e['hit'] = {actor: round(ft / 12.0, 6) if ft is not None else None}
                             spec = FIGHT_BEFORE.get(n, {}).get(item)
                             if spec is not None:
                                 # her own steps and her walk before the fight
@@ -3835,6 +4132,8 @@ def code_stays_tricked(n):
                                 e['fix_depart'] = dep
                             if icon is not None:
                                 e['fix_icon'] = icon
+                                if h.icon_at:
+                                    e['fix_icon_at'] = h.icon_at
                     out[item] = e
                     where[item] = (i, ev2)
                     break
@@ -3872,13 +4171,13 @@ def code_stays_tricked(n):
                 if base is not None:
                     base += wk or 0
                 if cstand is not None and base is not None:
-                    e['tricked'] = round((base + cstand) / 12.0, 2)
+                    e['tricked'] = round((base + cstand) / 12.0, 6)
                     if e['credit'] is None and ccredit is not None:
-                        e['credit'] = round((base + ccredit) / 12.0, 2)
+                        e['credit'] = round((base + ccredit) / 12.0, 6)
                     e['jingles'] = sorted(e['jingles'] + [
                         _secs(base + t) for t in _step_jingles(d, evc)])
                 e['shout'] = clevel
-                e['repair'] = round(crepair / 12.0, 2) if crepair is not None else None
+                e['repair'] = round(crepair / 12.0, 6) if crepair is not None else None
                 e['tail'] = _secs(_shout_tail(d, evc))
                 e['cont'] = 0.0
                 # the scene across the row's step and the flow's own
@@ -3919,11 +4218,11 @@ def code_stays_tricked(n):
         shot1, all1 = f1
         stand, level, repair, credit = _step_parts_split(d, all1)
         ft = d.action_ticks('neighbor', 'fight', actor=actor)
-        e = {'tricked': round(stand / 12.0, 2) if stand is not None else None, 'shout': level,
-             'repair': round(repair / 12.0, 2) if repair is not None else None,
-             'credit': round(credit / 12.0, 2) if credit is not None else None,
+        e = {'tricked': round(stand / 12.0, 6) if stand is not None else None, 'shout': level,
+             'repair': round(repair / 12.0, 6) if repair is not None else None,
+             'credit': round(credit / 12.0, 6) if credit is not None else None,
              'jingles': [_secs(t) for t in _step_jingles(d, all1)],
-             'hit': {actor: round(ft / 12.0, 2) if ft is not None else None},
+             'hit': {actor: round(ft / 12.0, 6) if ft is not None else None},
              'tail': _secs(_shout_tail(d, all1)),
              'scene': _scene_secs(_scene_span(d, all1)),
              'arm': [arm, fire], 'rejoins': True}
@@ -3935,18 +4234,18 @@ def code_stays_tricked(n):
             recs = _step_records(d, all2)
             credit2 = next((t for nm, t in recs if nm in mine), None)
             others = [(nm, t) for nm, t in recs if nm not in mine]
-            e.update({'linked': round(stand2 / 12.0, 2) if stand2 is not None else None,
+            e.update({'linked': round(stand2 / 12.0, 6) if stand2 is not None else None,
                       'linked_shout': level2,
-                      'linked_repair': round(repair2 / 12.0, 2) if repair2 is not None else None,
+                      'linked_repair': round(repair2 / 12.0, 6) if repair2 is not None else None,
                       'linked_tail': _secs(_shout_tail(d, all2)),
                       'linked_scene': _scene_secs(_scene_span(d, all2)),
-                      'linked_credit': round(credit2 / 12.0, 2) if credit2 is not None else None,
+                      'linked_credit': round(credit2 / 12.0, 6) if credit2 is not None else None,
                       'linked_jingles': [_secs(t) for t in _step_jingles(d, all2)],
-                      'linked_pays': round(others[0][1] / 12.0, 2) if others else None})
+                      'linked_pays': round(others[0][1] / 12.0, 6) if others else None})
             if len(others) > 1:
                 # the third record of the linked shot (206's rubberrabbit: the
                 # mobile's ExtraCoin206)
-                e.update({'linked_extra': others[1][0], 'linked_extra_at': round(others[1][1] / 12.0, 2)})
+                e.update({'linked_extra': others[1][0], 'linked_extra_at': round(others[1][1] / 12.0, 6)})
         out[item] = e
     for item, (fire_v, drop_v, trow) in TRICKED_ARM_LINKED.get(n, {}).items():
         if item in out or item not in trick:
@@ -3965,9 +4264,9 @@ def code_stays_tricked(n):
         _ev1, nx = run_step(lv2, rows[trow][1], by)
         ev2 = run_step(lv2, nx, by)[0] if nx else []
         stand, level, repair, credit = _step_parts_split(d, ev2)
-        out[item] = {'tricked': round(stand / 12.0, 2) if stand is not None else None, 'shout': level,
-                     'repair': round(repair / 12.0, 2) if repair is not None else None,
-                     'credit': round(credit / 12.0, 2) if credit is not None else None,
+        out[item] = {'tricked': round(stand / 12.0, 6) if stand is not None else None, 'shout': level,
+                     'repair': round(repair / 12.0, 6) if repair is not None else None,
+                     'credit': round(credit / 12.0, 6) if credit is not None else None,
                      'jingles': [_secs(t) for t in _step_jingles(d, ev2)],
                      'tail': _secs(_shout_tail(d, ev2)),
                      'scene': _scene_secs(_scene_span(d, ev2)),
@@ -3980,9 +4279,9 @@ def code_stays_tricked(n):
         ft = d.action_ticks('neighbor', 'fight', actor=actor)
         recs = d.tricks(obj, act)
         if puke is not None and recs:
-            out[item]['toilet_pays_at'] = round(recs[0][1] / 12.0, 2)
+            out[item]['toilet_pays_at'] = round(recs[0][1] / 12.0, 6)
         if None not in (mad, ft):
-            out[item]['hit'] = {actor: round((mad + ft) / 12.0, 2)}
+            out[item]['hit'] = {actor: round((mad + ft) / 12.0, 6)}
     for item, (stp, tricks) in TRICKED_VIA.get(n, {}).items():
         lv2 = Level(n)
         lv2.present = set(lv.present)
@@ -4025,7 +4324,7 @@ def code_stays_tricked(n):
                                                   unknown=1, streq=1, latch=1)[0]
                 _cs, clevel, crepair, _c = _step_parts_split(d, evc)
                 e.update({'shout': clevel,
-                          'repair': round(crepair / 12.0, 2) if crepair is not None else None,
+                          'repair': round(crepair / 12.0, 6) if crepair is not None else None,
                           'tail': _secs(_shout_tail(d, evc)),
                           'cont': 0.0})
                 if e.get('scene'):
@@ -4040,8 +4339,8 @@ def code_stays_tricked(n):
         evl = run_step(lv2, step, dict(LAP_BYTES.get(n) or {}))[0]
         stand, _level, _repair, credit = _step_parts_split(d, evl)
         if stand is not None and item in out:
-            out[item]['linked'] = round(stand / 12.0, 2)
-            out[item]['linked_credit'] = round(credit / 12.0, 2) if credit is not None else None
+            out[item]['linked'] = round(stand / 12.0, 6)
+            out[item]['linked_credit'] = round(credit / 12.0, 6) if credit is not None else None
             out[item]['linked_jingles'] = [_secs(t) for t in _step_jingles(d, evl)]
             out[item]['linked_scene'] = _scene_secs(_scene_span(d, evl))
     # the compound-tricked visit (COMPOUND_PRESENT): the station's step run
@@ -4106,12 +4405,12 @@ def code_stays_tricked(n):
                 # from its start: 207's n_lift, jingle on its tick 0)
                 e['linked_hit_jingles'] = {actor: [_secs(t) for t in d.jingles(obj, anim, actor)]}
                 e.update({'linked_shout': clevel,
-                          'linked_repair': round(crepair / 12.0, 2) if crepair is not None else None,
+                          'linked_repair': round(crepair / 12.0, 6) if crepair is not None else None,
                           'linked_tail': _secs(_shout_tail(d, evc)),
-                          'linked_hit': round(lift / 12.0, 2),
-                          'linked_after_hit': round(max(0, cstand - lift) / 12.0, 2),
+                          'linked_hit': round(lift / 12.0, 6),
+                          'linked_after_hit': round(max(0, cstand - lift) / 12.0, 6),
                           'linked_extra': crecs[0][0],
-                          'linked_extra_at': round(crecs[0][1] / 12.0, 2),
+                          'linked_extra_at': round(crecs[0][1] / 12.0, 6),
                           'linked_scene': _scene_secs(_scene_span(d, ev2 + [('STEP',)] + evc, own, wk_i))})
             hs = HIT_STEPS.get(n, {}).get(item)
             if hs is not None:
@@ -4152,13 +4451,13 @@ def _linked_entry(d, ev1, ev2, own=None, walked=True):
     recs = _step_records(d, ev2, own, walked)
     credit = next((t for nm, t in recs if nm in mine), None)
     pays = next((t for nm, t in recs if nm not in mine), None)
-    return {'linked': round(stand / 12.0, 2), 'linked_shout': level,
-            'linked_repair': round(repair / 12.0, 2) if repair is not None else None,
+    return {'linked': round(stand / 12.0, 6), 'linked_shout': level,
+            'linked_repair': round(repair / 12.0, 6) if repair is not None else None,
             'linked_tail': _secs(_shout_tail(d, ev2, own, walked)),
             'linked_scene': _scene_secs(_scene_span(d, ev2, own, walked)),
-            'linked_credit': round(credit / 12.0, 2) if credit is not None else None,
+            'linked_credit': round(credit / 12.0, 6) if credit is not None else None,
             'linked_jingles': [_secs(t) for t in _step_jingles(d, ev2, own, walked)],
-            'linked_pays': round(pays / 12.0, 2) if pays is not None else None}
+            'linked_pays': round(pays / 12.0, 6) if pays is not None else None}
 
 
 def code_moves_tricked(n):
@@ -4445,6 +4744,11 @@ def _paired_parts(n):
     if loop is None and n not in OPEN_LAPS:
         return [], {}
     lap = rows if loop is None else rows[loop:]
+    # the steps' own ticks where the originals' runs have them (_walk_shares)
+    adj = _walk_shares(n, lap)
+    lap = [(r[0], r[1], r[2], r[3],
+            [(o, a, (t + adj.get((k, j), 0)) if t is not None else None) for j, (o, a, t) in enumerate(r[4])])
+           for k, r in enumerate(lap)]
     used = set(); out = {}
 
     def match(sels):

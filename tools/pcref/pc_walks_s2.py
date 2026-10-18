@@ -475,6 +475,7 @@ def approaches(n):
     zmap = room_map(n, g, doors, zones)
     raw = json.load(open('%s/levels/s2/Level%d.json' % (ROOT, n)))
     moves = S.code_moves(n)
+    moves_y = S.code_moves_y(n)
     tricked = S.code_moves_tricked(n)
     places = S.code_places(n)
     places_t = S.code_places_tricked(n)
@@ -516,6 +517,15 @@ def approaches(n):
                 # the station's actions move him along the floor (their
                 # <translation>s): his next walk leaves from x + tx (per visit)
                 per[role]['tx'] = moves[name]
+            if role == 'Rottweiler' and name in moves_y and name not in places:
+                # ... and up or down: the height against the floor his next
+                # walk comes down from (dpx, per visit)
+                my = moves_y[name]
+                pxv = per[role]['px']
+                if isinstance(my, list):
+                    per[role]['dpx'] = [(pxv[k % len(pxv)] if isinstance(pxv, list) else pxv) + y for k, y in enumerate(my)]
+                else:
+                    per[role]['dpx'] = (pxv[0] if isinstance(pxv, list) else pxv) + my
             if role == 'Rottweiler' and name in tricked:
                 # ... and the tricked visit's (the step's tricked variants)
                 per[role]['txt'] = tricked[name]
@@ -858,15 +868,16 @@ def main(argv):
                                                    for name, z, comp, per in approaches(n)])
         patches = _rewrite(patches, 'PCRoom', [(z, 'Zone', None, pr)
                                                for z, pr in sorted(rooms(n).items())])
-        # (PCStart's `depart` is the oracle's — tools/pcoracle/pc_depart_ticks.py
-        # — and stays through a rewrite of the positions)
-        departs = {(e.get('object'), e.get('component')): e['set']['PCStart']['depart']
-                   for e in patches if 'depart' in ((e.get('set') or {}).get('PCStart') or {})}
+        # (PCStart's `tick` — the tick of the actor's script's first GoTo where
+        # it is not the second, read off the originals' runs — stays through a
+        # rewrite of the positions)
+        first = {(e.get('object'), e.get('component')): e['set']['PCStart']['tick']
+                 for e in patches if 'tick' in ((e.get('set') or {}).get('PCStart') or {})}
         patches = _rewrite(patches, 'PCStart', [(o, c, None, v) for o, c, v in starts(n)])
         for e in patches:
             k = (e.get('object'), e.get('component'))
-            if k in departs and 'PCStart' in (e.get('set') or {}):
-                e['set']['PCStart']['depart'] = departs[k]
+            if k in first and 'PCStart' in (e.get('set') or {}):
+                e['set']['PCStart']['tick'] = first[k]
         ov['patches'] = patches
         note = (" The door passes (tools/pcref/pc_walks_s2.py): PCPass on each Transition = per pawn the PC"
                 " pass of the door pair it stands for — the near door's <actor>_in against the room's floor,"

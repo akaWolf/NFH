@@ -144,23 +144,16 @@ real thing without reading videos.
   ticks after the arrival, the port's clip at once), and the visits (the
   neighbour's GoTo targets against the port's routine items, by the
   overlay's PCApproach — the lap's order, not its timing).
-- `exit_ticks.py <trace> [role]` and `pc_depart_ticks.py <n> <trace>
-  [--write]` — the ticks an actor stands between a station's last
-  animation and its next walk's first move (the step dispatch: the next
-  step the tick the action ends or the one after, the mover's first move
-  two ticks after the GoTo), per station into the overlay's PCDepartTicks
-  (per role) and PCStart `depart` (the level's start); a catch's fight is
-  no exit. The stands are the PC's absolute ones and over-correct a level
-  whose station seconds (the video-paired PCUseSeconds / PCClipSeconds)
-  carry them already — 205's legs paired within a tick before any were
-  written and ran 0.6 s per 100 s late after: `calib_depart.py <n> <trace>
-  <port run without them> [--write | --strip]` settles them as the net
-  ticks each leg lacks (the port's replay with NFH_NO_DEPART=1 against the
-  trace, station action start to action start, the deficit written on the
-  station the leg leaves; the port long -> 0; no paired leg -> 0), or
-  strips every departure key of a level whose bubble drifts under 0.1 s
-  per 100 s without them — `calib.sh <n> <tag>` runs the whole settlement
-  (the replay without, the decision, the replay with, the pairing). The
+- `exit_ticks.py <trace> [role]` and `pc_depart_ticks.py <n> <trace>` —
+  the ticks an actor stands between a station's last animation and its
+  next walk's first move, listed per station; a catch's fight is no exit.
+  They are the stay's own last ticks (the last element's done tick, the
+  passing steps after it, the tick of the step that sets the next ICON and
+  pushes its GoTo), not a stand before the walk: until 2026-10-18 they
+  were written as PCDepartTicks / PCStart `depart` and settled per level
+  as the net ticks each leg lacked (calib_depart.py, calib.sh — removed
+  with the keys; the frame-level replays have every untricked walk of the
+  thirteen levels on its ticks without them, `tick/legs.py`). The
   walks' targets are the actor's own `goto` records: the trace's `actor`
   records name the objects (the path finder's registration), and an older
   trace is attributed by the rooms the walks end in against the targets'
@@ -442,6 +435,24 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   a line a run: the steps, the icons with no partner, the fires and the
   passes that are off. A port bubble after the trace's last tick, or after
   the original's time limit, has no partner by construction.
+  Season 2 (a level from 201 on: the traces in `wine/logs`, SetIcon per
+  actor, `goto` / SHOUT / credit / bar events; `tickcmp.py` takes
+  `--role=Mother|Olga`, `--bars`, `--rage`): `visits.py <n> <tag>
+  [--role=Mother] [--sum] [--off]` a line an icon change — the original's
+  ICON, first move and arrival (the step's second `goto` from the same call
+  site: the tick after the last move) beside the port's bubble, `moving`
+  and `using` rows, the icons aligned by name, then the credits; `legs.py
+  <n> [tag]` the same by station ({difference in ticks: visits} per walk
+  and per stay: a rule or a key shows as the same ticks on every untricked
+  visit); `flows.py <n> [tag]` each tricked flow in the overlay's terms —
+  the arrival, the credits and the SHOUT's call from it, the animations
+  after it, the next ICON — beside the item's keys in ticks (what
+  tools/pcref/measured_s2.json is measured with); `walks.py <n> <tag>
+  [role]` an actor's walks in order, the start and the length (Olga has no
+  bubble to pair); `places.py <n> <tag> <t0> <t1> [role] [--all]` the
+  places tick by tick. The replays: `~/nfh-bench/wine/replays2.sh
+  <n>:<tag> …` under `NFH_STATE_EVERY=1` (thirteen runs, four at a time,
+  four minutes).
 - A variant plan can reach a leg before its object is in the scene (105's
   plan less a trick: the bowling ball's combine on kit/football sent at
   588 and 657, the piano rolling the ball in at 757). The original takes

@@ -79,7 +79,7 @@ def main(argv):
             stand = (anims[fear if fear is not None else react][1] - start) / 12.0
             fix = sum(k for a, t, k in anims[react + 1:] if a.startswith(('uselow', 'usemid', 'usehigh'))) / 12.0
             tail = sum(k for a, t, k in anims[react + 1:] if a in STANDS) / 12.0
-            want = {'PCUseSecondsTricked': round(stand, 2), 'PCCreditAt': round((c - start) / 12.0, 2), 'PCShout': int(sh[0]) if sh else model.get('PCShout'),
+            want = {'PCUseSecondsTricked': round(stand, 2), 'PCCreditAt': round((c - start) / 12.0, 6), 'PCShout': int(sh[0]) if sh else model.get('PCShout'),
                     'PCFixSeconds': round(fix, 2), 'PCShoutTail': round(tail, 2)}
             diff = {k: (model.get(k), v) for k, v in want.items() if v is not None and abs(float(model.get(k) or 0) - v) > 0.26}   # (an absent key is 0: three ticks and more count)
             # (a tail under a second is the departure's few ticks, PCDepartTicks' ground; a repair the model

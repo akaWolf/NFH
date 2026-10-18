@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """The ticks a Season 2 actor stands after a station's last animation before its next walk's first move,
-from the oracle's idle trace, into the overlays as PCDepartTicks — the step dispatch between the station's
-action and the GoTo: the level script's next step runs the tick the action ends or the one after (a
-hand-over), the GoTo's mover (fcn.10009177 / fcn.10009215) makes its first move two ticks after the call.
-202's neighbour: the mat 4 (the leave's objanim ends, the icon step, the GoTo step a tick on, the move two
-ticks on), the rail 2 (the GoTo in the tick the look ends), the sea 1 (the hideout's leave runs under the
-GoTo already given); Olga's mat and sub 3.
+read off an oracle trace — a listing. They are the stay's own last ticks: the sequence's last element's done
+tick, the passing steps after it, the tick of the step that sets the next ICON and pushes its GoTo; the walk
+itself starts with no stand (the mover's first move the tick after the GoTo — tools/pcref/lap_model_s2.py
+_flow, _walk_shares). Until 2026-10-18 the tool wrote them into the overlays as PCDepartTicks and PCStart
+`depart`, stood out before the walk on top of the stays that already carried them; those keys are withdrawn
+(the frame-level replays of the arm runs: every untricked walk of the thirteen levels on its ticks without
+them).
 
-    python3 tools/pcoracle/pc_depart_ticks.py 202 ~/nfh-bench/wine/logs/oracle_cn_b1_idle.jsonl [--write]
+    python3 tools/pcoracle/pc_depart_ticks.py 202 ~/nfh-bench/wine/logs/oracle_cn_b1_idle.jsonl
 
 Per actor (the trace's neighbor / olga / mother / kid names, the port's roles) and station (the PC object
 the actor's previous GoTo walked to, the mobile item whose PCApproach for the role names that object's
-family): the stand ticks of each exit seen, the value written the most frequent one."""
+family): the stand ticks of each exit seen and the most frequent one."""
 import json, os, sys, collections
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'pcref')); sys.path.insert(0, HERE)
@@ -109,7 +110,6 @@ def exits(rows, role):
 
 def main(argv):
     n = int(argv[1]); rows = [json.loads(l) for l in open(os.path.expanduser(argv[2]))]
-    write = '--write' in argv
     m = pcmap.PCMap(n)
     ov_path = os.path.join(ROOT, 'levels', 'pc', 'Level%d.overlay.json' % n)
     ov = json.load(open(ov_path))
@@ -121,8 +121,6 @@ def main(argv):
         for role, d in ap.items():
             if isinstance(d, dict) and d.get('obj'):
                 stations.setdefault(role, {})[family(d['obj'])] = e['object']
-    import pc_durations_s2
-    changed = 0
     for pc_role, role in ROLES.items():
         ex = exits(rows, pc_role)
         if not ex: continue
@@ -132,31 +130,8 @@ def main(argv):
         for station, lst in sorted(by.items()):
             stands = collections.Counter(s for a, s in lst)
             val = stands.most_common(1)[0][0]
-            if station == '(start)':
-                # PCStart's `depart`: the ticks from the level's first tick to the actor's first move — an
-                # actor whose lap begins with a stay (206's neighbour, 108 ticks) has none to write
-                print('%-10s %-34s %-26s stands %s -> %d%s' % (role, station, 'PCStart', dict(stands), val, '' if val <= 12 else ' (a stay first: not written)'))
-                if write and val <= 12:
-                    for e in ov['patches']:
-                        st = (e.get('set') or {}).get('PCStart')
-                        if st and e.get('component') == role:
-                            st['depart'] = val; changed += 1
-                continue
-            item = stations.get(role, {}).get(family(station))
-            # (a stand past six ticks is the station's own wait, not the dispatch — 213's bull controls 75,
-            # 214's glass 35: the port's stay models those)
-            print('%-10s %-34s %-26s stands %s -> %d%s' % (role, station, item or '(no item)', dict(stands), val, '' if val <= 6 else ' (a wait: not written)'))
-            if item and write and val <= 6:
-                for e in ov['patches']:
-                    if e.get('object') == item and isinstance(e.get('set'), dict) and 'PCDepartTicks' in e['set']:
-                        cur = e['set']['PCDepartTicks']; break
-                else:
-                    cur = {}
-                cur = dict(cur); cur[role] = val
-                pc_durations_s2._set_key(ov['patches'], item, 'PCDepartTicks', cur); changed += 1
-    if write and changed:
-        json.dump(ov, open(ov_path, 'w'), ensure_ascii=False, indent=1); open(ov_path, 'a').write('\n')
-        print('written %d keys to %s' % (changed, ov_path))
+            item = '(the level start)' if station == '(start)' else stations.get(role, {}).get(family(station))
+            print('%-10s %-34s %-26s stands %s -> %d' % (role, station, item or '(no item)', dict(stands), val))
 
 if __name__ == '__main__':
     main(sys.argv)

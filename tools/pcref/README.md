@@ -274,6 +274,33 @@ take (case 13)) and a class byte the path has not set (`mov al, byte
 piano's angry look); with those, 12 of the 14 nocatch3 traces have every case
 event on a script step. Everything else in trick_branches is unchanged.
 
+2026-10-18, the Season 2 clock (the arm runs read frame by frame,
+tools/pcoracle/tick). `lap_model_s2._flow` counts a tricked flow as the
+queue runs it — a step's sequence from the tick after its run (in it where
+fcn.10049246 pushes it with a first run: ('PUSHNOW',), 205's rockets), the
+wrapper's start as the list's first element, an instant a tick, a part its
+ticks with the next element in its done tick, a flow opened by another
+station's part without that part's tick —, a record pays a tick after its
+action's start plus its time (`RECORD_LAG`), a bar and a wait are done the
+tick after their count, a job on another actor's queue posts its behaviour
+for the tick after its end (`_station_parts`); `_walk_shares` puts the
+steps' own ticks in the lap's rows where the runs have them (a walk's
+first-move tick and a passing step's tick end the stay before them) —
+`code_stays`, `code_icons` and `code_icon_leads` read those rows —,
+`VISIT_END_STEP` joins a visit's last step where the lap starts at it
+(204's gong leave), `code_moves_y` gives a station's move up or down
+(PCApproach `dpx`: 209's coal walk), `_handover_repair` the tick its step
+runs at (PCFixIconAt), `paired_reactions` the second station's own share
+of a shared step (PCPair `tricked`, `credit`, `jingles`). The generators
+write seconds with six decimals (two cost a frame at 60 a second);
+`pc_durations_s2.py` applies `measured_s2.json` — the keys measured on the
+originals' runs where the model does not read the flow, or reads another
+branch (per level and item, null removes a generated key) — so `--code-keys`
+reproduces an overlay whole; a clip that opens a visit carries the step's
+one tick (`CLIP_STEP_TICKS`, 'wstep' with the wrapper's start), a bar's
+clips its done tick. PCDepartTicks and PCStart `depart` are gone (PCStart
+`tick` instead: the tick of an actor's first GoTo where it is the first).
+
 2026-10-18, three Season 2 additions. `pc_durations_s2.py --scene-flags
 [levels]` writes the scene elements' flags alone — the third entry of
 PCScene / PCSceneLinked where the flow's are not 6 (lap_model_s2.
