@@ -586,7 +586,7 @@ def write_tricked_keys(ov, n, clips):
               'PCToiletPaysAt', 'PCToiletPlace', 'PCFixDepart', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun',
               'PCScene', 'PCSceneLinked', 'PCScenePre', 'PCJingleAt', 'PCJingleAtLinked', 'PCHitJinglesLinked',
               'PCUseSecondsCompound', 'PCCreditAtCompound', 'PCJingleAtCompound', 'PCExtraPaysAt',
-              'PCSecondTricked'):
+              'PCSecondTricked', 'PCLinkedAlone'):
         ov['patches'] = _strip_key(ov['patches'], k)
     sys.path.insert(0, HERE)
     import lap_model_s2
@@ -675,6 +675,18 @@ def write_tricked_keys(ov, n, clips):
             if tr.get('second_tail'):
                 sec['PCShoutTail'] = tr['second_tail']
             _set_key(ov['patches'], item, 'PCSecondTricked', sec)
+        if tr.get('alone') is not None:
+            # the linked item's trick with the station's own not laid
+            # (lap_model_s2.LINKED_ALONE): the linked flow's keys the runtime
+            # plays that visit by (PCLinkedAlone) — the stand, the SHOUT and
+            # its tail, the linked record's tick and jingles, the scene; no
+            # record of the station's own
+            alone = {'PCUseSecondsLinked': tr['alone'], 'PCShoutLinked': tr['alone_shout'],
+                     'PCFixSecondsLinked': tr.get('alone_repair') or 0,
+                     'PCShoutTailLinked': tr.get('alone_tail') or 0,
+                     'PCLinkedPaysAt': tr['alone_pays'], 'PCJingleAtLinked': tr['alone_jingles'],
+                     'PCSceneLinked': tr['alone_scene']}
+            _set_key(ov['patches'], item, 'PCLinkedAlone', alone)
         if tr.get('linked_jingles') and (tr.get('linked_credit') is not None
                                           or tr.get('linked_pays') is not None):
             _set_key(ov['patches'], item, 'PCJingleAtLinked', tr['linked_jingles'])

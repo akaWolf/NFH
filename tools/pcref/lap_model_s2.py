@@ -3468,6 +3468,18 @@ COMPOUND_PRESENT = {213: {'PlantCarnivore': ({'topright_carnivore_bigmanip'},
                                         'bottomright_tortilla_tequila'})}}
 
 
+# a station whose step plays the linked item's trick with its own not laid:
+# {level: {item: the linked item}} — 212's cliff, 0x10035388: no shit on the
+# ledge and the boat under it (the coin's bottomright/boat shown), so the
+# cliff's `use` — the plain jump — and then the boat's `crash` (its record
+# `boat` on its first tick), the water's exit, SHOUT 0 and the boat switched
+# back to the rental; the mobile plays a linked flow only with both tricks
+# laid (TrickItem.PlayAnimation, TrickItem.cs:804-817) and the plain visit
+# here. The original's run: the arrival in 10811, the credit in 10895, the
+# shout2_light from 10978, ICON throne in 11009
+LINKED_ALONE = {212: {'ParrotLedge': 'BoatCoinSlot'}}
+
+
 # the second trick of a station that takes two in turn — the mobile's
 # SecondRequiredInventory, whose tricked set DoubleRequiredItemsBehavior swaps
 # in: {level: {item: (shown, hidden)}}. 214's hatch: the carpet's flow closes
@@ -3999,6 +4011,17 @@ def _flow(d, ev, own=None, walked=True, actor='neighbor'):
                     # leave's 12, the wrapper's start, the burn's 17 + 1)
                     lead = True
                     t -= 1
+                elif not lead and getattr(own, 'over', None) is not None:
+                    # ... and one that comes after the flow's first elements
+                    # is still that station's whole stay on the port, the
+                    # lap's share of the step's ticks with it: those are off
+                    # this flow's clock (212's cliff — the pre-ledge stays
+                    # 33 ticks for the `enter`'s 25, the wrapper's start and
+                    # the parrot's instants before it: the boat's crash is
+                    # credited 84 ticks after the arrival on the original,
+                    # 51 into the ledge's own stand)
+                    lead = True
+                    t -= own.over(o, a)
                 continue
             out.append((t, 'part', (o, a, jt)))
             if jt is None:
@@ -4441,10 +4464,14 @@ def code_stays_tricked(n):
     # station's; the parts no station pairs with — the trick's own actions —
     # are the station's that is tricked
     owner = {}
+    share = {}
     for other, (_m, ovs) in pairs.items():
         for v in ovs:
-            for i, _j, (o, a, _t) in v or []:
+            for i, _j, (o, a, t) in v or []:
                 owner.setdefault(i, []).append((other, o, a))
+                jt = d.action_ticks(o, a)
+                if t is not None and jt is not None:
+                    share[(i, other, o, a)] = t - jt
 
     def own_of(item, i):
         def own(o, a):
@@ -4452,6 +4479,17 @@ def code_stays_tricked(n):
                 if aa == a and (o == oo or o.startswith(oo + '_')) and other != item:
                     return False
             return True
+
+        def over(o, a):
+            # the ticks another station's stay has over its part's job (the
+            # lap's share of the step's own ticks and instants: 212's
+            # pre-ledge 33 for the cliff's `enter` of 25) — off a flow's
+            # clock where that part is not its first (_flow)
+            for other, oo, aa in owner.get(i, ()):
+                if aa == a and (o == oo or o.startswith(oo + '_')) and other != item:
+                    return share.get((i, other, oo, aa), 0)
+            return 0
+        own.over = over
         return own
     out = {}
     where = {}
@@ -4943,6 +4981,28 @@ def code_stays_tricked(n):
                               pre + '_scene': ec['scene'], pre + '_credit': ec['credit'],
                               pre + '_jingles': ec['jingles'],
                               pre + '_extra': _secs(recs[1][1]) if len(recs) > 1 else None})
+    # the linked trick alone (LINKED_ALONE): the station's step run with the
+    # linked item's scene and its own trick not laid — the stand to its
+    # SHOUT, the linked trick's record (the flow's first named one), the
+    # tail and the scene, the keys `alone…`
+    for item, lnk in LINKED_ALONE.get(n, {}).items():
+        if item not in where or lnk not in trick:
+            continue
+        i, _ev1 = where[item]
+        lvi, byi = _row_level(n, snaps, lap[i][0])
+        lat = int(any(a == 'POLL' for _o, a, _t in lap[i][4]))
+        lva = Level(n)
+        lva.present = (set(lvi.present) - set(trick[lnk][1])) | set(trick[lnk][0])
+        eva, _nx = run_step(lva, lap[i][1], dict(byi), latch=lat)
+        own = own_of(item, i)
+        wk_i = LAP_WALKS.get(n, {}).get(lap[i][0], True)
+        ea = entry(eva, own, wk_i)
+        if ea['tricked'] is None or ea['shout'] is None:
+            continue
+        out[item].update({'alone': ea['tricked'], 'alone_shout': ea['shout'],
+                          'alone_repair': ea['repair'], 'alone_tail': ea['tail'],
+                          'alone_scene': ea['scene'], 'alone_pays': ea['credit'],
+                          'alone_jingles': ea['jingles']})
     # the linked trick in the same step: the station's step run with both
     # tricks in the scene
     dos = lambda ev: [tuple(e[1]) for e in ev if e[0] in ('DO', 'ODO')]

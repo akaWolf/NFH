@@ -384,6 +384,15 @@ a tick over their jobs, `open` (the visit's first clip: job + 1) and
 read off the runs, `step` (job + 2) for the rest. `measured_s2.json` lost
 211's sweets.
 
+2026-10-18, 212 whole. `LINKED_ALONE` runs a station's step with the
+linked item's scene and its own trick not laid (212's cliff with the boat
+alone): the keys `alone…`, written as PCLinkedAlone — the linked flow's
+keys for that visit. A flow's clock leaves another station's part out
+(`own`); where that part is not the flow's first, the ticks that station's
+lap stay has over the part's job go with it (`own.over`: the pre-ledge's
+33 for the `enter`'s 25), so the ledge's arms are 8 ticks shorter and
+203's toilet pair a tick or three.
+
 `python3 tools/pcref/pc_arms.py [levels] [--all] [--summary]` is the arm
 audit of those scripts: per case, every path through its tests (IsVariant /
 IsTricked / isPresent / LOOKUP / INV / a class byte) with the steps' ticks
