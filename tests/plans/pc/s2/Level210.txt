@@ -1,4 +1,16 @@
-# Level210 under the PC profile. v27 (2026-09-30): the elephant's stay waits for Fifi's
+# Level210 under the PC profile, the Trick Camera on (the original's default; Level210-tcoff.txt
+# is the plan with it off). v29 (2026-10-18, the level on the original's ticks): the Mother
+# checks him in the tick her 240-tick nap ends — his current object the guarded deck chair's —
+# and a chair he is still repairing is not it: she looks about and naps again, and calls him
+# 423 ticks later. With the basket, the shop and the elephant paid in the lap that ends on
+# the hedgehog chair, the octopus then came 84.5 s after the chair's coins: 92.3, no overflow
+# (the original's own run of that order ends at 95.9). The order now: lap 3 pays the shop's
+# hedgehog (278.0) and, at its end, the chair and the pylon (333.3) — the shop's and the
+# chair's scenes hold her nap 134 ticks, so its end finds him sitting in the chair again and
+# she calls as he wakes; lap 4 pays the basket's three over the drained pool (374.0-375.8),
+# the octopus (419.5) and the bat on the elephant last: 100 at 440.1 s. The oil and the bone
+# go down in her nap after his lap-3 basket, the bat after his lap-3 elephant.
+# v27 (2026-09-30): the elephant's stay waits for Fifi's
 # round — her walk to the elephant, its `dogattack` and her walk back (11.2 s, 2.5
 # before) — so he is back in his chair at ~109 and called at ~134: the tool belt waits
 # for him at her chair (~138) and goes to the beach before his way to the shop (~153);
@@ -25,6 +37,7 @@
 # three at his lap-2 basket (146-149), the shop's hedgehog (180), the elephant (206, the
 # collapse); the octopus goes into the shop after the hedgehog has paid, for lap 3 (296:
 # 100).
+option trickcamera on
 take SeaUrchin IT2_Hedgehog            # Zone02: the first urchin, for the shop
 take! FishNet IT2_Brailer              # Zone04 on her first nap (5-25)
 take AlmsBowl IT2_Bone                 # Zone03
@@ -42,21 +55,22 @@ park Zone01                            # through the shop's room before he comes
 unlock ToolBelt IT2_Brailer            # Zone01: the tongs
 prime Valve IT2_Tongs                  # Zone01: the pool drains (the fall_empty coin)
 take ValveWaterPuddle IT2_Oktopus      # Zone01
-usewith TurbanShop IT2_Hedgehog        # Zone02: his lap-2 shop (161)
-take SeaUrchin IT2_Hedgehog            # Zone02: the second urchin, for the deck chair (one hedgehog is held at a time)
-usewith Elephant IT2_Bat               # Zone03: his lap-2 elephant (181)
-whenanim Mother MotherSleepSingle      # a nap with him on the beach (103-123)
+usewith TurbanShop IT2_Hedgehog        # Zone02: after his lap-2 shop — the hedgehog pays at his lap-3 shop
+take SeaUrchin IT2_Hedgehog            # Zone02: the second urchin, for the deck chair
+whenusing CallRTMother                 # his lap-3 call: he is at her chair in the pool
+park Zone01                            # the beach once his lap-3 call has taken him off it
+usewith Pylon IT2_Bra_sling            # Zone01: the chair's linked coin
+usewith DeckChair IT2_Hedgehog         # Zone01: chair + pylon pay at the end of his lap 3
+whenanim Mother MotherLookLoop         # her look after the nap his lap-3 basket fell in
+whenanim Mother MotherSleepSingle      # the nap after it: he is at the shop and the elephant
 usewith! DivingBoard IT2_Sunoil        # Zone04: the oil first
-usewith! DogBasket IT2_Bone            # Zone04: the bone after it — his lap-2 call pays bone, water and empty pool at once
-park Zone01                            # out of the pool before her look, off his way to the shop
-usewith Pylon IT2_Bra_sling            # Zone01 (~255, after his lap-3 chair): the chair's linked coin — the two pay at his lap-4
-usewith DeckChair IT2_Hedgehog         # Zone01: chair + pylon at ~349, onto what the basket's three (~265), the hedgehog (~311) and
-                                       # the bat (~330: 98.8) leave on the gauge — the overflow there
-await DogBasket 0
-await DivingBoard 0
+usewith! DogBasket IT2_Bone            # Zone04: the bone after it — his lap-4 basket pays bone, water and empty pool
+usewith Elephant IT2_Bat               # Zone03: after his lap-3 elephant — the bat pays last, at his lap-4 elephant
 await TurbanShop 0
-usewith TurbanShop IT2_Oktopus         # (gated) once the hedgehog has paid: the last coin, at his lap-3 shop
+usewith TurbanShop IT2_Oktopus         # (gated) once the hedgehog has paid: the shop's second coin, at his lap-4 shop
 await DeckChair 0
 await Pylon 0
+await DogBasket 0
+await DivingBoard 0
 await Elephant 0
 await 8

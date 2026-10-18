@@ -29,7 +29,7 @@
     "PCUseSecondsTricked": 7.333333,
     "PCUseSecondsLinked": 6.666667,
     "PCShout": 1,
-    "PCFixSeconds": 2.0,
+    "PCFixSeconds": 1.916667,
     "PCHitSeconds": {
      "Mother": 3.333333
     },
@@ -42,7 +42,7 @@
     ],
     "PCCreditAtLinked": 3.583333,
     "PCShoutLinked": 1,
-    "PCFixSecondsLinked": 2.0,
+    "PCFixSecondsLinked": 1.916667,
     "PCLinkedPaysAt": 4.0,
     "PCExtraPaysAtLinked": 4.416667,
     "PCTrickArm": [

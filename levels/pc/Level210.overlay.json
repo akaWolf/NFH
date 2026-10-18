@@ -24,20 +24,25 @@
     "PCShout": 1,
     "PCFixSeconds": 0,
     "PCShoutTail": 0.083333,
+    "PCIconLeadTricked": 1.333333,
+    "PCIconLeadClip": [
+     "FifiTakeRight",
+     1.0
+    ],
     "PCHitSeconds": {
      "Mother": 3.333333
     },
     "PCHitAfter": {
-     "Mother": 1.5
+     "Mother": 2.333333
     },
     "PCHitRun": {
      "Mother": 5.0
     },
-    "PCCreditAt": 1.75,
+    "PCCreditAt": 2.666667,
     "PCJingleAt": [
-     1.75
+     2.666667
     ],
-    "PCUseSeconds": 11.166667,
+    "PCUseSeconds": 11.333333,
     "PCIconAt": [
      [
       1.166667,
@@ -60,9 +65,10 @@
     "PCPrimeSecondsTricked": 1.08,
     "PCWhenPrimed": {
      "Pool": {
-      "PCUseSecondsLinked": 13.17,
+      "PCUseSecondsLinked": 13.166667,
       "PCShoutLinked": 2,
-      "PCPrimeSecondsTricked": 2.5
+      "PCPrimeSecondsTricked": 2.75,
+      "PCShoutTailLinked": 4.0
      }
     },
     "PCScene": [
@@ -89,7 +95,7 @@
     "PCFixSecondsLinked": 0,
     "PCLinkedPaysAt": 5.333333,
     "PCUseSeconds": 2.916667,
-    "PCShoutTailLinked": 3.92
+    "PCExtraPaysAtLinked": 5.75
    }
   },
   {
@@ -122,12 +128,12 @@
     "PCClipSeconds": {
      "ChairEnter": 0.75,
      "ChairHedgehogEnter": 1.25,
-     "ChairHedgeHogLeave": 2.5,
+     "ChairHedgeHogLeave": 2.583333,
      "ChairElectrify": 1.083333,
      "ChairSun": 2.520833,
-     "ChairWakeup": 0.416667,
+     "ChairWakeup": 0.5,
      "ChairAwake": 6.0,
-     "ChairLeave": 1.5
+     "ChairLeave": 1.75
     },
     "PCSceneClip": "ChairHedgehogEnter",
     "PCCreditInClip": {
@@ -157,9 +163,6 @@
     "PCFixSecondsLinked": 2.5,
     "PCIconClips": {
      "ChairEnter": "",
-     "ChairHedgehogEnter": "",
-     "ChairHedgeHogLeave": "",
-     "ChairElectrify": "",
      "ChairSun": "",
      "ChairWakeup": "",
      "ChairAwake": "",
@@ -224,7 +227,7 @@
       "MotherSitPillow": 1.0,
       "MotherSleepPillow": 0.0,
       "MotherSleepSingle": 6.694444,
-      "MotherLookLoop": 15.083333,
+      "MotherLookLoop": 15.166667,
       "MotherGetUpPillow": 1.416667
      }
     }
@@ -714,9 +717,9 @@
    "set": {
     "PCApproach": {
      "Rottweiler": {
-      "obj": "pool/fifi_sleep",
-      "x": 647,
-      "px": -50,
+      "obj": "pool/divingboard",
+      "x": 649,
+      "px": -54,
       "routes": {
        "DeckChair": [
         "Zone04",
@@ -732,6 +735,7 @@
         "Zone03"
        ]
       },
+      "inv": true,
       "ms": 1
      }
     },
@@ -833,9 +837,6 @@
       "inv": true
      }
     },
-    "PCClipSeconds": {
-     "Stand_Left": 0.555556
-    },
     "PCClipSecondsRole": {
      "Mother": {
       "MotherCall": 1.75,
@@ -848,8 +849,11 @@
       "role": "Rottweiler",
       "item": "CallRTMother",
       "at": "start",
-      "then": 0.083
+      "then": 0.0
      }
+    },
+    "PCClipSeconds": {
+     "Stand_Left": 0.527778
     }
    }
   },

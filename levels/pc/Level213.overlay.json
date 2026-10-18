@@ -94,6 +94,20 @@
    "component": "TrickItem",
    "set": {
     "PCLaugh": 3,
+    "PCClipSecondsRole": {
+     "Olga": {
+      "PicnicEnter": 2.0,
+      "PicnicLeave": 2.0
+     }
+    },
+    "PCWaitForRole": {
+     "Olga": {
+      "clip": "PicnicWait",
+      "role": "Rottweiler",
+      "item": "BoatPicnic",
+      "then": 0.0
+     }
+    },
     "PCScene": [
      0.166667,
      "shout",
@@ -118,20 +132,6 @@
      "wait": "olgafight",
      "shout": "olgafight",
      "fix": null
-    },
-    "PCClipSecondsRole": {
-     "Olga": {
-      "PicnicEnter": 2.0,
-      "PicnicLeave": 2.0
-     }
-    },
-    "PCWaitForRole": {
-     "Olga": {
-      "clip": "PicnicWait",
-      "role": "Rottweiler",
-      "item": "BoatPicnic",
-      "then": 0.0
-     }
     }
    }
   },
@@ -211,13 +211,14 @@
     ],
     "PCUseSecondsTricked": 15.0,
     "PCShout": 1,
+    "PCFixSeconds": 1.916667,
     "PCCreditAt": 6.166667,
     "PCJingleAt": [
      6.166667
     ],
+    "PCFixIcon": "washingtub",
     "PCFixIconAt": 0.083333,
-    "PCUseSeconds": 9.583333,
-    "PCFixSeconds": 1.67
+    "PCUseSeconds": 9.583333
    }
   },
   {
@@ -1478,12 +1479,12 @@
       "inv": true
      }
     },
-    "PCBehaviourAtEnd": 0.083333,
     "PCClipSecondsRole": {
      "Olga": {
       "BullRide": 7.0
      }
-    }
+    },
+    "PCBehaviourAtEnd": 0.083333
    }
   },
   {

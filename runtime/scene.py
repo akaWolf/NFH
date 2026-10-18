@@ -247,7 +247,7 @@ class Item:
                  'required_inventory', 'trick_score', 'pc_angry_time', 'pc_use_secs', 'pc_use_visit', 'pc_visit_from', 'pc_visit_reset_on_fire', 'pc_use_secs_role', 'pc_use_visit_role',
                  'pc_shout_index', 'pc_shout_skip', 'pc_stop_skip', 'pc_end_after', 'pc_fire_lead', 'pc_lead_stood', 'pc_visit_needs_held', 'pc_use_secs_fired', 'pc_pass_after', 'pc_trick_needs_taken', 'pc_use_secs_after_fire', 'pc_use_secs_broken', 'pc_after_fire', 'pc_lap_arm', 'pc_fire_points', 'pc_react_lead', 'pc_notice_lead', 'pc_react_tail', 'pc_case_tail', 'pc_case_handler', 'pc_fix_secs', 'pc_when_tricked', 'pc_when_primed', 'pc_when_fired', 'pc_when_taken', 'pc_second_tricked', 'pc_linked_alone', 'pc_alone_on', 'pc_redo_after_urgent', 'pc_use_secs_tricked', 'pc_redo_secs', 'pc_redo_cut', 'pc_fall_secs', 'pc_slide_to', 'pc_come_back_point', 'pc_breath_point', 'pc_alarm_shout_secs', 'pc_drop_x', 'pc_drop_dx', 'pc_leave_secs', 'pc_woody_secs', 'pc_woody_next', 'pc_whistle_pet', 'pc_near_dx', 'pc_redo_goto', 'pc_leave_tricked', 'pc_leave_point', 'pc_next_case_secs', 'pc_branch_done', 'pc_then_look', 'pc_next_tricked', 'pc_rush_next', 'pc_redo_shout', 'pc_redo_icon', 'pc_no_icon', 'pc_wake_pet', 'pc_visit_posts', 'pc_after_shout', 'pc_after_shout_first', 'pc_after_shout_compound', 'pc_own_before_shout', 'pc_fix_icon', 'pc_fix_icon_at', 'pc_use_secs_linked', 'pc_fire_at', 'pc_fire_at_compound', 'pc_fire_before',
                  'pc_slip_secs', 'pc_surprise_secs', 'pc_fire_wait', 'pc_grab_secs', 'pc_grab_secs_tricked', 'pc_fix_use_secs', 'pc_tool_use_secs', 'pc_tool_shout', 'pc_tool_repair',
-                 'pc_return_secs', 'pc_icon_lead', 'pc_icon_lead_tricked', 'pc_icon_clip', 'pc_icon', 'pc_icon_sched', 'pc_icon_clips', 'pc_icon_clip_at', 'pc_scene_clip', 'pc_icon_arrive', 'pc_icon_role', 'pc_icon_clips_role', 'pc_hurt_icon',
+                 'pc_return_secs', 'pc_icon_lead', 'pc_icon_lead_tricked', 'pc_icon_lead_clip', 'pc_icon_clip', 'pc_icon', 'pc_icon_sched', 'pc_icon_clips', 'pc_icon_clip_at', 'pc_scene_clip', 'pc_icon_arrive', 'pc_icon_role', 'pc_icon_clips_role', 'pc_hurt_icon',
                  'pc_station_ends_on_trick', 'pc_run_to', 'pc_minigame_ticks', 'pc_minigame_levels',
                  'pc_minigame_failed', 'pc_minigame_failed_ticks', 'pc_behaviour_at', 'pc_post_at', 'pc_behaviour_at_end', 'pc_minigame_failed_clip', 'pc_minigame_lift', 'pc_sit_secs', 'pc_sleep_secs', 'pc_getup_secs',
                  'pc_clip_secs', 'pc_clip_secs_tricked', 'pc_clip_secs_role', 'pc_wait_for', 'pc_wait_for_role',
@@ -329,7 +329,7 @@ class Item:
                  'pc_shout_linked', 'pc_fix_secs_linked', 'pc_linked_pays_at',
                  'pc_shout_tail', 'pc_shout_tail_linked', 'pc_scene', 'pc_scene_linked', 'pc_scene_pre',
                  'pc_jingle_at', 'pc_jingle_at_linked', 'pc_hit_jingles_linked', 'pc_jingle',
-                 'pc_hit_secs', 'pc_hit_after', 'pc_hit_run', 'pc_hit_secs_linked', 'pc_resume_head_secs', 'pc_extra_coin_linked',
+                 'pc_hit_secs', 'pc_hit_after', 'pc_hit_run', 'pc_hit_secs_linked', 'pc_hit_place_linked', 'pc_resume_head_secs', 'pc_extra_coin_linked',
                  'pc_extra_pays_after_hit',
                  'pc_extra_pays_at_linked', 'pc_trick_arm', 'pc_trick_fire', 'pc_toilet_pays_at', 'pc_toilet_place',
                  'pc_fix_depart', 'pc_use_secs_compound', 'pc_credit_at_compound',
@@ -709,6 +709,10 @@ class Item:
         # step and the swim's, two ticks; tools/pcref/lap_model_s2.py
         # scene_step_leads) — a tick where it has none
         self.pc_icon_lead_tricked = float(d.get('PCIconLeadTricked') or 0.0)
+        # ... and the mobile clip of the part a row of the visit plays on the
+        # spot under that icon, with its seconds (PCIconLeadClip: 210's
+        # elephant — `take1` of the fallen Fifi, 0x10019ddb)
+        self.pc_icon_lead_clip = d.get('PCIconLeadClip')
         # ... or, on a use timed per clip, the clip of that leave the icon is
         # up from (PCIconClip: 207's board, PoolGetOut — the pool's `leave`)
         self.pc_icon_clip = d.get('PCIconClip') or None
@@ -1415,6 +1419,11 @@ class Item:
         # HIT_FROM)
         self.pc_hit_run = dict(d.get('PCHitRun') or {}) or None
         self.pc_hit_secs_linked = dict(d.get('PCHitSecondsLinked') or {}) or None
+        # ... and where that action stands her, PC x and height against the
+        # floor line, where it is her own object's hotspot and not the place
+        # beside him (PCHitPlaceLinked: 207's lift at the destroyed castle's
+        # `olga` point, 0x10017642 — her way back starts there)
+        self.pc_hit_place_linked = dict(d.get('PCHitPlaceLinked') or {}) or None
         self.pc_resume_head_secs = d.get('PCResumeHeadSeconds')
         self.pc_extra_coin_linked = d.get('PCExtraCoinLinked')
         # ... and how long after his resume its record's tick falls (PCExtraPaysAfterHit: 207's bill, the

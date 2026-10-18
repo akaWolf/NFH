@@ -3469,7 +3469,7 @@ scenes' pauses off their tick, of those paired — `visits.py <n> armm1
 | 207 | 35 | 0 | 0 | 0 / 0 | 6 | 0 | 8 | 0 |
 | 208 | 32 | 0 | 0 | 0 / 0 | 2 | 0 | 2 | 0 |
 | 209 | 34 | 0 | 0 | 0 / 0 | 6 | 0 | 8 | 0 |
-| 210 | 37 | 35 | 22 | 0 / 5 | 7 | 7 | 7 | 7 |
+| 210 | 37 | 0 | 0 | 0 / 0 | 7 | 0 | 7 | 0 |
 | 211 | 28 | 0 | 0 | 0 / 0 | 6 | 0 | 10 | 0 |
 | 212 | 50 | 0 | 0 | 0 / 0 | 7 | 0 | 12 | 0 |
 | 213 | 30 | 26 | 19 | 1 / 3 | 8 | 8 | 12 | 12 |
@@ -3477,7 +3477,7 @@ scenes' pauses off their tick, of those paired — `visits.py <n> armm1
 
 A span is an icon to the next; one span off shifts every icon after it, so
 "off their tick" counts the shifted ones too. 202, 203, 204, 205, 206, 207,
-208, 209, 211, 212 and 214 are on the original's ticks through the whole run —
+208, 209, 210, 211, 212 and 214 are on the original's ticks through the whole run —
 every icon, arrival, first move, credit and pause of the neighbour's,
 207's and 214's Mother with him (her 50 and 28 icons: the chair, the pool,
 her check for him at the bar's end), 202's Olga with him (her twelve
@@ -3521,6 +3521,58 @@ rises where the wrapper's own list starts (after Fifi's put and Olga's
 frame before the run to that door (`Pawn._pc_no_move_run`), and the PC's
 minigame is not put off by a watcher in sight (the remaster's rule —
 the denture machine is played under the Mother in her chair).
+
+210 (three plain laps, then the drained pool under the basket, the
+turban, the bat on the elephant and the hedgehog chair with the damaged
+pole: 37 icons, 7 credits, 7 pauses) is the Mother's clock as much as
+his. Her script (0x10018983) sleeps a bar of 240 in her chair — 241 ticks,
+none of them while a scene has her paused — and checks him in the bar's
+done tick: his current object the *guarded* deck chair's
+(0x10018a17-0x10018a45) and his flag 4 clear — she calls him at once, or
+in the tick his `wakeup` is done (`leave` 17 and `callneighbor` 21, the
+post 39 ticks on, his icon the tick after, his own `leave` 18 and the run);
+else she looks about for the 180-tick bar, sleeps again and checks 423
+ticks later. The hedgehog chair he enters and leaves in its flow is
+another object, his SHOUT and repair are outside it:
+`MotherWakeSleepBehavior._pc_in_chair` is his plain use alone (her bar
+done in 5845 on the original with his repair under way: the next call in
+6268). What else it took:
+
+- the call and the chair by their steps: ChairLeave is the step's tick,
+  the `leave` and two more (the re-run and the GO step), ChairWakeup the
+  job and its step, her look loop the bar's 182, his stand before her
+  `order` the job of 18 over the mobile's three clips; a clip the
+  sequence skips costs no frame (`AnimPlayer` — the skipped clip's update
+  falls through to the next one's);
+- the basket over the drained pool (Fifi's bone on the board): the
+  linked flow's three records on their ticks (`_s2_credit` part `pool` for
+  the last, `fall_empty`, where the mobile pays its extra coin with the
+  ladder's arm), no hold before the restart the flow goes on with at the
+  station itself, and that restart — the walk back, `take_bone` and the
+  take — is the prime leg's tricked part (PCPrimeSecondsTricked under
+  PCWhenPrimed, `Routine._pc_redo`) with the turban's icon in its last
+  tick;
+- the bat on the elephant: Fifi's own step (0x10018239) runs in the tick
+  his `put1` is done, and walks her first — his step has put her on his
+  own `fifi_1` hotspot (0x1001a163-0x1001a1ab; objects.xml: 60/0 off his
+  stand), 60 px from the elephant's `fifi` point: ten ticks and the
+  step's re-run before the attack (its record 32 ticks after his arrival,
+  not 21) and the `fall` whose end posts the Mother her `crash` (122: she
+  leaves her chair 11 ticks after his m_hurt_n, not with it). After his
+  SHOUT the lap's take step (0x10019ddb) finds Fifi fallen and plays her
+  `take1` alone under ICON fifi — 16 ticks from that icon to the first
+  move (PCIconLeadTricked, the mobile's FifiTakeRight over the take's
+  twelve: PCIconLeadClip);
+- her way back from the fight is a departure of the PC's as from a
+  station — her step runs in the fight's done tick, a tick's stand, the
+  walk from his place less the gap through the PC's rooms (142 ticks to
+  her chair: `Routine._urgent_finished`, every Season 2 fight now, the
+  interrupted action kept);
+- the hedgehog chair keeps the deck chair step's icon through its enter,
+  `electrify`, leave, SHOUT and repair (`lap_model_s2.tricked_part_icons`:
+  the null icon is the chair step's own, 5859 on the original, not the
+  arrival's 5742), and its leave clip has the wrapper's end tick before
+  the SHOUT.
 
 What 205 took: the put's next icon in its last tick (a Season 2 prime leg
 is a stay of the script's as any other, where its next step walks under an
@@ -3572,7 +3624,7 @@ Open, with numbers:
   put, the workout, her take): a trick laid during the put's 14 ticks is
   still read by the workout's own start here, where the original's list
   was built with the put.
-- 210 and 213 are not gone through yet.
+- 213 is not gone through yet.
 - The walk check is made for floor pieces, the run off a station and a
   repair's stood-out walk: the climb to a station, a door's runs and
   Woody's unmarked walks are not checked or placed, and a detour is stood
@@ -3611,7 +3663,7 @@ to the neighbour). Open there, with the code's numbers:
   and the port scrolls at the start there too; the point the view goes to
   is the neighbour's place (GFXEngine reads it off an object it keeps
   under the actor's name, +0x14 / +0x18 — its writer is not read);
-- two plans need the option stated: 212's whole pile is laid before its
+- three plans need the option stated: 212's whole pile is laid before its
   first coin with the camera on (`Level212.txt`), and that plan's early
   whip window is shut with it off — the older plan is kept as
   `Level212-tcoff.txt`; 211's sweets hold the scene through the whole
@@ -3620,4 +3672,12 @@ to the neighbour). Open there, with the code's numbers:
   later than with the camera off and the gauge stops at 97.2, so the
   camera's plan arms the life jacket and the diving gear for the lap after
   the boat (`Level211.txt`, 100 at 285.7 s) and the plan of before is
-  `Level211-tcoff.txt`; every other Season 2 plan holds either way.
+  `Level211-tcoff.txt`; 210's Mother, on the original's ticks, checks him
+  in the tick her nap ends and calls 423 ticks later where he is still
+  repairing his chair — the scenes' pauses of her nap decide whether its
+  end finds him sitting: with the camera on the shop's hedgehog and the
+  chair pay in lap 3 and the basket, the octopus and the bat in lap 4
+  (`Level210.txt`, 100 at 440.1 s), with it off the hedgehog, the bat and
+  the chair in lap 3 and the basket with the octopus in lap 4
+  (`Level210-tcoff.txt`, 100 at 450.0 s — three ticks from missing with
+  the camera on); every other Season 2 plan holds either way.

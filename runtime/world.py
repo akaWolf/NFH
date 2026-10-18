@@ -697,9 +697,15 @@ class AnimPlayer:
             return
         if self.skip_clip:
             # a clip the PC does not play (clip_pace 0): the sequence goes on
+            # — in this frame, the clip after it has it for its first (a
+            # skipped clip is none of the stay's time: 210's Mother sat down
+            # a frame late into her bar, MotherSleepPillow before its sleeps)
             self.skip_clip = False
+            serial = self._play_serial
             self._stop_single()
-            return
+            if self._play_serial == serial or self.skip_clip or self.sprite.hidden \
+                    or self.sprite.current is None or self.pc_paused:
+                return
         # animationTime is a C# float (AnimationControllerBase.cs:17), and
         # so is Time.deltaTime: 0.5f - 30 * 0.016666668f lands below zero on
         # the 30th tick, where the same sums in doubles leave +1e-17 and
@@ -831,6 +837,7 @@ class Pawn:
         # every SHOUT after it plays the freakout (pcprofile.s2_reaction_seconds)
         self.pc_rage_full = False
         self.pc_hit_secs = None          # the PC's seconds for this pawn's hit on him (the trick item's PCHitSeconds)
+        self.pc_hit_place = None         # ... and where it stands her: 'beside' him or the PC [x, px] (PCHitPlaceLinked)
         self.pc_hit_tail = 0.0           # the PC's ticks from the hit's end to his shout (S2_HIT_TAIL_TICKS)
         self.rage_current = 0
         self.rage_hold = 0
@@ -6509,7 +6516,12 @@ class Routine:
                         pc = float(it.pc_surprise_secs)
                     pst = pc_branch_key(self.level.items, it, 'PCPrimeSecondsTricked',
                                         getattr(it, 'pc_prime_secs_tricked', None))
-                    if pc_tricked and pst is not None:
+                    # (the leg the mobile restarts the action with after the
+                    # fix, ReuseAfterFix, is that part too — the item is
+                    # untricked by then: Routine._angry_done's `_pc_redo`)
+                    redo, self._pc_redo = (self._pc_redo is it and pcprofile.SEASON2), \
+                        (None if self._pc_redo is it and pcprofile.SEASON2 else self._pc_redo)
+                    if (pc_tricked or redo) and pst is not None:
                         # the tricked station's part the prime leg stands for
                         # (PCPrimeSecondsTricked: 103's cake, tricked through
                         # its candle, Level_Mail's case 4 — put_tnt and
@@ -7196,6 +7208,8 @@ class Routine:
             if it.linked_item_trick else None
         basket = self.level.items.get(it.dog_basket_210) \
             if it.dog_basket_210 else None
+        if pcprofile.is_pc() and it.pc_extra_pays_at_linked is not None:
+            return            # booked with its record (World.pc_s2_extra_credit)
         if w is not None and it.name == 'DogBasket' and it.tricked \
                 and linked is not None and linked.tricked \
                 and basket is not None and basket.primed:
@@ -7820,6 +7834,12 @@ class Routine:
                 and target is not None:
             # the linked shot's third record at its own tick (206's
             # rubberrabbit, the ExtraCoin206)
+            self.pc_credit3_timer = float(it.pc_extra_pays_at_linked)
+            self.pc_credit3_item = target
+        basket = self.level.items.get(it.dog_basket_210) if it.dog_basket_210 else None
+        if both and it.pc_extra_pays_at_linked is not None and it.extra_coin_210 \
+                and target is not None and basket is not None and basket.primed:
+            # ... and the drained pool's (210's fall_empty, the ExtraCoin210)
             self.pc_credit3_timer = float(it.pc_extra_pays_at_linked)
             self.pc_credit3_item = target
         if comp and it.pc_extra_pays_at is not None and target is not None \
@@ -9663,6 +9683,15 @@ class Routine:
             # Level214 at 323.2-326.2 s of level time)
             self._override = orig
         self.state = self.IDLE
+        pend_go = 'advance'
+        place, self.pawn.pc_hit_place = getattr(self.pawn, 'pc_hit_place', None), None
+        if not pc_go and kind == 'hit_pawn' and pcprofile.is_pc() and pcprofile.SEASON2 and nfh2 \
+                and self._pending in ('start', 'skip') and place is not None:
+            # (... and back to the action the fight interrupted the same way:
+            # 210's Mother from the elephant to her chair — the fight done
+            # in 5393 on the original, ICON deckchair and her GoTo there,
+            # the first move in 5394, 142 ticks through the bar's door)
+            pc_go, pend_go = True, self._pending
         if pc_go:
             # her step runs in the fight's done tick and its GoTo's first
             # move is the next: a tick's stand, then the walk — from the
@@ -9670,7 +9699,13 @@ class Routine:
             # (fcn.1000e601), as from a station (_pc_departure_step)
             tp, self._pc_hit_by = getattr(self, '_pc_hit_by', None), None
             dep = getattr(tp, '_pc_depart', None) if tp is not None else None
-            if dep is not None and self.pawn.zone is not None and tp.zone is self.pawn.zone:
+            if isinstance(place, (list, tuple)) and self.pawn.zone is not None:
+                # (her own action's place: 207's lift, from the destroyed
+                # castle's `olga` hotspot — the lift done in 4203 on the
+                # original, her first move in 4204, 166 ticks to her mat)
+                self.pawn._pc_depart = (float(place[0]), float(place[1]), self.pawn.sprite.x,
+                                        self.pawn.sprite.y, _PCStartPoint(self.pawn.zone.pid))
+            elif dep is not None and self.pawn.zone is not None and tp.zone is self.pawn.zone:
                 gap = pcprofile.S2_FIGHT_GAP
                 x = dep[0] - gap if self.pawn.sprite.x <= tp.sprite.x else dep[0] + gap
                 self.pawn._pc_depart = (x, dep[1], self.pawn.sprite.x, self.pawn.sprite.y,
@@ -9681,7 +9716,7 @@ class Routine:
             self.pawn._stand()
 
             def go():
-                self._pending = 'advance'
+                self._pending = pend_go
                 self._take_pending()
             # (set in her pawn's tick, before the routine's own of this
             # frame — which counts it: a frame over the tick)
@@ -12083,6 +12118,18 @@ class World:
                 pawn.angry_meter = pawn.angry_max
                 pawn.pc_rage_full = True
             return overflow
+        if part == 'pool':
+            # 210's drained pool's record at its own tick of the diving
+            # board's `fall_empty` (fall_empty, 25 into it for fifi_bone's 2
+            # and fall_water's 20: PCExtraPaysAtLinked) — the ladder's
+            # cs:635-639 arm alone
+            item.extra_coin_210 = False
+            pawn.angry_meter += self._pc_extra(item, 10.0)
+            overflow = pawn.angry_meter > pawn.angry_max
+            if overflow:
+                pawn.angry_meter = pawn.angry_max
+                pawn.pc_rage_full = True
+            return overflow
         if part == 'compound':
             # 213's compound action's second record at its own tick
             # (PCExtraPaysAt: carnivore_bigmanip, tortilla_tequila) — the
@@ -12132,7 +12179,9 @@ class World:
             # 213: carnivore_bigmanip 20 in me_c2/tricks.xml
             pawn.angry_meter += self._pc_extra(item, 10.0)
         elif item.extra_coin_210 and item.tricked \
-                and linked is not None and linked.tricked:  # cs:635-639
+                and linked is not None and linked.tricked \
+                and not (pcprofile.is_pc() and item.pc_extra_pays_at_linked is not None):  # cs:635-639
+            # (under the profile at its record's tick: the `pool` part)
             basket = items.get(item.dog_basket_210) \
                 if item.dog_basket_210 else None
             if basket is not None and basket.primed:
@@ -12681,7 +12730,8 @@ class World:
         if self.game is None:
             return
         part = 'extra' if item.extra_coin_206 else 'toilet' if item.extra_coin_toilet_211 \
-            else 'compound' if (item.compound_extra_coin or item.plant_carnivore_extra) else None
+            else 'compound' if (item.compound_extra_coin or item.plant_carnivore_extra) \
+            else 'pool' if item.extra_coin_210 else None
         if part is None:
             return
         was = pawn.angry_meter >= pawn.angry_max
@@ -13148,6 +13198,14 @@ class World:
                         if pcprofile.is_pc() else None
                 affected.pc_hit_secs = (hs or {}).get(affected.role) \
                     if pcprofile.is_pc() else None
+                # where the fight stands her, for her way back
+                # (Routine._urgent_finished): beside him — the generic
+                # `fight`'s GoTo, fcn.1000e601 — or on the hotspot of the
+                # object her own action names (PCHitPlaceLinked)
+                affected.pc_hit_place = None
+                if affected.pc_hit_secs and pcprofile.SEASON2:
+                    affected.pc_hit_place = 'beside' if hs is item.pc_hit_secs \
+                        else (item.pc_hit_place_linked or {}).get(affected.role)
                 # the shout two ticks after the fight's end: his handler's
                 # step reads the fight's behaviour the tick after and builds
                 # its sequence (pcprofile.S2_HIT_TAIL_TICKS; not the linked
@@ -13616,6 +13674,14 @@ class World:
                 # the first move in 1588)
                 ic = routine._pc_next_icon() if (routine is not None and routine.role == 'Rottweiler') else None
                 walk = routine is not None and routine.role == 'Rottweiler' and routine._pc_fear_start is not None
+                if item.reuse_after_fix and not walk:
+                    # the flow goes on at the station itself (the mobile's
+                    # ReuseAfterFix restart: 210's basket — the walk back,
+                    # `take_bone` and the take under ICON fifi, 0x1001ad44 —
+                    # and its deck chair): no next station's icon yet, the
+                    # restart's own leg carries it in its last tick
+                    after_run(played_angry)
+                    return
                 if walk:
                     # (the next step is the action the flow's end starts,
                     # _urgent_finished: its own icon — 211's rod after the
@@ -13643,6 +13709,24 @@ class World:
                     # rake's step between the beer's and the swim's: ICON
                     # goswim in 4076 and 4077, the first move in 4078)
                     hold = max(hold, st0.pc_icon_lead_tricked)
+                    lc = st0.pc_icon_lead_clip
+                    if lc and pawn.anim.has(lc[0]) and lc[1] > 0.0:
+                        # (a row of the visit that plays a part of its own
+                        # on the spot under that icon: its list's first
+                        # element the tick after the step's — PCIconLeadClip,
+                        # 210's elephant: Fifi's `take1` once she has fallen,
+                        # 0x10019ddb — ICON fifi in 5424 on the original, the
+                        # take's animation from 5425)
+                        def lead_clip(nm=lc[0], secs=float(lc[1])):
+                            mobile = pawn.anim.sequence_seconds([nm])
+                            if mobile > 0.0:
+                                pawn.anim.time_scale = pcprofile.Paced(mobile / secs)
+
+                            def stood():
+                                pawn.anim.time_scale = 1.0
+                                pawn._stand()
+                            pawn.anim.play_sequence([nm], on_end=stood, as_sequence=False)
+                        self.call_later(1.0 / pcprofile.TICKS_PER_SECOND, lead_clip, owner=pawn)
                 self.call_later(hold, lambda: after_run(played_angry), owner=pawn)
 
             def tail_s2(played_angry=True):
