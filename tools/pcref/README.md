@@ -429,6 +429,27 @@ in 122, the scene's rise after the walk), a lap station's scene rising at
 the wrapper's own first part where the step's sequence opens with parts
 outside it (`_scene_span(first=True)`: the dumbbell, 3 ticks).
 
+2026-10-18, 210 whole. `lap_model_s2`: `_by_first` — a co-actor's sequence
+his part starts (CREDIT_BY, POST_BY) from the tick that part is done in,
+after her own GoTo's walk from the hotspot of his he has put her on (the
+entry's last name: Fifi from his `fifi_1` to the elephant, ten ticks and
+the step's re-run — the record at 32, the `crash` posted at 122,
+PCHitAfter 2.333333); `lead_after` / `lead_parts` — the visit's last row
+played where he stands after the tricked flow, under the icon the next
+station's step keeps (PCIconLeadTricked, PCIconLeadClip by
+`pc_durations_s2.LEAD_CLIPS`: the take of the fallen Fifi, 16 ticks);
+`tricked_part_icons` — the icon in effect on a part only a tricked step
+plays, for the clips of a stay timed per clip (the hedgehog chair under
+`deckchair`); `co_cycle_ticks` with the element's own ticks (the
+elephant's round 106); `PRIMED_FLOWS` — the linked flow of a station whose
+other item is primed (the basket over the drained pool: PCWhenPrimed with
+the linked seconds, SHOUT, tail and the restart's PCPrimeSecondsTricked;
+PCExtraPaysAtLinked for the third record). `pc_durations_s2`: the chair's
+ChairLeave / ChairWakeup / the hedgehog leave by their steps' ticks, a
+`job` form over several mobile clips. `pc_durations_others`: the Mother's
+look loop as the bar's 182 ticks, her wait for him with no ticks after.
+`pc_walks_s2`: the basket's put walks him to the diving board's hotspot.
+
 `python3 tools/pcref/pc_arms.py [levels] [--all] [--summary]` is the arm
 audit of those scripts: per case, every path through its tests (IsVariant /
 IsTricked / isPresent / LOOKUP / INV / a class byte) with the steps' ticks

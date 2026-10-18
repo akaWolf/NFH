@@ -123,7 +123,11 @@ CLIPS_ROLE = {207: {'DeckChair': ('Mother', {'MotherSitPillow': ('pool_deckchair
               210: {'DeckChairMother': ('Mother', {'MotherSitPillow': ('pool_deckchair', 'enter', 'step'),
                                                    'MotherSleepPillow': ('ticks', 0),
                                                    'MotherSleepSingle': ('bar', 0x10018c0b, 3),
-                                                   'MotherLookLoop': ('bar', 0x100187d8),
+                                                   # (the awake step's bar and the sleep step's
+                                                   # own tick after it: the check in 662 on the
+                                                   # original, the awake step in 663, the sleep
+                                                   # step in 844, its bar's first count in 845)
+                                                   'MotherLookLoop': ('bar', 0x100187d8, 1, -1),
                                                    'MotherGetUpPillow': ('pool_deckchair', 'leave')}),
                     'CallRTMother': ('Mother', {'MotherCall': ('mother', 'callneighbor'),
                                                 'MotherOrder': ('mother', 'order')}),
@@ -244,7 +248,7 @@ ITEM_CLIPS = {205: {'OlgaMatBeach': ('Olga', {'N2TrickItemExtra1': ('beachright_
 # `order` without a first run (fcn.10049216 at 0x100187ab): its first update
 # a tick on
 WAITS_ROLE = {210: {'CallRTMother': ('Mother', {'clip': 'MotherStandDownInfinite', 'role': 'Rottweiler',
-                                                'item': 'CallRTMother', 'at': 'start', 'then': 0.083})},
+                                                'item': 'CallRTMother', 'at': 'start', 'then': 0.0})},
               # 211's Olga on his uses (her script's handler 0x10031888, the
               # behaviours his actions post as their jobs end — ship3's
               # objects.xml): in the toilet until the dish's `bonbons` (the

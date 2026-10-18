@@ -9,7 +9,7 @@ in places: ALIAS), a row without a partner printed alone. Below it the credits: 
 beside the ticks the port's trick count rose. --sum prints the totals alone, --off leaves out the rows whose
 two legs match. Reads a replay made with
 NFH_STATE_EVERY=1 (the Mother's bubble is the state's think_m)."""
-import difflib, json, os, sys
+import json, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'pcref'))
 import canon
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
@@ -101,13 +101,29 @@ def d(a, b):
     return ('%+6.1f' % (a - b)) if a is not None and b is not None else '     -'
 def norm(x):
     return ALIAS.get(x, x)
-sm = difflib.SequenceMatcher(None, [x[1] for x in pc], [norm(x[1]) for x in po], autojunk=False)
-pairs = []
-for tagop, i1, i2, j1, j2 in sm.get_opcodes():
-    if tagop == 'equal':
-        pairs += [(i1 + k, j1 + k) for k in range(i2 - i1)]
+# the alignment: the most pairs of one name in order, and of those the ones nearest in time — the laps repeat
+# their names, and the longest common run alone (difflib) pairs a lap with the next one once a visit differs
+# (213: the port's first lap left alone, every tick a lap off)
+A = [x[1] for x in pc]; B = [norm(x[1]) for x in po]
+best = [[(0, 0.0)] * (len(B) + 1) for _ in range(len(A) + 1)]
+for i in range(len(A) - 1, -1, -1):
+    for j in range(len(B) - 1, -1, -1):
+        c = max(best[i + 1][j], best[i][j + 1])
+        if A[i] == B[j]:
+            m = best[i + 1][j + 1]
+            c = max(c, (m[0] + 1, m[1] - abs(pc[i][0] - po[j][0])))
+        best[i][j] = c
+pairs = []; i = j = 0
+while i < len(A) or j < len(B):
+    if i < len(A) and j < len(B) and A[i] == B[j]:
+        m = best[i + 1][j + 1]
+        if best[i][j] == (m[0] + 1, m[1] - abs(pc[i][0] - po[j][0])):
+            pairs.append((i, j)); i += 1; j += 1
+            continue
+    if i < len(A) and (j >= len(B) or best[i][j] == best[i + 1][j]):
+        pairs.append((i, None)); i += 1
     else:
-        pairs += [(i, None) for i in range(i1, i2)] + [(None, j) for j in range(j1, j2)]
+        pairs.append((None, j)); j += 1
 off = 0; paired = 0; alone_pc = 0; alone_po = 0; legs_off = 0
 out = ['%-14s %-22s| PC  icon   move arrive | port  icon   move  using | d icon   move arrive | to PC/port     stay PC/port  | the port\'s item' % ('icon', 'goto')]
 for i, j in pairs:

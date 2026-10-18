@@ -269,6 +269,11 @@ class PlanRunner:
                 self.phase = 'wait'; self.target = int(float(args[0]) * 12)
             elif op == 'sneak':
                 state['sneak'] = 'auto' if args[0] in ('auto', 'pet') else args[0] == 'on'; return self.done('sneak %s' % args[0])
+            elif op == 'tutorial':
+                # `tutorial <message>` (tests/run_tricks.py: parked until the lesson's director has shown that
+                # message): the message box's text by its name, the `msg` hook on fcn.100101f3 — shown already
+                # or the next one of that name
+                self.phase = 'tutorial'; self.target = args[0]
             else:
                 return self.done('skipped')
         if self.phase == 'wait_idle':
@@ -447,6 +452,12 @@ class PlanRunner:
                         return self.done('ok (approximate: his next animation)')
             if tick - self.leg_start > self.TIMEOUT: return self.done('timeout')
             return []
+        if self.phase == 'tutorial':
+            if any(isinstance(m, str) and (m == self.target or m.endswith('_' + self.target) or m.endswith('.' + self.target))
+                   for m in state.get('msgs', ())):
+                return self.done('ok')
+            if tick - self.leg_start > 4 * self.TIMEOUT: return self.done('timeout')
+            return []
         if self.phase == 'whenin':
             role, pr = self.target; a = actor_states().get(role)
             if a is not None and tick - self.leg_start > 6:
@@ -528,10 +539,21 @@ def _click_dummy_old():
     subprocess.Popen([T + '/xdotool-result/bin/xdotool', 'mousemove', DUMMY[0], DUMMY[1], 'sleep', '0.3',
                       'mousedown', '1', 'sleep', '0.2', 'mouseup', '1'],
                      env=dict(os.environ, DISPLAY=os.environ.get('WDBG_DISPLAY', ':97')))
+BOX = os.environ.get('WDBG_BOX', '').split()     # "x y": the button of a box that halts the level's ticks
 def watchdog():
-    shot = False
+    shot = False; boxes = 0
     while True:
         time.sleep(1)
+        if len(BOX) == 2 and state['t0'] is not None and time.time() - state['last'] > 3 and boxes < 6:
+            # the ticks stalled on a box of the game's own (201's welcome box, fcn.1001029b: the level ticks
+            # once and waits for its check mark): its button clicked, the mouse held as the dummies' is
+            boxes += 1; state['last'] = time.time()
+            print('BOX: click %s %s at tick %d' % (BOX[0], BOX[1], state['tick']), flush=True)
+            emit({'tick': state['tick'], 'ev': 'box', 'args': [int(BOX[0]), int(BOX[1])]})
+            subprocess.Popen([T + '/xdotool-result/bin/xdotool', 'mousemove', BOX[0], BOX[1], 'sleep', '0.3',
+                              'mousedown', '1', 'sleep', '0.2', 'mouseup', '1'],
+                             env=dict(os.environ, DISPLAY=os.environ.get('WDBG_DISPLAY', ':97')))
+            continue
         if state['t0'] is not None and time.time() - state['last'] > 6 and not shot:
             # the ticks stalled: a screenshot of what the game shows (a dialog after a catch?)
             shot = True
@@ -683,7 +705,7 @@ class Hook(gdb.Breakpoint):
             if self.name == 'msg':
                 # (fcn.100101f3 runs every tick with the box's current text: the changes alone)
                 if state.get('msg') == args[1]: return False
-                state['msg'] = args[1]
+                state['msg'] = args[1]; state.setdefault('msgs', []).append(args[1])
             emit({'tick': state['tick'], 'ev': self.name, 'ret': '%#x' % ungl(u32(esp)), 'args': args})
             if self.name == 'goto':
                 state.setdefault('dest', {})[args[1]] = (state['tick'], args[2])      # the actor's walk target

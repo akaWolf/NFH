@@ -5214,7 +5214,10 @@ chef who is blind only once his glasses are taken — ten of the thirteen;
 and 206, its pillow lesson's three scripts brought onto the sequence's
 tick conventions (a job done on the update after its last tick, an
 instant's own tick, a post read the tick after) and its laps after them
-— eleven.
+— eleven; and 210, where the Mother's clock is his (her bar's check of
+his chair, her way back from a fight as a walk of the original's), Fifi
+walks to the elephant before her attack and he takes her up again after
+his shout — twelve.
 Olga's clock and the Mother's on most levels, and the neighbour meeting a
 walking Woody, are the open part (runtime/README.md, the same section).
 
@@ -5570,7 +5573,12 @@ shut with the option off (her round stands 6 s otherwise against his
 lap-6 whip): its plan of before is kept beside it as
 `Level212-tcoff.txt`, the option stated in both. (211 followed once its
 sweets' scene ran the whole laxative chain, as the original's does: the
-camera's plan is `Level211.txt`, the plan of before `Level211-tcoff.txt`.)
+camera's plan is `Level211.txt`, the plan of before `Level211-tcoff.txt`.
+210 followed with the level on the original's ticks: the Mother's check
+at her nap's end misses a neighbour who is still repairing his chair, the
+call comes 423 ticks later and the old order's last coin with it — the
+two orders that top the gauge are `Level210.txt` and `Level210-tcoff.txt`,
+runtime/README.md.)
 Open: the paused walker's `wait` pose (the port holds the walking frame);
 Season 1's Trick Camera (NFH1 ships it off; game.exe's camera code is not
 read — the profile leaves it off there whatever the setting).

@@ -1238,9 +1238,10 @@ CO_CYCLE = {210: {0x10019ddb: ('fifi', 'fifi_1', 'bar/elefant', 'fifi', 'dogatta
 
 def co_cycle_ticks(n, step, d=None, g=None):
     """the ticks CO_CYCLE's actor takes from his job's end to his poll's pass:
-    her step's tick past the `inv` test, her GoTo to the object (walk_span),
-    her job there, her GoTo back to his hotspot and the tick his poll sees
-    `help` on; None where a part is unknown"""
+    her GoTo to the object (walk_span's moves and the tick its step runs
+    again in), her job there from the tick after, her GoTo back to his
+    hotspot the same and the tick his poll sees `help` on; None where a
+    part is unknown"""
     spec = CO_CYCLE.get(n, {}).get(step)
     if spec is None:
         return None
@@ -1258,7 +1259,15 @@ def co_cycle_ticks(n, step, d=None, g=None):
     t2, _p = walk_span(g, at, put, actor, d)
     if None in (t1, tj, t2):
         return None
-    return 1 + t1 + tj + t2 + 1
+    # her GoTo's step runs in the tick his put is done in (she is shown by
+    # then: his queue runs first) and again the tick after her walk's last
+    # move, where it builds her job — its first update a tick on —; the
+    # job's done tick runs her next step's GoTo, back and done the tick
+    # after its last move; his poll sees `help` the tick after that. The
+    # original's 210: his put done in 997, her ten moves 998-1007, the
+    # `dogattack` built in 1008 and 82 ticks from 1009, the goto back in
+    # 1091, ten moves 1092-1101, `help` in 1102, his take1 built in 1103
+    return (t1 + 1) + (1 + tj) + (t2 + 1) + 1
 
 
 def lap_steps(n):
@@ -2686,6 +2695,49 @@ def part_icons(n):
     return out
 
 
+def tricked_part_icons(n):
+    """{(object, action): the icon in effect while a tricked step of the lap
+    plays that part} — the lap's steps run with a trick in the scene, and
+    with its linked trick's too: the icon of the row's walk, then the step's
+    own ICONs — for the clips of a stay timed per clip whose part the plain
+    lap does not play (pc_durations_s2.py _clip_icons: 210's hedgehog chair —
+    its enter, electrify and leave under the deck chair step's `deckchair`,
+    0x1001964b; the null icon is the chair step's, 0x100195a4, once the
+    repair has switched the chair back: 5742 and 5859 on the original)"""
+    d = Data(n)
+    lap, _pairs = _paired_parts(n)
+    if not lap:
+        rows, loop = lap_steps(n)
+        lap = rows if loop is None else rows[loop:]
+    snaps = lap_state(n)
+    trick = tricked_presence(n)
+    linked = mobile_linked(n)
+    at_walk, _part = _icon_parts(n, lap)
+    out = {}
+    for item in sorted(trick):
+        sets = [(trick[item],)]
+        if linked.get(item) in trick:
+            sets.append((trick[item], trick[linked[item]]))
+        for row in lap:
+            lvi, byi = _row_level(n, snaps, row[0])
+            for ts in sets:
+                lv = Level(n)
+                lv.present = set(lvi.present)
+                for shown, hidden in ts:
+                    lv.present = (lv.present - hidden) | shown
+                ev, _nx = run_step(lv, row[1], dict(byi))
+                cur = at_walk.get(row[0])
+                ctx = {}
+                for e in ev:
+                    if e[0] == 'IC':
+                        cur = e[1][0] if e[1] else cur
+                        continue
+                    for o, a, _t in _station_parts(d, [e], ctx):
+                        if a not in ('-', '?'):
+                            out.setdefault((o, a), cur)
+    return out
+
+
 def code_icons(n):
     """{mobile item: {'icon': [per visit], 'at': [per visit [(seconds into the
     stay, icon)]]}}: the bubble along each paired visit by the steps' icons
@@ -2996,15 +3048,57 @@ HIT_STEPS = {207: {'SandCastle': ('olga', (0x10017960,), 'mr', 'beachleft_sandca
 # and then builds her sequence, the bat's `disappear` set at once
 # (fcn.100419a3), bar/elefant's `dogattack_bat` (its record at 5 ticks),
 # the bat hidden and her `fall` (0x10018337-0x100183fc): the attack's first
-# update the tick after the offer's (the sequence pushed without a first
-# run), the record its `time` into it
-CREDIT_BY = {210: {'Elephant': (('fifi', 'put1'), 'fifi', ('bar_elefant', 'dogattack_bat'))}}
+# update the tick after her step's (the sequence pushed without a first
+# run), the record its `time` into it. Her step runs in the tick his part
+# is done in — the part's next animations are set there and her script
+# runs after his — and walks her first (its GoTo, 0x100182d3): his step
+# has put her on his own hotspot, the last name of the entry
+# (0x1001a163-0x1001a1ab: fcn.100490d4 joins her name and "1",
+# fcn.10049e01 reads the point off the ACTOR — objects.xml's `fifi_1`,
+# 60/0 off his stand —, fcn.100418f6 places her), 60 px from the
+# elephant's `fifi` point: ten ticks, the step run again the tick after
+# (the original, 210's arm run: `put1` done in 5166, her GoTo there, the
+# moves 5167-5176, the list built in 5177, the record paid in 5184, the
+# `crash` posted in 5274)
+CREDIT_BY = {210: {'Elephant': (('fifi', 'put1'), 'fifi', ('bar_elefant', 'dogattack_bat'), 'fifi_1')}}
 # ... and the job of hers whose record posts the fighter her behaviour, where
 # his flow's own parts post none: {level: {item: her step}} — 210's
 # elephant: Fifi's sequence (0x10018239: the attack, the bat hidden, her
-# `fall`, whose record posts `crash` to the Mother as its job ends), her
-# first update the tick after the offer of his `put1`'s end
+# `fall`, whose record posts `crash` to the Mother as its job ends)
 POST_BY = {210: {'Elephant': 0x10018239}}
+
+
+def _by_first(n, d, item, fl, ev2, lvf, bytes0):
+    """the co-actor's sequence his part starts (CREDIT_BY, POST_BY) on his
+    flow's clock: (the tick of its first update, her flow, her flow's first
+    part's tick) — her step in the tick his part is done in, her GoTo's walk
+    from the hotspot of his he has put her on (walk_span: the ticks to the
+    arrival's, the step run again the tick after), the list's first element
+    the tick after the step that builds it; None where a part is unknown"""
+    (po, pa), who, _h, hot = CREDIT_BY[n][item]
+    end = next((t + x[2] for t, kind, x in fl
+                if kind == 'part' and x[0] == po and x[1] == pa and x[2] is not None), None)
+    if end is None:
+        return None
+    evf, _nf = run_step(lvf, POST_BY[n][item], dict(bytes0), latch=1)
+    flf = _flow(d, evf, walked=False, actor=who)
+    first = next((t for t, kind, _x in flf if kind == 'part'), None)
+    if first is None:
+        return None
+    g = d.geom()
+    his = next((x[1] for x in ev2 if x[0] == 'GO' and len(x) > 1 and x[1]), None)
+    her = next((x[1] for x in evf if x[0] == 'GO' and len(x) > 1 and x[1]), None)
+    off = (g.hot.get('neighbor') or {}).get(hot)
+    wk = 0
+    if his and her and off is not None:
+        ho = d.real.get(his, his)
+        q = g.point(ho, 'neighbor')
+        if q is None:
+            return None
+        wk, _pos = walk_span(g, (g.room_of(ho), q[0] + off[0], q[1] + off[1]), d.real.get(her, her), who, d)
+        if wk is None:
+            return None
+    return end + (wk + 1 if wk else 0) + 1, flf, first
 
 
 # the gap fcn.1000e601 leaves between a fighter and the actor she walks to:
@@ -3048,6 +3142,19 @@ def _hit_after(n, d, lv, bytes0, ev, own, walked, spec):
     if t is None:
         return None
     return her_end + t + 2 - end
+
+
+def _hit_place(d, obj, actor):
+    """{actor: [x, the height against the room's floor line]} of the object's
+    `<actor>` hotspot — where a co-actor's own action stands her (207's
+    n_lift at beachleft/sandcastle_destroyed: 578, 27 above the floor)"""
+    g = d.geom()
+    ob = d.real.get(obj, obj)
+    q = g.point(ob, actor, exact=True)
+    r = g.room_of(ob)
+    if q is None or r not in g.rooms:
+        return None
+    return {actor: [q[0], q[1] - g.floor(r)]}
 
 
 def _restore(n, d, lv, nx, bytes0, ev, evc):
@@ -3822,6 +3929,83 @@ def code_stays_laid(n):
     return out
 
 
+# a tricked station's linked flow in its other arm while another item of
+# Woody's stands primed: {level: {mobile item: (the primed mobile item, the
+# scene of the arm — shown, hidden —, the station's step)}} — 210's basket
+# with the pool drained: the step 0x1001aecc picks pool/pool_empty beside the
+# oiled board and the bone's basket (its three IsVariants) and plays the
+# board's `fall_empty` — its records fifi_bone, fall_water and fall_empty —,
+# the empty pool's enter and leave, SHOUT 2; then 0x1001ad44 walks him back
+# to the basket for `take_bone` and the switch, and the lap's take step
+# follows. The original's run: the arrival in 4341, the credits in 4387,
+# 4405 and 4410, the SHOUT in 4499, the way back from 4588, `take_bone`
+# from 4634, the take from 4653, ICON turban in 4666
+PRIMED_FLOWS = {210: {'DogBasket': ('Pool', {'pool_fifi_bone', 'pool_divingboard_oil', 'pool_pool_empty'},
+                                     {'pool_fifi_sleep', 'pool_divingboard', 'pool_pool'}, 0x1001aecc)}}
+
+
+def primed_flows(n):
+    """{mobile item: (the primed item, {'linked': the stand to the SHOUT,
+    'shout': its level, 'records': [(name, seconds)], 'tail': the rest of
+    the SHOUT's step, the walk back and the tick its step runs again in,
+    'prime': the steps from there to the next station's — their flows'
+    ticks and the walk's tick})} of PRIMED_FLOWS; an arm with a part of
+    unknown length is left out"""
+    d = Data(n)
+    g = d.geom()
+    lap, _pairs = _paired_parts(n)
+    stepset = {r[1] for r in lap}
+    out = {}
+    for item, (primed, shown, hidden, step) in PRIMED_FLOWS.get(n, {}).items():
+        lv = Level(n)
+        lv.present = (set(lv.present) - set(hidden)) | set(shown)
+        by = dict(LAP_BYTES.get(n) or {})
+        ev, nx = run_step(lv, step, by, unknown=0, latch=1)
+        fl = _flow(d, ev)
+        sh = next(((t, x) for t, kind, x in fl if kind == 'shout'), None)
+        if sh is None or any(kind == 'unknown' for _t, kind, _x in fl):
+            continue
+        # where the flow leaves him: the last hideout's leave place, else
+        # the station's hotspot
+        left = [e[1][0] for e in ev if e[0] == 'E6c2e' and e[1] and not str(e[1][0]).startswith('$')]
+        pos = None
+        if left:
+            obj = d.real.get(left[-1], left[-1])
+            q = _leave_place(g, d, obj) or g.point(obj, 'neighbor')
+            pos = (g.room_of(obj), q[0], q[1]) if q is not None else None
+        tail = fl[-1][0] - sh[0]
+        prime = 0
+        k = 0
+        first = True
+        while nx and k < 4:
+            ev2, nx2 = run_step(lv, nx, by, unknown=0, latch=1)
+            fl2 = _flow(d, ev2)
+            if any(kind in ('unknown', 'shout') for _t, kind, _x in fl2):
+                prime = None
+                break
+            tgt = _lap_target(ev2)
+            wk = walk_span(g, pos, d.real.get(tgt, tgt), data=d) if (pos is not None and tgt) else (0, pos)
+            if first:
+                # (the walk back is stood out after the SHOUT's step: its
+                # moves and the tick the step runs again in)
+                tail += (wk[0] + 1) if wk[0] else 0
+                first = False
+            elif wk[0]:
+                prime += wk[0] + 1
+            pos = wk[1] if wk[1] is not None else pos
+            prime += fl2[-1][0]
+            k += 1
+            if nx in stepset:
+                break                     # (the lap's own step: the visit's last)
+            nx = nx2
+        if prime is None:
+            continue
+        out[item] = (primed, {'linked': _secs(sh[0]), 'shout': sh[1],
+                              'records': [(nm, _secs(t)) for nm, t in _step_records(d, ev)],
+                              'tail': _secs(tail), 'prime': _secs(prime + 1)})
+    return out
+
+
 def code_stays_kept(n):
     """{mobile item: {'item': the item to be taken first, 'PCUseSeconds': the
     stay}} of KEPT_ARMS: the station's steps run in the arm's scene, their
@@ -4137,9 +4321,14 @@ def _flow(d, ev, own=None, walked=True, actor='neighbor'):
             g = d.geom()
             obj = d.real.get(e[1], e[1]) if len(e) > 1 and e[1] else None
             q = g.point(obj, actor) if obj else None
-            ctx['pos'] = (g.room_of(obj), q[0], q[1]) if q is not None else None
+            new = (g.room_of(obj), q[0], q[1]) if q is not None else None
             if e[0] == 'GO':
-                go = True
+                # (a GoTo that finds him on the hotspot pushes nothing and
+                # the step builds its list in that run: 213's cement tub —
+                # the repair's step in 3174 on the original, its `repair`
+                # from 3175; 210's take of the fallen Fifi, 5424 and 5425)
+                go = not (new is not None and ctx.get('pos') == new)
+            ctx['pos'] = new
             continue
         if e[0] == 'PUSHNOW':
             if started:
@@ -4728,16 +4917,20 @@ def code_stays_tricked(n):
                         if nxt == lap[passes[0]][1]:
                             e['tail'] = round(e['tail'] + len(passes) / 12.0, 6)
                 if e is not None and e['credit'] is None and item in CREDIT_BY.get(n, {}):
-                    (po, pa), who, (ho, ha) = CREDIT_BY[n][item]
+                    _p, who, (ho, ha), _hot = CREDIT_BY[n][item]
                     fl = _flow(d, ev2, own_i, LAP_WALKS.get(n, {}).get(lap[rows_v[0] if prefix else i][0], True))
-                    end = next((t + x[2] for t, kind, x in fl
-                                if kind == 'part' and x[0] == po and x[1] == pa and x[2] is not None), None)
+                    lvf = Level(n)
+                    lvf.present = (set(lvi.present) - trick[item][1]) | trick[item][0]
+                    by = _by_first(n, d, item, fl, ev2, lvf, byi)
                     recs = d.tricks(ho, ha, who)
-                    if end is not None and recs:
-                        e['credit'] = _secs(end + 2 + recs[0][1])
+                    at = next((t for t, kind, x in by[1] if kind == 'part' and x[0] == ho and x[1] == ha), None) \
+                        if by is not None else None
+                    if at is not None and recs:
+                        t0 = by[0] + at - by[2]
+                        e['credit'] = _secs(t0 + RECORD_LAG + recs[0][1])
                         # (and the co-actor's action's jingles on its clock)
                         e['jingles'] = sorted(e['jingles'] + [
-                            _secs(end + 2 + jt) for jt in d.jingles(ho, ha, who)])
+                            _secs(t0 + RECORD_LAG + jt) for jt in d.jingles(ho, ha, who)])
                 if e is not None:
                     cont = TRICKED_CONT.get(n, {}).get(item)
                     if cont is not None and e['shout'] == -1:
@@ -4813,23 +5006,18 @@ def code_stays_tricked(n):
                                 if post is None and item in POST_BY.get(n, {}) \
                                         and item in CREDIT_BY.get(n, {}):
                                     # posted by the co-actor's own job his part
-                                    # starts (POST_BY): her sequence from the
-                                    # tick after the offer of his part's end
-                                    (po, pa), who, _h = CREDIT_BY[n][item]
-                                    endp = next((t + x[2] for t, kind, x in fl
-                                                 if kind == 'part' and x[0] == po and x[1] == pa
-                                                 and x[2] is not None), None)
+                                    # starts (POST_BY): her sequence's part
+                                    # with the behaviour, as its job ends
+                                    who = CREDIT_BY[n][item][1]
                                     lvf = Level(n)
                                     lvf.present = (set(lvi.present) - h1) | s1
-                                    evf, _nf = run_step(lvf, POST_BY[n][item], dict(byi), latch=1)
-                                    flf = _flow(d, evf, walked=False, actor=who)
-                                    first = next((t for t, kind, _x in flf if kind == 'part'), None)
-                                    pend = next((t + x[2] for t, kind, x in flf if kind == 'part'
+                                    by = _by_first(n, d, item, fl, ev2, lvf, byi)
+                                    pend = next((t + x[2] for t, kind, x in by[1] if kind == 'part'
                                                  and x[2] is not None
                                                  and (d._record(x[0], x[1], who) or (0, {}))[1].get('behavioractor') == actor),
-                                                None)
-                                    if endp is not None and first is not None and pend is not None:
-                                        post = endp + 2 + (pend - first)
+                                                None) if by is not None else None
+                                    if pend is not None:
+                                        post = by[0] + (pend - by[2])
                                 hr = HIT_FROM.get(n, {}).get(item)
                                 hat = HIT_AT.get(n, {}).get(item)
                                 hrun = _hit_run(n, d, ev2, actor, hr) if hr is not None else \
@@ -4888,6 +5076,25 @@ def code_stays_tricked(n):
                             evq, _nq = run_step(lvq, lap[i2][1], byq)
                             if any(x[0] in ('GO', 'DO', 'WAITEVENT', 'SHOUT', 'E6bd4', 'E6c2e', 'EA30')
                                    for x in evq):
+                                if not extra and i2 == rows_v[-1] and not LAP_WALKS.get(n, {}).get(lap[i2][0], True):
+                                    # ... and a last row that plays where he
+                                    # stands, under the icon the next
+                                    # station's step keeps: its ticks and
+                                    # that step's own before the first move
+                                    # (210's elephant: the take step
+                                    # 0x10019ddb finds Fifi fallen and plays
+                                    # `take1` alone — ICON fifi in 5424 on
+                                    # the original, the take and the two
+                                    # hides, the diving board's step in
+                                    # 5439, the first move in 5440)
+                                    flq = _flow(d, evq, walked=False)
+                                    k2 = (i2 + 1) % len(lap)
+                                    ic_q = (LAP_ICONS.get(n, {}).get(lap[i2][0]) or (None, None))[1]
+                                    ic_n = (LAP_ICONS.get(n, {}).get(lap[k2][0]) or (None, None))[0]
+                                    if ic_q is not None and ic_q == ic_n \
+                                            and not any(kind == 'unknown' for _t, kind, _x in flq):
+                                        e['lead_after'] = flq[-1][0] + 1
+                                        e['lead_parts'] = [(x[0], x[1], x[2]) for _t, kind, x in flq if kind == 'part']
                                 extra = 0
                                 break
                             extra += 1
@@ -5276,6 +5483,9 @@ def code_stays_tricked(n):
                           'linked_repair': round(crepair / 12.0, 6) if crepair is not None else None,
                           'linked_tail': _secs(_shout_tail(d, evc)),
                           'linked_hit': round(lift / 12.0, 6),
+                          # (where it stands her: the object's `<actor>`
+                          # hotspot her step's GoTo names, against the floor)
+                          'linked_hit_place': _hit_place(d, obj, actor),
                           'linked_after_hit': round(max(0, cstand + seen - lift - pays) / 12.0, 6),
                           'linked_extra': crecs[0][0],
                           'linked_extra_at': round(crecs[0][1] / 12.0, 6),

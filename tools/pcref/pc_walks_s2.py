@@ -139,7 +139,11 @@ STATIONS = {
           'MotherStart': {'Mother': 'bazar/shop'}},
     210: {'DeckChair': {'Rottweiler': 'beachleft/deckchair'},
           'DogBasket': {'Rottweiler': 'pool/fifi_sleep'},
-          'DogBasketPut': {'Rottweiler': 'pool/fifi_sleep'},
+          # (the put's step, 0x10019b20, walks him to the diving board's
+          # hotspot — 2 px right of the basket's and 4 higher — and puts her
+          # from there: the original's run, the goto to pool/divingboard, him
+          # at 649 / 236 for the `put`)
+          'DogBasketPut': {'Rottweiler': 'pool/divingboard'},
           'TurbanShop': {'Rottweiler': 'beachright/turbanshop'},
           'Elephant': {'Rottweiler': 'bar/elefant'},
           'OlgaMatBeach': {'Olga': 'beachleft/mat_olga_guarded'},

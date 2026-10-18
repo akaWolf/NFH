@@ -123,15 +123,32 @@ CLIPS = {202: {'Swimming': {'WaitSea': ('anim', 'neighbor', 'waitsea'),
         210: {'DeckChair': {'ChairEnter': ('beachleft_deckchair_guarded', 'enter', 'step'),
                             # tricked, the hedgehog chair's (0x1001964b)
                             'ChairHedgehogEnter': ('beachleft_deckchair_hedgehog', 'enter', 'wstep'),
-                            'ChairHedgeHogLeave': ('beachleft_deckchair_hedgehog', 'leave'),
+                            # (and the wrapper's end at its place, the
+                            # instant before the SHOUT: the leave built in
+                            # 5770 on the original, the shout2 in 5801)
+                            'ChairHedgeHogLeave': ('parts', (('beachleft_deckchair_hedgehog', 'leave'),
+                                                             ('ticks', 1))),
                             # the pole's linked variant: the chair's
                             # `electrify` between the two (0x1001964b's
                             # PRESENT pole_damaged)
                             'ChairElectrify': ('beachleft_deckchair_hedgehog', 'electrify'),
                             'ChairSun': ('bar', 0x100195a4, 4),
-                            'ChairWakeup': ('beachleft_deckchair_guarded', 'wakeup'),
+                            # (built by the bar's continuation in the bar's
+                            # done tick, its first update the tick after:
+                            # the bar done in 149 on the original, the
+                            # wakeup's five ticks 150-154)
+                            'ChairWakeup': ('beachleft_deckchair_guarded', 'wakeup', 'step'),
                             'ChairAwake': ('anim', 'beachleft/deckchair', 'awake'),
-                            'ChairLeave': ('beachleft_deckchair_guarded', 'leave')},
+                            # the call's step, 0x1001911e, sets its icon and
+                            # pushes the hideout's leave (a tick), runs again
+                            # in the leave's done tick and names the run's
+                            # step, 0x10019270, whose GoTo's first move is
+                            # the tick after its own (the original: ICON
+                            # mother in 312, the `leave` from 313, the step
+                            # again in 331, the goto in 332, the first move
+                            # in 333)
+                            'ChairLeave': ('parts', (('ticks', 1), ('beachleft_deckchair_guarded', 'leave'),
+                                                     ('ticks', 2)))},
               # at her chair he stands for her order: her order step
               # (0x10018682) polls for him at its `neighbor` hotspot
               # (fcn.1000e172) and plays `order`, whose behavior="order"
@@ -223,6 +240,11 @@ CREDIT_IN = {202: {'BeerMat': ('BeachCrabGetBeer', 'beachright_mat_hn_guarded_ma
 # (code_stays_tricked): its scene, SHOUT, repair and the co-actor's part are
 # written, the stand and the credit are the clip's (CLIPS, CREDIT_IN)
 CLIP_FLOWS = {214: ('Pistol',)}
+# the mobile clip of a part the visit's last row plays on the spot after the
+# tricked flow (lap_model_s2: `lead_parts`): {level: {item: {(object,
+# action): clip}}} — 210's elephant: the take of the fallen Fifi
+# (0x10019ddb, `take1`), the mobile's FifiTakeRight
+LEAD_CLIPS = {210: {'Elephant': {('fifi', 'take1'): 'FifiTakeRight'}}}
 # the linked trick's own record so far into the clip that plays the linked
 # variant's action carrying it (PCLinkedCreditInClip: 210's pole, electrify
 # on the chair's `electrify` tick 0, ChairElectrify)
@@ -494,9 +516,13 @@ def clip_secs(n):
                 # stand waits for — pushed without a first run as her step
                 # finds him there (fcn.10049216 at 0x100187ab), its first
                 # update a tick on — and the offer's tick, over so many clips
+                # (her step, run after his queue, finds him there in the
+                # tick of his last move: the job's first update is the tick
+                # his own step runs again in — the stand is the job and the
+                # offer's tick, 19 on the original: 392 to ICON fifi in 411)
                 t = d.job_ticks(src[1], src[2], src[3])
                 if t is not None:
-                    t = (1 + t + 1) / float(src[4])
+                    t = (t + 1) / float(src[4])
             else:
                 t = d.action_ticks(src[0], src[1])
                 if t is not None and len(src) > 2 and src[2] == 'step':
@@ -624,12 +650,12 @@ def write_tricked_keys(ov, n, clips):
     # linked trick's own record pays at (PCLinkedPaysAt)
     for k in ('PCUseSecondsTricked', 'PCUseSecondsLinked', 'PCShout', 'PCFixSeconds',
               'PCCreditAt', 'PCCreditAtLinked', 'PCShoutLinked', 'PCFixSecondsLinked',
-              'PCLinkedPaysAt', 'PCHitSeconds', 'PCHitSecondsLinked', 'PCResumeHeadSeconds',
+              'PCLinkedPaysAt', 'PCHitSeconds', 'PCHitSecondsLinked', 'PCHitPlaceLinked', 'PCResumeHeadSeconds',
               'PCExtraCoinLinked', 'PCExtraPaysAfterHit', 'PCExtraPaysAtLinked', 'PCTrickArm', 'PCTrickFire',
               'PCToiletPaysAt', 'PCToiletPlace', 'PCFixDepart', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun',
               'PCScene', 'PCSceneLinked', 'PCScenePre', 'PCJingleAt', 'PCJingleAtLinked', 'PCHitJinglesLinked',
               'PCUseSecondsCompound', 'PCCreditAtCompound', 'PCJingleAtCompound', 'PCExtraPaysAt',
-              'PCSecondTricked', 'PCLinkedAlone', 'PCIconLeadTricked'):
+              'PCSecondTricked', 'PCLinkedAlone', 'PCIconLeadTricked', 'PCIconLeadClip'):
         ov['patches'] = _strip_key(ov['patches'], k)
     sys.path.insert(0, HERE)
     import lap_model_s2
@@ -671,6 +697,17 @@ def write_tricked_keys(ov, n, clips):
             # no SHOUT in the tricked flow at all: no reaction
             _set_key(ov['patches'], item, 'PCShout', -1)
             _set_key(ov['patches'], item, 'PCFixSeconds', tr['repair'] or 0)
+        if tr.get('lead_after'):
+            # the visit's last row played on the spot after the flow, under
+            # the icon the next station's step keeps: its ticks and that
+            # step's own before the first move (PCIconLeadTricked), and the
+            # mobile clip of its part with the part's ticks (LEAD_CLIPS)
+            _set_key(ov['patches'], item, 'PCIconLeadTricked', round(tr['lead_after'] / 12.0, 6))
+            for o, a, t in tr.get('lead_parts') or ():
+                nm = LEAD_CLIPS.get(n, {}).get(item, {}).get((o, a))
+                if nm and t:
+                    _set_key(ov['patches'], item, 'PCIconLeadClip', [nm, round(t / 12.0, 6)])
+                    break
         if tr.get('hit'):
             # the co-actor's `fight` (the generic action's ticks)
             _set_key(ov['patches'], item, 'PCHitSeconds',
@@ -749,6 +786,9 @@ def write_tricked_keys(ov, n, clips):
             # (207's bill: 30 ticks from the lift's start, the
             # lift's job 31)
             _set_key(ov['patches'], item, 'PCHitSecondsLinked', {'Olga': tr['linked_hit']})
+            if tr.get('linked_hit_place'):
+                _set_key(ov['patches'], item, 'PCHitPlaceLinked',
+                         {ROLE[a]: v for a, v in tr['linked_hit_place'].items()})
             hj = {ROLE[a]: v for a, v in (tr.get('linked_hit_jingles') or {}).items() if v}
             if hj:
                 # the lift's own jingle records, from its start
@@ -929,6 +969,23 @@ def write_code_stays(ov, n, clips):
             if e.get('object') == item and 'PCUseSeconds' in st:
                 st.setdefault('PCWhenPrimed', {}).setdefault(primed, {})['PCUseSeconds'] = secs
                 break
+    # a tricked station's linked flow while another item stands primed
+    # (lap_model_s2.PRIMED_FLOWS: 210's basket with the pool drained) — the
+    # item's PCWhenPrimed arm: the stand, the SHOUT, the tail with the walk
+    # back and the leg after it; its third record's tick (PCExtraPaysAtLinked)
+    for item, (primed, fl) in sorted(lap_model_s2.primed_flows(n).items()):
+        for e in ov['patches']:
+            st = e.get('set') or {}
+            if e.get('object') == item and 'PCUseSecondsLinked' in st:
+                arm = st.setdefault('PCWhenPrimed', {}).setdefault(primed, {})
+                arm['PCUseSecondsLinked'] = fl['linked']
+                arm['PCShoutLinked'] = fl['shout']
+                arm['PCShoutTailLinked'] = fl['tail']
+                arm['PCPrimeSecondsTricked'] = fl['prime']
+                if len(fl['records']) > 2:
+                    st['PCExtraPaysAtLinked'] = fl['records'][2][1]
+                st.pop('PCShoutTailLinked', None)     # (the arm's own now)
+                break
     # a station's stay once its own trick has played (lap_model_s2.
     # FIRED_ARMS: 214's hatch, closed by the carpet flow's end) — the
     # visit's other arm, PCUseSecondsFired
@@ -991,6 +1048,7 @@ def _clip_icons(n, item, base, parts):
     before it (in their order); ICON_STEPS a step off the lap's rows"""
     import lap_model_s2
     cl = {}; prev = base
+    tparts = None
     for clip, spec in CLIPS[n][item].items():
         if not isinstance(spec, tuple) or not spec:
             continue
@@ -1018,6 +1076,13 @@ def _clip_icons(n, item, base, parts):
                 # a tricked variant's clip: the object's `_manip` in the
                 # same step (IsVariant's pick — 202's crab beer)
                 ic = parts[(spec[0].replace('_manip', ''), spec[1])]
+            elif len(spec) >= 2 and isinstance(spec[0], str):
+                # a part only a tricked step of the lap plays: the icon in
+                # effect there (lap_model_s2.tricked_part_icons — 210's
+                # hedgehog chair under the deck chair step's own icon)
+                if tparts is None:
+                    tparts = lap_model_s2.tricked_part_icons(n)
+                ic = tparts.get((spec[0], spec[1]))
         if ic is None:
             ic = prev
         if ic != base and _texture(ic):
