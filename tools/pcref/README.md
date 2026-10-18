@@ -450,6 +450,23 @@ ChairLeave / ChairWakeup / the hedgehog leave by their steps' ticks, a
 look loop as the bar's 182 ticks, her wait for him with no ticks after.
 `pc_walks_s2`: the basket's put walks him to the diving board's hotspot.
 
+2026-10-18, 213 whole. `pc_durations_others`: `POSTS_ROLE` (PCPostAtRole:
+a behaviour another actor's clip posts as its job ends — Olga's `enter`
+at the picnic boat posts him `boat`, her ride on the bull `leave` a tick
+before the clip's end); a WAITS_ROLE entry takes `tick` (what follows the
+held clip starts `then` after the mark: a behaviour posted in T is offered
+in T + 1 and the step it names runs in T + 2 — its GoTo's first move in
+T + 3, an action's first update in T + 2) and `inplace` (her script starts
+on the latch, no GoTo before it: she stands where level.xml puts her);
+a CLIPS_ROLE part takes `route` for the leave her next step's GoTo walks
+on from. `pc_durations_s2`: `BEHAVIOUR_AT` takes ('ticks', n) (the bull's
+controls post `bull` a tick in), the controls' second visit is two ticks
+(STAYS_CODE), `BEHAVIOUR_AT_END` is empty — the ride's end is Olga's own
+post. `lap_model_s2`: a `FIRED_ARMS` entry takes the class bytes the trick
+leaves (the bull behind the wall: +0x28, `look` on the visits after: 50
+ticks), `code_passes` runs a tricked item's step with its latch set (the
+sunk boat's step passes with its icon: PCPassAfter).
+
 `python3 tools/pcref/pc_arms.py [levels] [--all] [--summary]` is the arm
 audit of those scripts: per case, every path through its tests (IsVariant /
 IsTricked / isPresent / LOOKUP / INV / a class byte) with the steps' ticks

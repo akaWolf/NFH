@@ -5235,9 +5235,19 @@ instant's own tick, a post read the tick after) and its laps after them
 — eleven; and 210, where the Mother's clock is his (her bar's check of
 his chair, her way back from a fight as a walk of the original's), Fifi
 walks to the elephant before her attack and he takes her up again after
-his shout — twelve.
-Olga's clock and the Mother's on most levels, and the neighbour meeting a
-walking Woody, are the open part (runtime/README.md, the same section).
+his shout — twelve; then 201, the tutorial, which had no arm run until
+the runner clicked its welcome box: its two scripts, Woody's own ticks
+between them and the level's generator seeded as the run's; and 213, his
+script and Olga's answering each other on
+every lap — a GoTo built again by her post, the walk check reading the
+actors in the tick's order, the run down to a hotspot as the movement
+itself (36 ticks a round about Woody under the plant), the side of the
+fight's place by her x, the sunk boat's step passing in both scripts —
+all fourteen: every icon, arrival, first move, credit and pause of the
+neighbour's on the original's tick.
+Olga's clock and the Mother's on most levels, Woody's own walks past 201,
+and the neighbour meeting a walking Woody, are the open part
+(runtime/README.md, the same section).
 
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is
 the water turned back on after the neighbour has closed it: his lap-1

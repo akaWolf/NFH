@@ -222,8 +222,11 @@ CLIPS_ROLE = {207: {'DeckChair': ('Mother', {'MotherSitPillow': ('pool_deckchair
                     # picnic's `enter`, olga_enter) and out of it (0x100391cc on
                     # his `leave`: hers, olga_leave) — held inside until then
                     # (WAITS_ROLE)
+                    # (her `leave` is her list's last: the bull's step runs
+                    # in its done tick and its GoTo moves her the tick after —
+                    # the `leave` from 808, her first move in 833: `route`)
                     'BoatPicnic': ('Olga', {'PicnicEnter': ('bottomright_picnic', 'enter', 'step'),
-                                            'PicnicLeave': ('bottomright_picnic', 'leave')})}}
+                                            'PicnicLeave': ('bottomright_picnic', 'leave', 'route')})}}
 
 
 # level -> mobile item -> {the item's clip: the PC's part} — an item's own
@@ -267,13 +270,27 @@ WAITS_ROLE = {210: {'CallRTMother': ('Mother', {'clip': 'MotherStandDownInfinite
               # BoatPicnic's end), at the bull until `bull`, posted as he
               # arrives at its controls (0x10037f5e) — the first of the two
               # MechanicalBullControls visits (`visit`: his list's first)
+              # On the original's ticks (2026-12-26, the arm run): a behaviour
+              # posted in T is offered in T + 1, her handler takes it there and
+              # the step it names runs in T + 2 — its GoTo, the first move in
+              # T + 3 (`boat` in 434, her first move in 437; 1975 and 1978),
+              # or its action's first update (`bull` in 1122, her ride's
+              # animation from 1124; his `leave` is posted in 806 with his
+              # next step's GoTo, whose first move — the stay's end here — is
+              # 807, her own `leave` from 808). `tick`: the wait ends on that
+              # tick, the clip or the walk after it `then` after the mark.
+              # `inplace`: her script starts on the latch — no GoTo before
+              # it: until the first `boat` she stands where level.xml puts
+              # her (1106 / 1079), not at the towel's hotspot (1140 / 1092,
+              # where the ride's step walks her back to: 55 moves to the
+              # picnic on the first lap, 63 from then on)
               213: {'OlgaBackTowel': ('Olga', {'clip': 'Workout', 'role': 'Rottweiler', 'item': 'Tortilla',
-                                               'at': 'start', 'then': 0.0}),
+                                               'at': 'start', 'then': 0.25, 'tick': True, 'inplace': True}),
                     'BoatPicnic': ('Olga', {'clip': 'PicnicWait', 'role': 'Rottweiler', 'item': 'BoatPicnic',
-                                            'then': 0.0}),
+                                            'then': 0.083333, 'tick': True}),
                     'MechanicalBullWait': ('Olga', {'clip': 'OlgaStandUpInfinite', 'role': 'Rottweiler',
                                                     'item': 'MechanicalBullControls', 'at': 'start',
-                                                    'visit': 0, 'then': 0.0})},
+                                                    'visit': 0, 'then': 0.166667, 'tick': True})},
               # 214's Olga at the bouquet (0x1003c19e) until his `use` of it
               # posts `flowers` — her handler (0x1003c37a) pushes her own `wait`
               # (`then_action`, its job's ticks) before the pillar step;
@@ -285,6 +302,18 @@ WAITS_ROLE = {210: {'CallRTMother': ('Mother', {'clip': 'MotherStandDownInfinite
 # {level: {item: (role, {clip: seconds})}}: the marks role_clips reads off the
 # `put` of a clip's parts (PCPutAtRole)
 PUTS = {}
+# level -> mobile item -> (role, {clip: behaviour}): a behaviour another
+# actor's clip posts as its job ends (PCPostAtRole: the clip's seconds and
+# the behaviour) — 213's Olga, the picnic's `enter` (olga_enter:
+# behavior="boat" on the neighbour, me_c2's objects.xml): his picnic step
+# runs again on it (runtime World.pc_post)
+# ... and the ride on the bull (bottomleft/bullride_olga `use`: behavior=
+# "leave" on the neighbour, whose controls step waits for it): the clip has
+# her next step's tick after the job — the offer a tick before its end
+# (the post in 1206 on the original, her first move in 1208; a clip's
+# behaviour with its ticks from the clip's end)
+POSTS_ROLE = {213: {'BoatPicnic': ('Olga', {'PicnicEnter': 'boat'}),
+                    'MechanicalBull': ('Olga', {'BullRide': ('leave', -1)})}}
 
 
 def item_clips(n):
@@ -643,7 +672,7 @@ def main(argv):
                 ov['patches'].append({'object': am, 'component': 'ActionManager',
                                       'set': {'ActionStartIndex': k, 'LoopFromStartIndex': False}})
             ov['patches'] = _strip_key(ov.get('patches', []), 'PCUseSecondsRole')
-            for k in ('PCSitSeconds', 'PCSleepSeconds', 'PCGetUpSeconds', 'PCClipSecondsRole', 'PCWaitForRole',
+            for k in ('PCSitSeconds', 'PCSleepSeconds', 'PCGetUpSeconds', 'PCClipSecondsRole', 'PCWaitForRole', 'PCPostAtRole',
                       'PCItemClipSeconds', 'PCPutAtRole'):
                 ov['patches'] = _strip_key(ov['patches'], k)
             for item, cl in iclips.items():
@@ -652,6 +681,12 @@ def main(argv):
                 _set_key(ov['patches'], item, 'PCClipSecondsRole', {role: cl})
             for item, (role, cl) in PUTS.get(n, {}).items():
                 _set_key(ov['patches'], item, 'PCPutAtRole', {role: cl})
+            for item, (role, posts) in POSTS_ROLE.get(n, {}).items():
+                cl = rclips.get(item, (None, {}))[1]
+                _set_key(ov['patches'], item, 'PCPostAtRole',
+                         {role: {c: ([cl[c], b] if isinstance(b, str)
+                                     else [round(cl[c] + b[1] / 12.0, 6), b[0]])
+                                 for c, b in posts.items() if c in cl}})
             for item, (role, wt) in rwaits.items():
                 wt = dict(wt)
                 if 'then_action' in wt:

@@ -73,7 +73,12 @@ for i, (t, ic) in enumerate(icons):
     gs = [g for g in gotos if t <= g[0] < t1]
     arr = None
     if gs:
-        arr = next((g[0] for g in gs[1:] if g[1] == gs[0][1] and g[2] == gs[0][2] and g[0] > gs[0][0]), None)
+        # (the step's GoTo called again with the walk still under way is the GoTo issued again, not the
+        # arrival: 213's picnic step on Olga's `boat` — he moves on within two ticks of it)
+        # (the same call site, whatever variant of the object it names by then: the picnic step re-picks
+        # picnic_manip once Woody's termites are in)
+        reps = [g[0] for g in gs[1:] if g[1] == gs[0][1] and g[0] > gs[0][0]]
+        arr = next((t0 for t0 in reps if not [m for m in mv if t0 <= m <= t0 + 2]), reps[0] if reps else None)
         if arr is not None and not [m for m in mv if m < arr]:
             # a GoTo that found him on the hotspot (no move before the step's second run): the stay began
             # with the icon — the step's own actions run between its two GoTo calls (212's bench: `enter`)

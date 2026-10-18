@@ -489,8 +489,9 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   actor, `goto` / SHOUT / credit / bar events; `tickcmp.py` takes
   `--role=Mother|Olga`, `--bars`, `--rage`): `visits.py <n> <tag>
   [--role=Mother] [--sum] [--off]` a line an icon change — the original's
-  ICON, first move and arrival (the step's second `goto` from the same call
-  site: the tick after the last move) beside the port's bubble, `moving`
+  ICON, first move and arrival (the step's `goto` from the same call site
+  again with no move in the two ticks after it: the tick after the last
+  move — a GoTo built again on the way is not one) beside the port's bubble, `moving`
   and `using` rows, the icons aligned by name, then the credits; `legs.py
   <n> [tag]` the same by station ({difference in ticks: visits} per walk
   and per stay: a rule or a key shows as the same ticks on every untricked
@@ -498,7 +499,11 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   the arrival, the credits and the SHOUT's call from it, the animations
   after it, the next ICON — beside the item's keys in ticks (what
   tools/pcref/measured_s2.json is measured with); `walks.py <n> <tag>
-  [role]` an actor's walks in order, the start and the length (Olga has no
+  [role]` an actor's walks paired by time, the start and the end — the
+  original's runs of moves inside one walk of the port's are its legs (a
+  door pass stands the actor between two), a run the port plays as a
+  clip's part pairs with nothing, and the last line counts them: walks
+  paired, off their ticks, alone on either side (Olga has no
   bubble to pair; `Woody` his own — a scene's pause cuts a walk on both
   sides, his arrival is the last frame of his last move's tick, and an
   actor the records first show under way, the moving flag 0x80000 up, made

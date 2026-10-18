@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""walks.py <level> <tag> [Olga|Mother|Rottweiler|Woody] — an actor's walks on both sides in order: the
+"""walks.py <level> <tag> [Olga|Mother|Rottweiler|Woody] — an actor's walks on both sides, paired by time: the
 original's runs of moved ticks (the first move, the arrival = the last move + 1, the places), the port's
-`moving` -> `using` rows of a replay made with NFH_STATE_EVERY=1 — the start and the length, port minus
-PC. For the actors with no bubble to pair (Olga)."""
+`moving` -> `using` rows of a replay made with NFH_STATE_EVERY=1 — the start and the end, port minus PC.
+For the actors with no bubble to pair (Olga)."""
 import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'pcref')); sys.path.insert(0, os.path.join(ROOT, 'tools', 'pcoracle'))
@@ -56,11 +56,35 @@ for l in open(os.path.join(pod, 'state.jsonl')):
             te = float(int(t) + 1) if (ROLE == 'Woody' and abs(t - int(t) - 0.8) < 0.01) else t
             po.append((start, te, rt['item'], st)); start = None
     prev = st
-print('%d %s %s: %d PC walks, %d port walks' % (n, tag, ROLE, len(pc), len(po)))
-for k in range(max(len(pc), len(po))):
-    a = pc[k] if k < len(pc) else None; b = po[k] if k < len(po) else None
-    la = (a[1] - a[0] + 1) if a else None; lb = (b[1] - b[0]) if b else None
-    print('%3d  PC %6s..%-6s (%4s) %-22s | port %8s..%-8s (%6s) %-16s %-6s | start %s len %s' % (
-        k, a[0] if a else '-', (a[1] + 1) if a else '-', la if a else '-', ('%s->%s' % (pos_at.get(a[0]), pos_at.get(a[1] + 1))) if a else '',
-        ('%.1f' % b[0]) if b else '-', ('%.1f' % b[1]) if b else '-', ('%.1f' % lb) if b else '-', (b[2] or '') if b else '', b[3] if b else '',
-        ('%+.1f' % (b[0] - a[0])) if a and b else '-', ('%+.1f' % (lb - la)) if a and b else '-'))
+# (paired by time: the original's runs of moves inside one walk of the port's are that walk's legs — a door
+# pass stands the actor between two of them, its clips inside one `moving` of the port's; a run the port
+# plays as a clip's part — a co-actor's way to her fight — pairs with nothing)
+used = set(); rows = []
+for b in po:
+    legs = [i for i, a in enumerate(pc) if a[1] + 1 > b[0] - 0.01 and a[0] < b[1] + 0.01 and i not in used]
+    used.update(legs)
+    rows.append((b[0], legs, b))
+for i, a in enumerate(pc):
+    if i not in used: rows.append((a[0], [i], None))
+rows.sort(key=lambda x: x[0])
+off = alone_pc = alone_po = 0
+out = []
+for _t, legs, b in rows:
+    a0 = pc[legs[0]][0] if legs else None; a1 = (pc[legs[-1]][1] + 1) if legs else None
+    place = ('%s->%s' % (pos_at.get(a0), pos_at.get(a1))) if legs else ''
+    if b is None:
+        alone_pc += 1
+        out.append('  PC %6s..%-6s (%4s) %-28s | (the original alone)' % (a0, a1, a1 - a0, place))
+        continue
+    if not legs:
+        alone_po += 1
+        out.append('  PC %6s  %-6s  %4s  %-28s | port %8.1f..%-8.1f (%6.1f) %-18s %-6s | (the port alone)' % (
+            '-', '-', '', '', b[0], b[1], b[1] - b[0], b[2] or '', b[3]))
+        continue
+    ds, de = b[0] - a0, b[1] - a1
+    off += 1 if (abs(ds) > 0.01 or abs(de) > 0.01) else 0
+    out.append('  PC %6s..%-6s (%4s) %-28s | port %8.1f..%-8.1f (%6.1f) %-18s %-6s | start %+.1f end %+.1f%s' % (
+        a0, a1, a1 - a0, place, b[0], b[1], b[1] - b[0], b[2] or '', b[3], ds, de,
+        ('  (%d legs: %s)' % (len(legs), ' '.join('%d..%d' % (pc[i][0], pc[i][1] + 1) for i in legs))) if len(legs) > 1 else ''))
+print('\n'.join(out))
+print('%d %s %s: %d walks paired, %d off their ticks; alone: PC %d, port %d' % (n, tag, ROLE, len(po) - alone_po, off, alone_pc, alone_po))

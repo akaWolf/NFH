@@ -2183,18 +2183,31 @@ PRIMED_ARMS = {207: {'Bartender': ('Bartender', (('bar_bar', 'bar_bar_whiskey'),
 # step's SWITCH), and the hatch step's IsVariant picks the closed hatch from
 # then on: its `use`, 41 ticks' job — on the original the arrival in 2248,
 # the shower's ICON in 2290
+# 213's bull at the limber wall: the tricked flow (horseshoe, bull_manip,
+# `crash`) sets the class's byte +0x28 and from then on the step, with
+# bull_manip still in the scene, plays the wall's `look` where the lap plays
+# its `use` (0x10038ab4: `cmp byte [this + 0x28]`; a third entry: the class
+# bytes the played trick leaves) — on the original the arrival in 5357 and
+# ICON carnivore in 5407, 50 ticks for the lap's 44
 FIRED_ARMS = {214: {'Hatch': ((('bottomright_hatch_open', 'bottomright_hatch_closed'),),
-                              [(None, 'hatch_closed', 'use')])}}
+                              [(None, 'hatch_closed', 'use')])},
+              213: {'LiveBull': ((('midleft_bull', 'midleft_bull_manip'),),
+                                 [(None, 'limberwall', 'look')], {'obj0x28': 1})}}
 
 
 def code_stays_fired(n):
     """{mobile item: the stay's seconds} of FIRED_ARMS: code_stays with the
-    played trick's presence in the lap and the arm's parts paired"""
+    played trick's presence (and class bytes) in the lap and the arm's parts
+    paired"""
     out = {}
-    for item, (present, pairs) in FIRED_ARMS.get(n, {}).items():
-        lp, pr = LAP_PRESENT.get(n), PAIRS[n][item]
+    for item, arm in FIRED_ARMS.get(n, {}).items():
+        present, pairs = arm[0], arm[1]
+        by = arm[2] if len(arm) > 2 else None
+        lp, pr, lb = LAP_PRESENT.get(n), PAIRS[n][item], LAP_BYTES.get(n)
         LAP_PRESENT[n] = tuple(lp or ()) + tuple(present)
         PAIRS[n][item] = list(pairs)
+        if by:
+            LAP_BYTES[n] = dict(lb or {}, **by)
         try:
             v = code_stays(n).get(item)
         finally:
@@ -2203,6 +2216,11 @@ def code_stays_fired(n):
                 del LAP_PRESENT[n]
             else:
                 LAP_PRESENT[n] = lp
+            if by:
+                if lb is None:
+                    del LAP_BYTES[n]
+                else:
+                    LAP_BYTES[n] = lb
         if v is not None:
             out[item] = v
     return out
@@ -2351,7 +2369,9 @@ def code_passes(n):
         lv = Level(n)
         lv.present = (set(lv.present) - set(hidden)) | set(shown)
         by = dict(LAP_BYTES.get(n) or {})
-        _ev, nx = run_step(lv, step, by)
+        # (a step that waits on a behaviour before it builds its list —
+        # 213's picnic, on Olga's `boat` — is taken with it there)
+        _ev, nx = run_step(lv, step, by, latch=1)
         k = 0
         while nx and nx not in stepset and k < 6:
             _e, nx = run_step(lv, nx, by, unknown=1, streq=1)

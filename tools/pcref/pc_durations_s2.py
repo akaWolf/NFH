@@ -307,20 +307,28 @@ POSTS = {202: {'BeerMat': ('BeachGetUp', 'beachright_mat_hn_guarded', 'leave', '
 # (her step 0x10025b2a gets her off the mat); 213's controls, whose step posts
 # `bull` to Olga as he arrives, before the controls' `use` (0x10037f5e): the
 # offer's tick alone
+# (213, on the original's ticks: `bull` in 1122, the ride's action built in
+# the offer's tick and its animation from the tick after, 1124 — ('ticks',
+# n): so many more)
 BEHAVIOUR_AT = {205: {'OlgaMatBeach': [('neighbor', 'talk', 'neighbor')]},
-                213: {'MechanicalBullControls': []}}
+                213: {'MechanicalBullControls': [('ticks', 1)]}}
 # another actor's use whose action posts a behaviour as its job ends: the
 # seconds from the use's end (its clip paced to the action's frames) to the
 # offer — the job's ticks past the frames and the offer's tick
 # (PCBehaviourAtEnd): 213's ride, `leave` to the neighbour, whose controls
 # step waits for it (the latch +0x20)
-BEHAVIOUR_AT_END = {213: {'MechanicalBull': ('bottomleft_bullride_olga', 'use', 'olga')}}
+# (213's is the clip's own post since 2026-12-26: pc_durations_others
+# POSTS_ROLE — the offer comes a tick before her use's end)
+BEHAVIOUR_AT_END = {}
 # stays read from the level script where the video's pairing had split a
 # span: {item: [the parts of each visit] or None (no stay of its own)} —
 # 213's bull (the controls step 0x10037e80: the controls' `use`, activate;
 # then the step that waits for Olga's `leave`, a one-tick pass once it is
-# set; the mobile's wait between them ends on her ride's end, no stay)
-STAYS_CODE = {213: {'MechanicalBullControls': [[('bottomleft_bullride_controls', 'use')], [('ticks', 1)]],
+# set — the pass's tick and the next step's own, its ICON, before the first
+# move: the post in 1206 on the original, the pass in 1207, ICON washingtub
+# in 1208, the move in 1209; the mobile's wait between them ends on her
+# ride's post, no stay)
+STAYS_CODE = {213: {'MechanicalBullControls': [[('bottomleft_bullride_controls', 'use')], [('ticks', 2)]],
                     'MechanicalBullControlsWait': None}}
 MIN_STAY = 0.5
 
@@ -591,7 +599,7 @@ def behaviour_at(n):
     d = lap_model_s2.Data(n)
     out = {}
     for item, parts in BEHAVIOUR_AT[n].items():
-        t = [d.job_ticks(*p) for p in parts]
+        t = [p[1] if p[0] == 'ticks' else d.job_ticks(*p) for p in parts]
         if None not in t:
             out[item] = round((sum(t) + 1) / 12.0, 6)
     return out
