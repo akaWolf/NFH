@@ -249,7 +249,7 @@ class Item:
                  'pc_slip_secs', 'pc_surprise_secs', 'pc_fire_wait', 'pc_grab_secs', 'pc_grab_secs_tricked', 'pc_fix_use_secs', 'pc_tool_use_secs', 'pc_tool_shout', 'pc_tool_repair',
                  'pc_return_secs', 'pc_icon_lead', 'pc_icon_lead_tricked', 'pc_icon_lead_clip', 'pc_icon_clip', 'pc_icon', 'pc_icon_sched', 'pc_icon_clips', 'pc_icon_clip_at', 'pc_scene_clip', 'pc_icon_arrive', 'pc_icon_role', 'pc_icon_clips_role', 'pc_hurt_icon',
                  'pc_station_ends_on_trick', 'pc_run_to', 'pc_minigame_ticks', 'pc_minigame_levels',
-                 'pc_minigame_failed', 'pc_minigame_failed_ticks', 'pc_behaviour_at', 'pc_post_at', 'pc_behaviour_at_end', 'pc_minigame_failed_clip', 'pc_minigame_lift', 'pc_sit_secs', 'pc_sleep_secs', 'pc_getup_secs',
+                 'pc_minigame_failed', 'pc_minigame_failed_ticks', 'pc_behaviour_at', 'pc_post_at', 'pc_post_at_role', 'pc_regoto_pending', 'pc_behaviour_at_end', 'pc_minigame_failed_clip', 'pc_minigame_lift', 'pc_sit_secs', 'pc_sleep_secs', 'pc_getup_secs',
                  'pc_clip_secs', 'pc_clip_secs_tricked', 'pc_clip_secs_role', 'pc_wait_for', 'pc_wait_for_role',
                  'pc_put', 'pc_put_at_role', 'pc_began', 'pc_mark_index', 'pc_item_clip_secs', 'pc_cut_pending', 'pc_trick_return', 'pc_return_on',
                  'pc_credit_in_clip', 'pc_linked_credit_in_clip', 'pc_plain', 'pc_pair', 'pc_pair_next', 'pc_pair_play', 'pc_credited', 'pc_credit_overflow',
@@ -1141,6 +1141,13 @@ class Item:
         # repair still to come), where the mobile starts the cry with his
         # next action (ActionManager.KidActions: the Rake's start)
         self.pc_post_at = dict(d.get('PCPostAt') or {})
+        # ... and another actor's clip here ({role: {clip: [seconds,
+        # behaviour]}}: 213's Olga, her picnic `enter` posts `boat` to the
+        # neighbour as its job ends; PCPostAtRole)
+        self.pc_post_at_role = dict(d.get('PCPostAtRole') or {})
+        # a behaviour his step here waits for has come before the step
+        # (World.pc_post: 213's `boat`)
+        self.pc_regoto_pending = False
         # and after its use's end, the action's job end and the offer's tick
         # (213's ride: `leave` to the neighbour; PCBehaviourAtEnd)
         self.pc_behaviour_at_end = d.get('PCBehaviourAtEnd')

@@ -3744,7 +3744,8 @@ class Pawn:
             # the PC profile's timed steps and holds (_pc_departure_step,
             # _pc_hop_steps, the station approach)
             # (a tick the walk step's check holds counts on neither: _pc_run_check)
-            if 'pc_secs' in self._step and not self._step.get('pc_wait'):
+            if 'pc_secs' in self._step and not self._step.get('pc_wait') \
+                    and not self._step.get('pc_arr_hold'):
                 self._pc_step_t += dt
             if ('pc_prehold' in self._step or self._step.get('pc_holding')) and not self._step.get('pc_wait'):
                 self._pc_hold_t += dt
@@ -3823,8 +3824,31 @@ class Pawn:
         if k <= 0 or x0 == x1:
             return x0
         sg = 1 if x1 > x0 else -1
+        rs = fl.get('resume')
+        if rs is not None and k > rs[0]:
+            # (on from a stand the walk step's check left him in: the first
+            # step the `start` px longer again — _pc_floor_resume)
+            return rs[1] + sg * min(abs(x1 - rs[1]), rec[2][0 if sg > 0 else 1] + rec[0] * (k - rs[0]))
         st = rec[2][0 if sg > 0 else 1] if fl.get('start') else 0
         return x0 + sg * min(abs(x1 - x0), st + rec[0] * k)
+
+    def _pc_floor_resume(self, fl, k, x, rec):
+        """a floor stretch goes on after a tick with no move: the step the
+        check stopped cleared the mover's flag and left him in the stand
+        facing his way (0x1000986d), so the step that goes is the gait
+        record's `start` px longer (0x10009332), as a movement's first — the
+        stretch's ticks from here are fewer by what that saves. 213 on the
+        original: the neighbour off the bull's controls behind Olga on her
+        way down to the same floor line — 182 / 1100 in 1226, three ticks
+        there, 198 in 1230 and eight a tick to the stairs' 360, a tick
+        sooner than eight a tick all the way"""
+        fl['resume'] = (k, x)
+        fl.pop('stood', None)
+        sg = 1 if fl['x1'] > fl['x0'] else -1
+        rem = abs(fl['x1'] - x)
+        ticks = (1 + -(-max(rem - rec[0] - rec[2][0 if sg > 0 else 1], 0) // rec[0])) if rem else 0
+        if isinstance(fl.get('secs'), (int, float)):
+            fl['secs'] = (k + ticks) / pcprofile.TICKS_PER_SECOND
 
     def _pc_place(self):
         """the pawn as the walk step's check finds it (GameLogic.dll
@@ -3855,6 +3879,21 @@ class Pawn:
                 if rec is not None:
                     k = int(fl.get('el', 0.0) * pcprofile.TICKS_PER_SECOND + 1e-6)
                     return self._pc_mark_x(fl, k, rec), fy, walking
+            arr = st.get('pc_arr') if self.state == self.WALK else None
+            if arr is not None:
+                # the run to the station's hotspot as its movement has come
+                # (_pc_arrive_check): on its way, or stood by a check
+                return arr['cur'][0], arr['cur'][1], walking and arr['moved']
+            run0 = st.get('pc_run0') if self.state == self.WALK else None
+            if run0 is not None and ('pc_secs' in st or 'pc_prehold' in st):
+                # the run off a station to the floor line, as far as its
+                # ticks have come (_pc_run_check)
+                rec = pcprofile.s2_walk_rec(self.role, self._pc_gait(), self.sneaking)
+                if rec is not None:
+                    t = self._pc_step_t if 'pc_secs' in st else self._pc_hold_t
+                    x0, px0 = int(round(run0[0])), int(round(run0[1]))
+                    gone = min(abs(px0), rec[1] * int(t * pcprofile.TICKS_PER_SECOND + 1e-6))
+                    return x0, fy + px0 + (gone if px0 < 0 else -gone), walking
             it = st.get('item') if st.get('kind') == 'item' else None
             ap = it.pc_approach.get(self.role) if it is not None else None
             if ap and (self.state == self.ITEM_CLIMB or 'pc_secs' in st):
@@ -3917,10 +3956,82 @@ class Pawn:
                     or p.role not in ('Woody', 'Rottweiler', 'Mother', 'Olga'):
                 continue
             seen.append(p)
-            pl = p._pc_place()
+            # (an actor whose queue runs before this one's in a tick has
+            # made its move of the tick: level.xml's order, Pawn.pc_order)
+            ahead = self.pc_order is not None and p.pc_order is not None and p.pc_order < self.pc_order
+            pl = p._pc_place_ahead() if ahead else p._pc_place()
             if pl is not None:
                 others.append((pl[0], pl[1], pl[2], p))
         return others
+
+    def _pc_place_ahead(self):
+        """the pawn's place (_pc_place) once its move of the tick under way
+        is made — what the check of an actor later in the tick's order
+        finds: on a floor stretch or a run off a station the next tick's
+        place, unless its own check has stopped the step (or, its turn of
+        this frame still to come, would: _pc_walk_peek). 213 on the
+        original: the neighbour behind Olga along the floor at the bull,
+        stood while she is within 50 px of his next place — at 242 after her
+        move of 1229 still, at 250 after 1230's not — three ticks; by her
+        places of the tick before, four"""
+        pl = self._pc_place()
+        st = self._step
+        if pl is None or not pl[2] or st is None or self.state != self.WALK or not pcprofile.SEASON2:
+            return pl
+        rec = pcprofile.s2_walk_rec(self.role, self._pc_gait(), self.sneaking)
+        if rec is None:
+            return pl
+        ran = self._move_frame == pcprofile.FRAME
+        fl = st.get('pc_floor')
+        if fl is not None and 'x0' in fl and 'pc_secs' not in st and 'pc_prehold' not in st \
+                and st.get('pc_arr') is None and st.get('pc_hop') is None and not st.get('pc_holding'):
+            el = fl.get('el', 0.0)
+            # (its tick's frames so far: the count is whole at the frame
+            # its own check runs in)
+            k = int((el - (pcprofile.FRAME_DT if ran else 0.0)) * pcprofile.TICKS_PER_SECOND + 1e-6)
+            if not ran and int(round(el * 60.0)) % 5 == 0 and fl.get('chk') != k \
+                    and self._pc_walk_peek(st, fl, k, rec):
+                return pl[0], pl[1], False
+            sg = 1 if fl['x1'] > fl['x0'] else -1
+            if fl.get('stood') == k:
+                x = pl[0] + sg * min(abs(fl['x1'] - pl[0]), rec[2][0 if sg > 0 else 1] + rec[0])
+            else:
+                x = self._pc_mark_x(fl, k + 1, rec)
+            return x, pl[1], True
+        run0 = st.get('pc_run0')
+        if run0 is not None and ('pc_secs' in st or 'pc_prehold' in st) and st.get('pc_arr') is None:
+            t = (self._pc_step_t if 'pc_secs' in st else self._pc_hold_t) - (pcprofile.FRAME_DT if ran else 0.0)
+            z = self.pc_room()
+            room = getattr(z, 'pc_room', None) if z is not None else None
+            if room is not None:
+                x0, px0 = int(round(run0[0])), int(round(run0[1]))
+                gone = min(abs(px0), rec[1] * (int(t * pcprofile.TICKS_PER_SECOND + 1e-6) + 1))
+                return x0, room['floor'] + px0 + (gone if px0 < 0 else -gone), True
+        return pl
+
+    def _pc_walk_peek(self, st, fl, k, rec):
+        """would the walk step's check stop this pawn's step of the tick
+        (_pc_walk_check, with nothing changed)? For an actor that asks
+        before this pawn's turn of the frame"""
+        z = self.pc_room()
+        room = getattr(z, 'pc_room', None) if z is not None else None
+        if room is None or st.get('pc_wait'):
+            return bool(st.get('pc_wait'))
+        fy = room['floor']
+        cur = (self._pc_mark_x(fl, k, rec), fy)
+        sg = 1 if fl['x1'] > fl['x0'] else -1
+        if fl.get('stood') == k:
+            nxt = (cur[0] + sg * min(abs(fl['x1'] - cur[0]), rec[2][0 if sg > 0 else 1] + rec[0]), fy)
+        else:
+            nxt = (self._pc_mark_x(fl, k + 1, rec), fy)
+        if nxt == cur:
+            return False
+        others = self._pc_check_others(z, fl.get('passed') or ())
+        if not others:
+            return False
+        got, _by = pcprofile.s2_walk_check(cur, nxt, [(fl['x1'], fy)], (fl['x1'], fy + (fl.get('ty') or 0)), fy,
+                                           (room['x1'], room['x2']), rec, others)
+        return got is None
 
     def _pc_run_check(self, st, run0, t):
         """the walk step's check (_pc_walk_check) over the run a walk leaves
@@ -3983,6 +4094,120 @@ class Pawn:
         if t1 > t0:
             st['pc_wait'] = 5 * (t1 - t0)
 
+    def _pc_regoto(self):
+        """a GoTo issued again while its walk is under way (the step run
+        again on a behaviour it waits for): the new movement's first move
+        is the tick after — a tick with no move —, and inside a door's
+        pass it first goes back to the door's `<actor>` hotspot, as many
+        steps as the pass has made, and makes them again; the step back
+        onto the hotspot and the pass's first are one tick. 213 on the
+        original, Olga's `boat` in 515 and in 2064: the neighbour on his way
+        down to the stairs at 1030 / 742 stands tick 516, 745 a tick late;
+        three steps into the pass at 769 (the hotspot 760) he stands 2065,
+        is back at 766 and 763, at 763 again, 766, 769 and goes on in 2071 —
+        six ticks. Stood out here: the mobile scene's pass has no way back"""
+        st = self._step
+        if st is None or self.state != self.WALK:
+            return
+        k = 0
+        run = st.get('pc_hold_run')
+        if run is not None and st.get('pc_holding') and st.get('pc_nb') is not None:
+            # (on the `in` run: its ticks so far against the hotspot's)
+            # (the run's clock is a frame short of its ticks at a frame's
+            # start: it counts from the frame after the one it began in)
+            e = int((self._pc_hold_t + pcprofile.FRAME_DT) * pcprofile.TICKS_PER_SECOND + 1e-6)
+            nb = int(round(st['pc_nb'] * pcprofile.TICKS_PER_SECOND))
+            k = e - nb + 1 if e >= nb else 0
+        elif st.get('pc_hop') is not None:
+            # (in the straight movement: the whole `in` run's steps past the
+            # hotspot and the movement's own)
+            p = st['pc_hop'].pc_pass.get(self.role) or {}
+            gait = self._pc_gait()
+            t_in = pcprofile.s2_pass_ticks(self.role, gait, pc_pass_piece(p, 'in'), self.sneaking) or 0
+            t_nb = pcprofile.s2_pass_ticks(self.role, gait, {'in': pc_pass_piece(p, 'in').get('nb', 0)},
+                                           self.sneaking) or 0
+            pc = st.get('pc_piece') or {}
+            k = t_in - t_nb + 1 + int(pc.get('el', 0.0) * pcprofile.TICKS_PER_SECOND + 1e-6)
+        cost = 2 * k if k > 0 else 1
+        if os.environ.get('NFH_DETOUR_LOG'):
+            print('REGOTO t=%.2f %s: %d steps into the pass, %d ticks (step %s)' % (
+                getattr(self.world, 'time', -1), self.role, k, cost,
+                {x: st[x] for x in ('kind', 'pc_holding', 'pc_nb', 'pc_hold') if x in st}), flush=True)
+        # (set before the pawns move in this frame: _pc_walk_check counts
+        # the frame it clears the wait in)
+        st['pc_wait'] = st.get('pc_wait', 0) + 5 * cost + 1
+
+    def _pc_arrive_begin(self, st):
+        """the run a walk ends by, from the room's floor line to the
+        station's hotspot, as a movement of the PC's own (_pc_arrive_check):
+        its place and waypoints, tick for tick"""
+        if self.role == 'Woody' or not pcprofile.SEASON2:
+            return
+        it = st.get('item')
+        ap = it.pc_approach.get(self.role) if it is not None else None
+        z = self.pc_room()
+        room = getattr(z, 'pc_room', None) if z is not None else None
+        if not ap or room is None or pcprofile.s2_walk_rec(self.role, self._pc_gait(), self.sneaking) is None:
+            return
+        x, fy = pc_ap_x(ap, it), room['floor']
+        st['pc_arr'] = {'cur': (x, fy), 'target': (x, fy + (pc_ap_px(ap, it) or 0)), 'wps': [],
+                        'f': 0, 'live': False, 'moved': True, 'done': None}
+
+    def _pc_arrive_check(self, st):
+        """the walk step's check (_pc_walk_check) over the run a walk ends
+        by — from the floor line down or up to the station's hotspot, which
+        the mobile scene stands out: the movement's own places, a tick each
+        (pcprofile.s2_walk_next / s2_walk_check on the room's actors as they
+        stand that tick). A walking actor in the box ahead costs the tick. A
+        standing one is walked round — and where he stands in the run's own
+        column the detour leads back to it: aside, up to the floor line,
+        along it and down again, for as long as he stays. 213 on the
+        original: Woody on the carnivore's `woody` hotspot, 1293 / 750, under
+        the neighbour's way down to 1293 / 770 — five rounds of 36 ticks from
+        3574 (down to 733, aside to 1343, up, back along 700), a sixth along
+        715 with Woody up on the floor line by then, the arrival in 3777 for
+        the path's 3597. The stand's timer runs while the movement is the
+        straight run and stands once it is not; the arrival is then the last
+        frame of the tick of the movement's last move"""
+        arr = st['pc_arr']
+        f = arr['f']
+        arr['f'] = f + 1
+        if arr['done'] is not None:
+            if f + 1 >= arr['done']:
+                st.pop('pc_arr_hold', None)
+                self._pc_step_t = st['pc_secs']
+            return
+        if f % 5:
+            return
+        z = self.pc_room()
+        room = getattr(z, 'pc_room', None) if z is not None else None
+        rec = pcprofile.s2_walk_rec(self.role, self._pc_gait(), self.sneaking)
+        cur, target, wps = arr['cur'], arr['target'], arr['wps']
+        if room is None or rec is None or cur == target:
+            return
+        fy = room['floor']
+        nxt = pcprofile.s2_walk_next(cur, wps, target, fy, rec, None)
+        by = None
+        others = self._pc_check_others(z)
+        if others:
+            nxt, by = pcprofile.s2_walk_check(cur, nxt, wps, target, fy, (room['x1'], room['x2']),
+                                              rec, others)
+        if (nxt is None or by is not None) and not arr['live']:
+            arr['live'] = True
+            st['pc_arr_hold'] = True
+            if os.environ.get('NFH_DETOUR_LOG'):
+                print('DETOUR t=%.2f %s at %s -> %s: the run to the hotspot is walked round %s' % (
+                    getattr(self.world, 'time', -1), self.role, cur, target,
+                    [(o[3].role, o[0], o[1], o[2]) for o in others]), flush=True)
+        arr['moved'] = nxt is not None
+        if nxt is None:
+            return                        # a tick with no move
+        arr['cur'] = nxt
+        if wps and nxt == wps[0]:
+            wps.pop(0)                    # (as the movement drops a waypoint reached)
+        if arr['live'] and nxt == target:
+            arr['done'] = f + 5
+
     def _pc_walk_check(self):
         """the PC profile's Season 2 walk step, the check of its next place
         against the room's actors (GameLogic.dll fcn.10009889 ->
@@ -4004,6 +4229,10 @@ class Pawn:
                 st['pc_wait'] = w - 1
                 return
             del st['pc_wait']
+        if st.get('pc_arr') is not None:
+            # the run to the station's hotspot (_pc_arrive_check)
+            self._pc_arrive_check(st)
+            return
         run0 = st.get('pc_run0')
         if run0 is not None and ('pc_secs' in st or 'pc_prehold' in st):
             # the run off the station first (_pc_run_check)
@@ -4027,13 +4256,21 @@ class Pawn:
             return
         fy = room['floor']
         cur = (self._pc_mark_x(fl, k, rec), fy)
-        nxt = (self._pc_mark_x(fl, k + 1, rec), fy)
+        stood = fl.get('stood') == k
+        if stood:
+            # (the step out of the stand a stopped one left: `start` px longer)
+            sg = 1 if fl['x1'] > fl['x0'] else -1
+            nxt = (cur[0] + sg * min(abs(fl['x1'] - cur[0]), rec[2][0 if sg > 0 else 1] + rec[0]), fy)
+        else:
+            nxt = (self._pc_mark_x(fl, k + 1, rec), fy)
         if nxt == cur:
             return
         passed = fl.setdefault('passed', [])
         others = self._pc_check_others(z, passed)
         if not others:
             fl['chk'] = k
+            if stood:
+                self._pc_floor_resume(fl, k, cur[0], rec)
             return
         target = (fl['x1'], fy + (fl.get('ty') or 0))
         bounds = (room['x1'], room['x2'])
@@ -4041,8 +4278,18 @@ class Pawn:
         got, by = pcprofile.s2_walk_check(cur, nxt, wps, target, fy, bounds, rec, others)
         if got is None:
             st['pc_wait'] = 5             # a tick with no move
+            fl['stood'] = k
+            if os.environ.get('NFH_DETOUR_LOG'):
+                print('STOOD t=%.2f %s at %s for %s: %s walks in the box' % (
+                    getattr(world, 'time', -1), self.role, cur, nxt,
+                    [(o[3].role, o[0], o[1]) for o in others if o[2]]), flush=True)
             return
         fl['chk'] = k
+        if stood:
+            self._pc_floor_resume(fl, k, cur[0], rec)
+            if os.environ.get('NFH_DETOUR_LOG'):
+                print('RESUME t=%.2f %s at %s -> %s, the stretch %s s' % (
+                    getattr(world, 'time', -1), self.role, cur, nxt, fl.get('secs')), flush=True)
         if by is None:
             return
         # walked round: the movement's ticks from here with the actors in
@@ -4371,6 +4618,7 @@ class Pawn:
                                 self._pc_step_t = 0.0
                                 self.velocity = (0.0, 0.0)
                                 self._stand()
+                                self._pc_arrive_begin(s)
                                 return
                         self._arm_item_snap(s['item'], tx)
                         self._pc_arrived(s['item'])
@@ -5188,6 +5436,7 @@ class Routine:
         self._pc_clip_at = None          # (clip, play, icon): a later step's icon inside a clip (PCIconClipAt)
         self._pc_last_clip_icon = None   # Season 2: the last clip icon of a stay timed per clip (pc_think_icon)
         self._pc_post_clip = None        # the (clip, play) whose post is scheduled (Routine.tick)
+        self._pc_cut_posted = False      # a PC post has cut the loop this use's end would (World.pc_post)
         self._pc_fix_t0 = None           # Season 2: the level time a tricked flow's repair began at (play_angry)
         self.pc_shout_icon = None        # Season 1: the fire list's `shout` icon, up to the next case's
         self._pc_icon_t = 0.0
@@ -5561,7 +5810,7 @@ class Routine:
         played, each still a step of the level script that builds nothing
         and names the next (Item.pc_pass_after; World._pc_pass_mark): a list
         of their icons, None for a step that goes on before its icon"""
-        if a is None or self.role != 'Rottweiler' or not (pcprofile.is_pc() and pcprofile.SEASON2):
+        if a is None or not (pcprofile.is_pc() and pcprofile.SEASON2):
             return None
         # (a pass marked during the removed station's own visit starts with
         # the lap after it: the tricked flow itself names the next step —
@@ -5586,14 +5835,20 @@ class Routine:
         nit = self.level.items.get(na['item']) if na.get('item') else None
         self.state = self.USING
         self.timer = 0.0
-        self.pawn._stand()
-        self.pc_shout_icon = None
-        self.pc_fix_icon = None           # (a tricked flow's end showed the pass's own icon: step_s2)
-        self.pc_hurt = None
-        ic = self._pc_visit_icon(nit, nit.pc_use_visit) if nit is not None else None
-        if ic is None and nit is not None:
-            ic = nit.bubble_icon_active or nit.bubble_icon
-        self.pc_bubble_next = ic
+        if self.role == 'Rottweiler':
+            self.pawn._stand()
+            self.pc_shout_icon = None
+            self.pc_fix_icon = None           # (a tricked flow's end showed the pass's own icon: step_s2)
+            self.pc_hurt = None
+            ic = self._pc_visit_icon(nit, nit.pc_use_visit) if nit is not None else None
+            if ic is None and nit is not None:
+                ic = nit.bubble_icon_active or nit.bubble_icon
+            self.pc_bubble_next = ic
+        # (a co-actor's passing step: her wait's clip goes on over its tick —
+        # 213's Olga with the boat sunk, the `boat` posted in 5743 on the
+        # original, her step for the picnic passing in 5745, the GoTo to the
+        # bull in 5746 and its first move in 5747, a tick behind the laps
+        # that walk her to the boat)
 
         def go():
             # (in the hold's last frame: the step after the passes runs in
@@ -5616,7 +5871,7 @@ class Routine:
             # done in 1136 on the original, the null icon there)
             return ''
         ni = self._next_index(self.index)
-        pb = self._pc_pass_of(self.actions[ni])
+        pb = self._pc_pass_of(self.actions[ni]) if self.role == 'Rottweiler' else None
         if pb and self._pc_pass_done is not self.actions[ni]:
             # a passing step comes first: its own icon, none where it goes
             # on before it (_pc_pass_hold)
@@ -6316,6 +6571,18 @@ class Routine:
             # a visit inside the PC case (PCCaseGoto false): no GOTO and no
             # move — the list goes on where he stands (Pawn._pc1_place_at)
             self.pawn._pc1_place_at(it)
+        wf0 = it.pc_wait_for_role.get(self.role) if (pcprofile.is_pc() and pcprofile.SEASON2
+                                                    and self.role != 'Rottweiler') else None
+        dep0 = self.pawn._pc_depart
+        if wf0 and wf0.get('inplace') and dep0 is not None and isinstance(dep0[4], _PCStartPoint) \
+                and abs(self.pawn.sprite.x - dep0[2]) <= 1e-6 and abs(self.pawn.sprite.y - dep0[3]) <= 1e-6:
+            # her script starts on the latch this station's clip stands
+            # for, with no GoTo before it: she plays it where level.xml
+            # stands her until the behaviour comes, and her first walk
+            # leaves from there (PCWaitForRole `inplace`: 213's Olga, at
+            # 1106 / 1079 until the first `boat`, 55 moves to the picnic)
+            self._use()
+            return
         if self.pawn.at_use_range(it):
             if pcprofile.is_pc() and it.pc_approach.get(self.pawn.role):
                 # used where he stands: the PC visit's step still leaves him
@@ -7871,7 +8138,18 @@ class Routine:
                 # wait for her ride)
             return
         wt['released'] += dt
-        if wt['released'] < float(wt['then']) - 1e-9:
+        lead = 0.0
+        if wt.get('tick'):
+            # the wait ends on its tick: what follows the held clip — the
+            # sequence's next, or with none the walk or the next station's
+            # stand — starts `then` after the mark (the count has the
+            # mark's own frame; past the last clip the routine takes a
+            # frame more to go on). 213's Olga on the original: `boat` in
+            # 434, her first move in 437
+            seq = self.item.use_anim.get(self.role) if self.item is not None else None
+            last = not seq or seq[-1] == wt['clip']
+            lead = pcprofile.FRAME_DT if last else 0.0
+        if wt['released'] < float(wt['then']) - lead - 1e-9:
             return
         self._pc_wait = None
         self._pc_wait_spent = self.index
@@ -8755,6 +9033,10 @@ class Routine:
         if t is not None:
             t.ignore_infinite = False
         t = self._anim_by_pid(a.get('once_pawn_on_end'))
+        if t is not None and self._pc_cut_posted:
+            # (the PC's post has ended his loop already: World.pc_post)
+            self._pc_cut_posted = False
+            t = None
         if t is not None:
             t.ignore_infinite = t.ignore_infinite_once = True
             if os.environ.get('NFH_LOOP_LOG'):
@@ -9802,7 +10084,15 @@ class Routine:
                                         self.pawn.sprite.y, _PCStartPoint(self.pawn.zone.pid))
             elif dep is not None and self.pawn.zone is not None and tp.zone is self.pawn.zone:
                 gap = pcprofile.S2_FIGHT_GAP
-                x = dep[0] - gap if self.pawn.sprite.x <= tp.sprite.x else dep[0] + gap
+                # (the side by her x as the fight's GoTo is built, 0x1000e6fe:
+                # in his room already, her station's — run_to_hit_pawn; come
+                # through a door, the side the mobile walk reached him from.
+                # 213 on the original: Olga out of the boat at 996, he at
+                # 1175 / 1072 — her place 1125, the mobile scene has her on
+                # his right)
+                fx, self.pawn._pc_hit_from = getattr(self.pawn, '_pc_hit_from', None), None
+                left = fx <= dep[0] if fx is not None else self.pawn.sprite.x <= tp.sprite.x
+                x = dep[0] - gap if left else dep[0] + gap
                 self.pawn._pc_depart = (x, dep[1], self.pawn.sprite.x, self.pawn.sprite.y,
                                         _PCStartPoint(self.pawn.zone.pid))
             self._pending = None
@@ -10603,6 +10893,13 @@ class Routine:
         self.pawn.pc_run = bool(self.pawn.pc_run_hit) and pcprofile.is_pc()
         self.state = self.MOVING
         maxd = self.pawn.hit_pawn_action.get('max_distance') or 0.03
+        # (the PC's fight place takes its side of him from her x as its GoTo
+        # is built, fcn.1000e601 at 0x1000e6fe — in his room, at her station:
+        # kept for the walk off the fight, _urgent_finished)
+        dep = self.pawn._pc_depart
+        self.pawn._pc_hit_from = dep[0] if pcprofile.is_pc() and pcprofile.SEASON2 and dep is not None \
+            and self.pawn.zone is target_pawn.zone and abs(self.pawn.sprite.x - dep[2]) <= 0.1 \
+            and abs(self.pawn.sprite.y - dep[3]) <= 0.1 else None
         if self.pawn.zone is target_pawn.zone and \
                 abs(self.pawn.sprite.x - target_pawn.sprite.x) < maxd:
             secs, self.pawn.pc_hit_run_secs = self.pawn.pc_hit_run_secs, None
@@ -11095,6 +11392,22 @@ class Routine:
             an = self.pawn.anim
             cur = an.anim.name if an.anim is not None else None
             spec = it0.pc_post_at.get(cur) if cur is not None else None
+            key = (cur, an._play_serial)
+            if spec is not None and self._pc_post_clip != key:
+                self._pc_post_clip = key
+                w0 = self.pawn.world
+                left = float(spec[0]) - self._pc_clip_elapsed()
+                if w0 is not None:
+                    w0.call_later(max(left, 0.0), lambda b=spec[1]: w0.pc_post(b, self), owner=self.pawn)
+        if self.state == self.USING and it0 is not None and self.role != 'Rottweiler' \
+                and pcprofile.is_pc() and pcprofile.SEASON2 and self.urgent_item is None \
+                and it0.pc_post_at_role.get(self.role):
+            # ... another actor's clip the same (PCPostAtRole): on the frame
+            # its seconds are over, before the pawns move (World._tick's
+            # queue) — the tick the behaviour is offered in
+            an = self.pawn.anim
+            cur = an.anim.name if an.anim is not None else None
+            spec = it0.pc_post_at_role[self.role].get(cur) if cur is not None else None
             key = (cur, an._play_serial)
             if spec is not None and self._pc_post_clip != key:
                 self._pc_post_clip = key
@@ -13845,6 +14158,17 @@ class World:
                 pawn.anim.time_scale = 1.0
                 pawn._stand()
                 hold = 1.0 / pcprofile.TICKS_PER_SECOND
+                nx0 = self.level.items.get(routine.actions[routine._next_index(routine.index)]['item']) \
+                    if (routine.actions and not walk) else None
+                if nx0 is not None and nx0.pc_regoto_pending:
+                    # (the behaviour the next step waits for came during
+                    # this flow: the step runs, takes it the tick after and
+                    # runs again — its GoTo issued twice, the first move a
+                    # tick later. 213's picnic after the tricked tortilla on
+                    # the original: Olga's `boat` in 4035, ICON picnic in
+                    # 4050, the first move in 4052)
+                    nx0.pc_regoto_pending = False
+                    hold += 1.0 / pcprofile.TICKS_PER_SECOND
                 st0 = routine.item
                 if not walk and st0 is not None and st0.pc_icon_lead_tricked:
                     # (the steps that pass under the next icon before the
@@ -14340,12 +14664,20 @@ class World:
             olga.olga_workout_anim = olga.olga_aux_anim
         rt = next((r for r in self.routines if r.role == 'Rottweiler'), None)
         if rt is not None and len(rt.actions) > 3:
+            own = rt.item is item
             del rt.actions[3]
             rt.index = max(0, rt.index - 1)
+            # (still a step of the PC's script, one that passes in a tick
+            # from the next lap on: 213's 0x10038323 — the tortilla's `use`
+            # done in 5763 on the original with ICON picnic, ICON pinata in
+            # 5764, the first move in 5765)
+            self._pc_pass_mark(rt, 3, item, own)
         ort = next((r for r in self.routines if r.role == 'Olga'), None)
         if ort is not None and len(ort.actions) > 1:
+            own = ort.item is item
             del ort.actions[1]
             ort.index = max(0, ort.index - 1)
+            self._pc_pass_mark(ort, 1, item, own)   # (her script's step for it too: Routine._pc_pass_hold)
 
     def _rabbit_behavior(self, item):
         """Item.RabbitBehavior (Item.cs:2625-2631)"""
@@ -16756,6 +17088,32 @@ class World:
             if kid is not None:
                 kid.kid_start_crying = True
                 routine._pc_kid_cried = True
+        elif behaviour == 'boat':
+            # 213: Olga's `enter` of the picnic posts `boat` to the neighbour
+            # as its job ends (0x100392f2), and his picnic step — its ICON
+            # and its GoTo, 0x10038323 — runs again on it: with him on his
+            # way there the GoTo is issued again (Pawn._pc_regoto). In his
+            # tortilla's flow the latch waits for the step (lap 3: the post
+            # in 4035, the step in 4050)
+            r = next((x for x in self.routines if x.role == 'Rottweiler'), None)
+            it = routine.item
+            if r is not None and r.state == r.MOVING and r.item is it and r.urgent_item is None:
+                r.pawn._pc_regoto()
+            elif it is not None and r is not None and r.item is not it:
+                # (before his step: the latch waits for it — step_s2)
+                it.pc_regoto_pending = True
+        elif behaviour == 'leave':
+            # 213: Olga's ride posts `leave` to the neighbour as its job
+            # ends, and the step he waits in at the controls passes on the
+            # offer's tick (the latch +0x20: the post in 1206 on the
+            # original, his next step's ICON in 1208, the first move in
+            # 1209) — his waiting loop ends there, before the mobile's
+            # once-on-end at her use's end (Routine._action_stopped)
+            a = routine.action or {}
+            t = routine._anim_by_pid(a.get('once_pawn_on_end'))
+            if t is not None and t.anim is not None and t.anim.infinite:
+                t._stop_single()
+                routine._pc_cut_posted = True
 
     def kid_start_crying(self):
         """Kid.StartCrying (Kid.cs:53-59): plays only with UseCryingSequence"""

@@ -27,6 +27,9 @@
      6.166667
     ],
     "PCUseSeconds": 3.75,
+    "PCUseSecondsFired": [
+     4.25
+    ],
     "PCIcon": "limberwall"
    }
   },
@@ -94,20 +97,6 @@
    "component": "TrickItem",
    "set": {
     "PCLaugh": 3,
-    "PCClipSecondsRole": {
-     "Olga": {
-      "PicnicEnter": 2.0,
-      "PicnicLeave": 2.0
-     }
-    },
-    "PCWaitForRole": {
-     "Olga": {
-      "clip": "PicnicWait",
-      "role": "Rottweiler",
-      "item": "BoatPicnic",
-      "then": 0.0
-     }
-    },
     "PCScene": [
      0.166667,
      "shout",
@@ -128,10 +117,36 @@
      4.083333
     ],
     "PCUseSeconds": 12.833333,
+    "PCPassAfter": {
+     "icon": true
+    },
     "PCHurtIcon": {
      "wait": "olgafight",
      "shout": "olgafight",
      "fix": null
+    },
+    "PCClipSecondsRole": {
+     "Olga": {
+      "PicnicEnter": 2.0,
+      "PicnicLeave": 2.083333
+     }
+    },
+    "PCPostAtRole": {
+     "Olga": {
+      "PicnicEnter": [
+       2.0,
+       "boat"
+      ]
+     }
+    },
+    "PCWaitForRole": {
+     "Olga": {
+      "clip": "PicnicWait",
+      "role": "Rottweiler",
+      "item": "BoatPicnic",
+      "then": 0.083333,
+      "tick": true
+     }
     }
    }
   },
@@ -172,7 +187,7 @@
    "component": "TrickItem",
    "set": {
     "PCLaugh": 3,
-    "PCBehaviourAt": 0.083333,
+    "PCBehaviourAt": 0.166667,
     "PCScene": [
      0.166667,
      "shout",
@@ -190,7 +205,7 @@
     ],
     "PCUseSeconds": [
      1.0,
-     0.083333
+     0.166667
     ],
     "PCHurtIcon": {
      "wait": "olgafight",
@@ -979,7 +994,8 @@
       "role": "Rottweiler",
       "item": "MechanicalBullControls",
       "at": "start",
-      "then": 0.0,
+      "then": 0.166667,
+      "tick": true,
       "index": 5
      }
     }
@@ -1484,7 +1500,14 @@
       "BullRide": 7.0
      }
     },
-    "PCBehaviourAtEnd": 0.083333
+    "PCPostAtRole": {
+     "Olga": {
+      "BullRide": [
+       6.916667,
+       "leave"
+      ]
+     }
+    }
    }
   },
   {
@@ -1590,7 +1613,9 @@
       "role": "Rottweiler",
       "item": "Tortilla",
       "at": "start",
-      "then": 0.0
+      "then": 0.25,
+      "tick": true,
+      "inplace": true
      }
     }
    }

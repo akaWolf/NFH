@@ -3342,6 +3342,29 @@ visit are its own where the list differs (PCClipSecondsTricked: 207's pool
 leave, an element of the tricked list, a tick less than the route's leave
 after the bar step).
 
+The check reads the others in the tick's order (213). The room's actors
+take their turns of a tick in level.xml's order (`Pawn.pc_order`), so one
+that stands before the walker there has made its move of the tick when his
+check runs: he reads its next place (`Pawn._pc_place_ahead`;
+`_pc_walk_peek` where its turn of the port's frame is still to come — the
+port ticks the pawns, the routines and Woody in its own order). The
+neighbour behind Olga along the floor at the bull is stood three ticks, to
+her move of 1229, where her places before her move gave four. A walker
+stood behind a walking actor has lost its moving flag: its next step is a
+start again, the gait's `start` px longer (`fl['stood']`,
+`Pawn._pc_floor_resume`). The run to a station's hotspot, where the mobile
+scene has no climb for it, is the movement itself — a place a tick, the
+check on each, the waypoints laid again by the planner after a detour
+(`Pawn._pc_arrive_begin`, `_pc_arrive_check`): Woody at 1293 / 750 under
+213's plant stands in the neighbour's way down to 1293 / 770, and aside,
+back up to the floor line, along and down again is 36 ticks a round —
+five rounds, the arrival in 3777, 376 ticks from the icon for a lap's 196.
+A behaviour that runs a walking step again builds its GoTo again
+(`Pawn._pc_regoto`): the movement laid anew from where he is costs a tick
+before the door's `neighbor` hotspot and two for each step he is past it;
+posted before the step has run, it runs the step twice
+(`Item.pc_regoto_pending`, a tick).
+
 A station the mobile takes out of the routine once its trick has played
 stays a passing step where the PC's script keeps it (PCPassAfter,
 `lap_model_s2.code_passes`): the action after it carries the pass
@@ -3352,7 +3375,10 @@ own flow, which names its next step itself (the mark is set where the
 mobile drops the action: a behaviour's own cut, or the stop of a trick
 that destroys its item — 211's boat gone, `Routine._action_stopped`: the
 rod's stay ends on ICON boat until then, a tick later on ICON lifevest
-after). A catcher's flag 4 that a step
+after; 213's sunk picnic boat, cut from his routine and from Olga's by
+Item.FixBoatBehavior — ICON picnic in 5763 and pinata in 5764, and her
+own step for it a tick before her GoTo to the bull, her wait's clip going
+on over it). A catcher's flag 4 that a step
 clears as the hideout's `enter` ends is cleared on that tick, not with the
 mobile clip that starts about then (PCHideout `clear_after`), and read by
 another actor's poll order-aware (`World._pc_flag4_seen_clear`,
@@ -3473,18 +3499,18 @@ scenes' pauses off their tick, of those paired — `visits.py <n> armm1
 | 210 | 37 | 0 | 0 | 0 / 0 | 7 | 0 | 7 | 0 |
 | 211 | 28 | 0 | 0 | 0 / 0 | 6 | 0 | 10 | 0 |
 | 212 | 50 | 0 | 0 | 0 / 0 | 7 | 0 | 12 | 0 |
-| 213 | 30 | 26 | 19 | 1 / 1 | 8 | 8 | 12 | 12 |
+| 213 | 31 | 0 | 0 | 0 / 0 | 8 | 0 | 12 | 0 |
 | 214 | 45 | 0 | 0 | 0 / 0 | 4 | 0 | 8 | 0 |
 
 A span is an icon to the next; one span off shifts every icon after it, so
 "off their tick" counts the shifted ones too (a credit is a record's first:
 the original calls a paid record's credit again and adds nothing — 201's
-`auweh` in the combo). 201, 202, 203, 204, 205, 206, 207,
-208, 209, 210, 211, 212 and 214 are on the original's ticks through the whole run —
-every icon, arrival, first move, credit and pause of the neighbour's,
-207's and 214's Mother with him (her 50 and 28 icons: the chair, the pool,
-her check for him at the bar's end), 202's Olga with him (her twelve
-walks between her mat and the sub: `walks.py 202 armm1 Olga`). 208's replay takes the two legs the original never played (a `use`
+`auweh` in the combo). All fourteen are on the original's ticks through
+the whole run — every icon, arrival, first move, credit and pause of the
+neighbour's, 207's and 214's Mother with him (her 50 and 28 icons: the
+chair, the pool, her check for him at the bar's end), 202's and 213's Olga
+with him (her walks between her mat and the sub, and between her towel,
+the boat and the bull: `walks.py <n> armm1 Olga`). 208's replay takes the two legs the original never played (a `use`
 of the rake and of Fifi it timed out on, Woody standing at their hotspots)
 as walks there (`tools/pcoracle/oracle2plan.py`), as it does a declined
 leg he walked to (214's bridge, 212's throne room, 205's pond). A pick-up
@@ -3650,6 +3676,39 @@ done in 5845 on the original with his repair under way: the next call in
   arrival's 5742), and its leave clip has the wrapper's end tick before
   the SHOUT.
 
+213 (three plain laps, then the cement tub, the bull behind the wall, the
+plant and the tortilla — both compound — the termites in the picnic boat
+and the wasps in the pinata: 31 icons, 8 credits, 12 pauses) is his script
+and Olga's answering each other on every lap:
+
+- Olga stands at level.xml's point (1106 / 1079) until the first `boat`:
+  her script starts on that latch, no GoTo before it (PCWaitForRole
+  `inplace`). His tortilla step posts it (0x100386bf: 434 on the
+  original), her first move is three ticks on (437; `tick`: what follows
+  a held clip starts `then` after the mark), her `enter` at the boat is
+  built the tick after her arrival (492) and `boat` goes back to him 23
+  ticks in (515: PCPostAtRole, `pc_durations_others.py` POSTS_ROLE);
+- that post finds his picnic step walking and runs it again, ICON picnic
+  and the GoTo a second time (516) — a tick on the first lap, six on the
+  second with him three steps past the door's hotspot, and on the third,
+  posted in 4035 before his step in 4050, the step twice (the first move
+  in 4052);
+- his `leave` (806) cuts her wait in the boat: her own `leave` from 808,
+  her first move in 833. His arrival at the bull's controls posts her
+  `bull` a tick in (PCBehaviourAt), her ride's 84 ticks start the tick
+  after the offer and their end posts him `leave` (1206): his wait passes
+  in 1207, ICON washingtub in 1208, the first move in 1209;
+- once the bull has thrown him the wall's step finds the class's byte
+  +0x28 set and plays `look`, 50 ticks, on the visits after
+  (`lap_model_s2.FIRED_ARMS`, the bytes the trick leaves);
+- the termites sink the boat under both: he is put out at 1175 / 1072,
+  she comes out at 996 / 1136 and runs to the fight's place — his x less
+  the gap, her x being the smaller as its GoTo is built (0x1000e6fe:
+  `Pawn._pc_hit_from`, her station's PC x; the mobile scene has her on
+  his right, which stood her at 1225: 13 ticks more on her way to the
+  bull and eight of his behind her at the door);
+- the walk check's order and the run to the plant's hotspot, above.
+
 What 205 took: the put's next icon in its last tick (a Season 2 prime leg
 is a stay of the script's as any other, where its next step walks under an
 icon of its own — 209's shoes and the Taj's curtain have none), the
@@ -3660,7 +3719,9 @@ the seeing chef's arm.
 
 Open, with numbers:
 
-- Olga's own clock (`walks.py <n> armm1 Olga`), not gone through. 211: her
+- Olga's own clock (`walks.py <n> armm1 Olga`: her walks paired by time /
+  off their ticks — 201 2 / 1, 202 13 / 0, 204 1 / 0, 205 7 / 7, 207 4 / 2,
+  210 4 / 0, 211 14 / 12, 213 11 / 0, 214 15 / 12), not gone through. 211: her
   `mad` plays after her run to him where the original plays it in the wc
   first (the `mad` 3317-3352, 25 moves 3353-3377, the fight 3379-3422), her
   way back to the kid's is 12 ticks for 22 (it leaves from no place: the
@@ -3673,7 +3734,11 @@ Open, with numbers:
   departure and the tick before her next GoTo are made only for the hit
   whose interrupted action the trick cut (214's first).
 - The Mother's clock on 208 (28 of 32 icons off), 209 (24 of 28) and the
-  levels after: her stays are still the lap model's older conventions
+  levels after (`walks.py <n> armm1 Mother`: 206 1 / 0, 207 20 / 0, 208
+  21 / 20, 209 18 / 16, 210 3 / 1, 211 19 / 19, 212 55 / 0, 213 14 / 13,
+  214 18 / 0 — 213's walks drift a frame or two a lap and lose 19 ticks
+  over the third lap's scenes): her stays are still the lap model's older
+  conventions
   (`tools/pcref/pc_durations_others.py` `step`: verified entries only are
   `open` / `route`).
 - The tricked pistol (214) and 207's hedgehog towel are in no run of the
@@ -3682,9 +3747,10 @@ Open, with numbers:
   the scripts (fcn.100418f6: Fifi on 208 and 210) are not read by the
   model; 201's `neighbor_entry` is the lesson's own (`TutorialPC201`).
 - Woody's own walks on the other levels (`walks.py <n> armm1 Woody`; 201's
-  21 are exact): of each run's walks 202 has 3 of 14 off, 203 9 of 11, 204
-  6 of 12, 205 10 of 13, 206 4 of 11, 207 12 of 18, 208 12 of 17, 209 13
-  of 15, 210 18 of 22, 211 12 of 19, 212 22 of 29, 214 12 of 27 — the
+  21 are exact): of each run's walks, paired by time, 202 has 2 of 13 off,
+  203 5 of 10, 204 6 of 12, 205 3 of 11, 206 4 of 11, 207 2 of 17, 208 9
+  of 15, 209 5 of 12, 210 6 of 20, 211 5 of 16, 212 10 of 24, 213 5 of 24,
+  214 8 of 24 — the
   starts are the original's, the lengths short by 3 to 8 ticks where they
   differ (204: 159 for 163, 63 for 66, 16 for 20, 19 for 27) — not gone
   through: the sneaking gait, the back doors and the climbs 201 has not.
@@ -3710,11 +3776,11 @@ Open, with numbers:
   put, the workout, her take): a trick laid during the put's 14 ticks is
   still read by the workout's own start here, where the original's list
   was built with the put.
-- 213 is not gone through yet.
-- The walk check is made for floor pieces, the run off a station and a
-  repair's stood-out walk: the climb to a station, a door's runs and
-  Woody's unmarked walks are not checked or placed, and a detour is stood
-  out where the original walks it (the ticks are its own, the places are
+- The walk check is made for floor pieces, the run off a station, the run
+  to a hotspot the mobile scene has no climb for and a repair's stood-out
+  walk: the mobile's climb to a station, a door's runs and Woody's
+  unmarked walks are not checked or placed, and a detour is stood out
+  where the original walks it (the ticks are its own, the places are
   not).
 - The Mother's bubble a tick late where her stay has no PCIconLead (212's
   184 against 185); her and Olga's stays are still the lap model's older
