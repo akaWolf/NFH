@@ -3723,6 +3723,105 @@ KEPT_ARMS = {205: {'Chef': ('Glasses', (0x10024929,), {'shop_chef', 'shop_tube'}
                             {'shop_chef_blind', 'shop_eelbasket'})}}
 
 
+# a station's other arm once Woody has taken something out of its scene for
+# good: {level: {mobile item: (the mobile item taken, shown, hidden)}} —
+# 206's Fifi: her take step, 0x1002e63c, takes the object in the scene,
+# topleft/fifi (the basket with its used blanket: the blanket's `empty`,
+# then the `take`, 17 ticks) or topleft/fifialone (the `take`, 14), and her
+# put step, 0x1002cc8f, asks whether the blanket is still there
+# (isObjectPresent topleft/fleablanket: the put and the blanket's `ms`, or
+# fifialone's `put`, 15). The original's run with the blanket taken in the
+# first lap (1428): the first take 17 ticks to ICON shoot_teddy, the puts 15
+# to ICON dynamitefish, the later takes 14
+TAKEN_ARMS = {206: {'DogFifi': ('FleaBlanket', {'topleft_fifialone'},
+                                {'topleft_fifi', 'topleft_usedblanket', 'topleft_fleablanket'})}}
+
+
+def code_stays_taken(n):
+    """{mobile item: (the item taken, seconds or a list per visit)} of
+    TAKEN_ARMS: each of the station's lap visits' steps run in the arm's
+    scene — its flow's ticks and the walk's after it, as a lap stay's
+    (code_stays); an arm with a part of unknown length is left out"""
+    d, g = Data(n), Geometry(n)
+    lap, pairs = _paired_parts(n)
+    out = {}
+    for item, (taken, shown, hidden) in TAKEN_ARMS.get(n, {}).items():
+        if item not in pairs:
+            continue
+        many, visits = pairs[item]
+        secs = []
+        for v in visits:
+            if v is None:
+                secs = None
+                break
+            t = 0
+            for i in sorted(set(i for i, _j, _p in v)):
+                lv = Level(n)
+                lv.present = (set(lv.present) - set(hidden)) | set(shown)
+                ev, _nx = run_step(lv, lap[i][1], dict(LAP_BYTES.get(n) or {}))
+                fl = _flow(d, ev)
+                if any(kind == 'unknown' for _t, kind, _x in fl):
+                    t = None
+                    break
+                t += fl[-1][0]
+            w = _visit_walks(n, d, g, lap, v) if t is not None else None
+            if t is None or w is None:
+                secs = None
+                break
+            # (the flow ends on the tick the next step runs in; the stay
+            # lasts to that step's walk's first move, a tick on)
+            secs.append(_secs(t + w + 1))
+        if secs:
+            out[item] = (taken, secs if many else secs[0])
+    return out
+
+
+# a station's visits while its own trick is still in the scene — laid, or
+# played by another station's flow and not yet put right: {level: (mobile
+# items)} — 206's harpoon: the pad's shot plays the rubber's flow, and the put
+# step after it, 0x1002d578, takes the manipulated harpoon, switches the
+# plain one back in and puts — the switch's tick over the put's (the
+# original's lap with the rubber: 7 ticks to ICON fifi for the lap's 6)
+LAID_ARMS = {206: ('Harpoon',)}
+
+
+def code_stays_laid(n):
+    """{mobile item: seconds per visit, None where the visit is the lap's
+    own} of LAID_ARMS: each lap visit's steps run with the item's trick in
+    the scene (tricked_presence), as code_stays_taken; a visit whose step
+    shouts is the trick's own flow and stays the lap's"""
+    d, g = Data(n), Geometry(n)
+    lap, pairs = _paired_parts(n)
+    trick = tricked_presence(n)
+    plain = code_stays(n)
+    out = {}
+    for item in LAID_ARMS.get(n, ()):
+        if item not in pairs or item not in trick:
+            continue
+        shown, hidden = trick[item]
+        many, visits = pairs[item]
+        base = plain.get(item)
+        secs = []
+        for k, v in enumerate(visits):
+            t = 0
+            for i in sorted(set(i for i, _j, _p in v or [])):
+                lv = Level(n)
+                lv.present = (set(lv.present) - set(hidden)) | set(shown)
+                ev, _nx = run_step(lv, lap[i][1], dict(LAP_BYTES.get(n) or {}))
+                fl = _flow(d, ev)
+                if any(kind in ('unknown', 'shout') for _t, kind, _x in fl):
+                    t = None
+                    break
+                t += fl[-1][0]
+            w = _visit_walks(n, d, g, lap, v) if (v and t is not None) else None
+            sv = _secs(t + w + 1) if (t is not None and w is not None) else None
+            b = (base[k] if isinstance(base, list) else base) if base is not None else None
+            secs.append(sv if (sv is not None and sv != b) else None)
+        if any(x is not None for x in secs):
+            out[item] = secs if many else secs[0]
+    return out
+
+
 def code_stays_kept(n):
     """{mobile item: {'item': the item to be taken first, 'PCUseSeconds': the
     stay}} of KEPT_ARMS: the station's steps run in the arm's scene, their
@@ -4195,9 +4294,9 @@ def _scene_flags(ev):
     return None
 
 
-def _scene_span(d, ev, own=None, walked=True):
+def _scene_span(d, ev, own=None, walked=True, first=False):
     """_scene_span2 with the scene's flags (_scene_flags) on the tuple"""
-    sp = _scene_span2(d, ev, own, walked)
+    sp = _scene_span2(d, ev, own, walked, first)
     if sp is None:
         return None
     out = _Span(sp)
@@ -4205,7 +4304,7 @@ def _scene_span(d, ev, own=None, walked=True):
     return out
 
 
-def _scene_span2(d, ev, own=None, walked=True):
+def _scene_span2(d, ev, own=None, walked=True, first=False):
     """the scene of a tricked flow — the level's flag +0x6e (SCENE_ON /
     SCENE_OFF) on the flow's clock (_flow): a step whose list the wrapper
     closes (a SET in it) raises it at its first element, Ef51a raises it, the
@@ -4224,6 +4323,8 @@ def _scene_span2(d, ev, own=None, walked=True):
         cur.append(row)
     segs.append(cur)
     rise, shout, part_after = None, None, False
+    # (the part each wrapper's own list opens with, where the walker names it)
+    firsts = [tuple(e[3][2]) for e in (ev or []) if e[0] == 'SET' and len(e) > 3 and e[3]]
     for seg in segs:
         if rise is None and any(k == 'instant' and x.lstrip('O') == 'SET' for _t, k, x in seg):
             # the wrapper's start: the list's first element (a later step's
@@ -4231,6 +4332,18 @@ def _scene_span2(d, ev, own=None, walked=True):
             # 204's gong after the hideout's enter: the flag set in 4066,
             # the step's run in 4066 with the list pushed in it)
             rise = next((r for r in seg if r[1] != 'step'), seg[0])[0]
+            # ... the wrapped list's own first, where the step's sequence
+            # opens with parts outside it: the start sits before that part,
+            # in the tick the part has here (206's dumbbell: Fifi's put and
+            # Olga's `marvel` first, the wrapper's list from the manipulated
+            # dumbbell's `use` — the pause from 3298 on the original, three
+            # ticks after the put's last). `first`: asked for by the lap
+            # stations' flows; a stay timed per clip takes the scene with
+            # the clip itself (pc_durations_s2 `@scene_clip`: 202's mat)
+            for r in seg if first else ():
+                if r[1] == 'part' and firsts and tuple(r[2][:2]) == firsts[0]:
+                    rise = max(rise, r[0])
+                    break
         for t, kind, x in seg:
             if kind == 'shout':
                 shout, part_after = t, False
@@ -4528,7 +4641,7 @@ def code_stays_tricked(n):
                 'credit': round(credit / 12.0, 6) if credit is not None else None,
                 'jingles': [_secs(t) for t in _step_jingles(d, ev2, own, walked)],
                 'tail': _secs(_shout_tail(d, ev2, own, walked)),
-                'scene': _scene_secs(_scene_span(d, ev2, own, walked)),
+                'scene': _scene_secs(_scene_span(d, ev2, own, walked, first=True)),
                 'scene_first': _scene_first_part(ev2, own),
                 # (the scene on the whole step's clock, every station's part
                 # in it: scene_pre's rise)
@@ -4815,8 +4928,12 @@ def code_stays_tricked(n):
                 tgt = _lap_target(evc)
                 wk = walk_span(gt, pos, d.real.get(tgt, tgt), data=d)[0] \
                     if (pos is not None and tgt) else 0
-                if base is not None:
-                    base += wk or 0
+                if base is not None and wk:
+                    # (the step runs again in the tick after the walk's last
+                    # move and builds its list there: the walk's moves and
+                    # that tick — the take's switch in 2334 on the original,
+                    # the goto in 2335, twelve moves, the list built in 2348)
+                    base += wk + 1
                 if cstand is not None and base is not None:
                     e['tricked'] = round((base + cstand) / 12.0, 6)
                     if e['credit'] is None and ccredit is not None:
@@ -4827,9 +4944,18 @@ def code_stays_tricked(n):
                 e['repair'] = round(crepair / 12.0, 6) if crepair is not None else None
                 e['tail'] = _secs(_shout_tail(d, evc))
                 e['cont'] = 0.0
-                # the scene across the row's step and the flow's own
+                # the scene across the row's step and the flow's own — after
+                # the walk between them, which the flow's clock leaves to
+                # its caller (206's dynamite: the take's 19 ticks, the twelve
+                # moves to the reling, the list built the tick after and its
+                # start — the pause from 2350 on the original, 34 ticks after
+                # the bag's 2316)
                 e['scene'] = _scene_secs(_scene_span(d, ev2 + [('STEP',)] + evc, own,
                                                      LAP_WALKS.get(n, {}).get(rows[row][0], True)))
+                if e['scene'] and wk:
+                    e['scene'][0] = round(e['scene'][0] + wk / 12.0, 6)
+                    if isinstance(e['scene'][1], (int, float)):
+                        e['scene'][1] = round(e['scene'][1] + wk / 12.0, 6)
             e['rejoins'] = nx2 == nx1
             out[item] = e
     for item, (row, k_shot, actor, arm, fire) in TRICKED_ARM.get(n, {}).items():

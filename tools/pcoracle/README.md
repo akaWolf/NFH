@@ -456,6 +456,10 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   dropped); `whenzone` does not take a station action that carries the
   neighbour through another room's x range for his walk into it (205's
   ski ride along the water under the right beach).
+- A replay plays the PC's minigame as the oracle did (`WDBG_MINIGAME=
+  perfect`: every tick at the top rate): the harness puts the thumb all
+  the way back each frame under `NFH_NO_DODGE` (206's denture machine, 70
+  ticks; 209's coals, 68), where a plan's own run steers half the way.
 - 205's runs: `armm1` (the plan's own, 2026-12-25 with the runner as
   above), `armnoglass` (the tube laid, the glasses never taken: the
   seeing chef) and `armearly` (the three beach tricks a lap early, the

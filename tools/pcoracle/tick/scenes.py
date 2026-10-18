@@ -42,6 +42,10 @@ for actor, role in (('woody', 'Woody'), ('mother', 'Mother')):
         f = int(round(r['t'] / 0.0166))
         po.append((f / 5.0 + 1, role in ((r.get('hud') or {}).get('frozen') or ())))
     a, b = spans(pc), spans(po)
+    # (the trace knows an actor from its first hook on: the port's pauses before that tick have no record
+    # to stand beside — 206's Woody through the lesson's first round, seen from 318)
+    if pc:
+        b = [y for y in b if y[1] > pc[0][0]]
     if not a and not b: continue
     print('%s: %d PC intervals, %d port' % (role, len(a), len(b)))
     for i in range(max(len(a), len(b))):

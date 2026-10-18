@@ -5210,7 +5210,11 @@ and the swim's poll by the code) — nine of the thirteen; then 205 on a
 run of the original made anew (the runner now opens the tube box and
 takes the glasses in the chef's window): the put's icon, the nailed skis'
 return, the kid's rebuild step after the sand lion's repair, and the
-chef who is blind only once his glasses are taken — ten of the thirteen.
+chef who is blind only once his glasses are taken — ten of the thirteen;
+and 206, its pillow lesson's three scripts brought onto the sequence's
+tick conventions (a job done on the update after its last tick, an
+instant's own tick, a post read the tick after) and its laps after them
+— eleven.
 Olga's clock and the Mother's on most levels, and the neighbour meeting a
 walking Woody, are the open part (runtime/README.md, the same section).
 

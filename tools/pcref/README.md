@@ -418,6 +418,17 @@ PCTrickReturn's stand is the list's tick and the jobs' (36 ticks, 3.0 s
 — it was the jobs' 35 rounded to 2.92), and it carries the run's own
 hotspot (`x`, `px`: the object the continuation step's GoTo names).
 
+2026-10-18, 206 whole. `lap_model_s2`: `TAKEN_ARMS` / `code_stays_taken`
+(PCWhenTaken: a station's visits once Woody has taken an item out of its
+scene — Fifi's take 14 and put 15 with the basket's blanket gone),
+`LAID_ARMS` / `code_stays_laid` (PCWhenTricked on the item itself, PCWhile:
+its visits of the lap its trick is in the scene for — the harpoon's put,
+the switch's tick over it), TRICKED_ROWS' inner walk counted with the tick
+the step runs again in (the dynamite: 186 ticks to the SHOUT, the credit
+in 122, the scene's rise after the walk), a lap station's scene rising at
+the wrapper's own first part where the step's sequence opens with parts
+outside it (`_scene_span(first=True)`: the dumbbell, 3 ticks).
+
 `python3 tools/pcref/pc_arms.py [levels] [--all] [--summary]` is the arm
 audit of those scripts: per case, every path through its tests (IsVariant /
 IsTricked / isPresent / LOOKUP / INV / a class byte) with the steps' ticks

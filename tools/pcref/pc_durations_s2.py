@@ -827,6 +827,25 @@ def write_tricked_keys(ov, n, clips):
             # part after the partner's (203's chili paper: the flush, then
             # SHOUT 0 and the repair)
             _set_key(ov['patches'], partner, 'PCPairNext', item)
+    # a station's stays once Woody has taken an item out of its scene
+    # (PCWhenTaken: 206's Fifi without her basket's blanket)
+    ov['patches'] = _strip_key(ov['patches'], 'PCWhenTaken')
+    for item, (taken, secs) in sorted(lap_model_s2.code_stays_taken(n).items()):
+        _set_key(ov['patches'], item, 'PCWhenTaken', {taken: {'PCUseSeconds': secs}})
+    # a station's visits of the lap its own trick is in the scene for
+    # (PCWhenTricked on itself, PCWhile: the arm taken as the lap's first
+    # visit finds the trick laid, Routine._pc_visit_seconds — 206's harpoon
+    # put back with the rubber on it, the mobile's item already fixed by
+    # then)
+    for e in ov['patches']:
+        wt = (e.get('set') or {}).get('PCWhenTricked')
+        if isinstance(wt, dict) and e.get('object') in wt and wt[e['object']].get('PCWhile'):
+            del wt[e['object']]
+            if not wt:
+                del e['set']['PCWhenTricked']
+    ov['patches'] = [e for e in ov['patches'] if e.get('set') != {}]
+    for item, secs in sorted(lap_model_s2.code_stays_laid(n).items()):
+        _set_key(ov['patches'], item, 'PCWhenTricked', {item: {'PCWhile': True, 'PCUseSeconds': secs}})
     # a trick that plays only once another item is taken, and the station's
     # other arm until then (PCTrickNeedsTaken: 205's chef and his glasses)
     ov['patches'] = _strip_key(ov['patches'], 'PCTrickNeedsTaken')
