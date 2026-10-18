@@ -242,3 +242,17 @@ PCWhenPrimed arm (written by `--code-keys`' stays). `code_places_linked`
 follows a linked flow into the step it hands over to (LINKED_CONT: 207's
 castle ends at the billboard's neighbor_out) -> PCApproach `txtl` / `dpxtl`
 (pc_walks_s2.py, which now keeps PCStart's `depart`, the oracle's key).
+
+`python3 tools/pcref/pc_arms.py [levels] [--all] [--summary]` is the arm
+audit of those scripts: per case, every path through its tests (IsVariant /
+IsTricked / isPresent / LOOKUP / INV / a class byte) with the steps' ticks
+— an ACTION, ENTER or LEAVE at the Loader's time + 2, a message step a tick
+— the case it resumes in, and next to them the PC keys the overlay holds for
+the port items the case's objects stand for (runtime/pcscript.Script.item).
+`--summary` counts them: 173 tests over the fourteen levels, 76 cases whose
+arms differ in length, 13 of those over more than one test (104's basin by
+its glue and grease bytes, 107's picture, 108's deck chair by the sunshade
+and the lotion, 113's main valve, 114's gun). The profile carries an arm as
+a key of its own, so a case whose answers last differently beside an item
+with one value is a place to read; a `?` marks a step whose object is a
+slot the extraction did not resolve.
