@@ -583,7 +583,7 @@ def write_tricked_keys(ov, n, clips):
               'PCCreditAt', 'PCCreditAtLinked', 'PCShoutLinked', 'PCFixSecondsLinked',
               'PCLinkedPaysAt', 'PCHitSeconds', 'PCHitSecondsLinked', 'PCResumeHeadSeconds',
               'PCExtraCoinLinked', 'PCExtraPaysAfterHit', 'PCExtraPaysAtLinked', 'PCTrickArm', 'PCTrickFire',
-              'PCToiletPaysAt', 'PCFixDepart', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun',
+              'PCToiletPaysAt', 'PCToiletPlace', 'PCFixDepart', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun',
               'PCScene', 'PCSceneLinked', 'PCScenePre', 'PCJingleAt', 'PCJingleAtLinked', 'PCHitJinglesLinked',
               'PCUseSecondsCompound', 'PCCreditAtCompound', 'PCJingleAtCompound', 'PCExtraPaysAt',
               'PCSecondTricked'):
@@ -723,6 +723,9 @@ def write_tricked_keys(ov, n, clips):
             # the rush's own record, its tick into the wc's
             # action (211's wcright, 27 of the puke's 40)
             _set_key(ov['patches'], item, 'PCToiletPaysAt', tr['toilet_pays_at'])
+        if tr.get('toilet_place') is not None:
+            # where the rush's flow leaves him (211: the wc's `beat`)
+            _set_key(ov['patches'], item, 'PCToiletPlace', list(tr['toilet_place']))
         if tr.get('arm') and tr.get('hit'):
             # the visits the trick arms and fires at (206's
             # load and shoot: lap_model_s2.TRICKED_ARM)
@@ -826,8 +829,12 @@ def write_code_stays(ov, n, clips):
             _strip_item_key(ov['patches'], item, 'PCUseSeconds')
     if n in RUSH:
         d = lap_model_s2.Data(n)
+        # (the rush step's stand at the wc, from his arrival: its puke and
+        # what the step plays after it — lap_model_s2.rush_stands — else
+        # the puke's job)
+        stands = lap_model_s2.rush_stands(n)
         for item, (obj, act) in RUSH[n].items():
-            t = d.action_ticks(obj, act)
+            t = stands.get(obj, d.action_ticks(obj, act))
             if t is not None:
                 put(item, [round(t / 12.0, 6)])
     # a station's stay while a priming of Woody's stands in the scene
@@ -845,6 +852,10 @@ def write_code_stays(ov, n, clips):
     ov['patches'] = _strip_key(ov['patches'], 'PCUseSecondsFired')
     for item, secs in sorted(lap_model_s2.code_stays_fired(n).items()):
         _set_key(ov['patches'], item, 'PCUseSecondsFired', [secs])
+    # the stations of a step the lap reaches only in another state
+    # (lap_model_s2.STEP_ARMS: 214's bridge behind the opened door)
+    for item, secs in sorted(lap_model_s2.code_stays_arms(n).items()):
+        put(item, [secs])
     # a station's stay once another item's trick has played (lap_model_s2.
     # WHEN_FIRED_ARMS: 214's shower with Olga in it after the bouquet) —
     # the item's PCWhenFired arm of that item, other arms left as they are
@@ -976,6 +987,9 @@ def icon_keys(n):
             ic = REMASTER_ICON.get(hi.get(k), hi.get(k))
             hv[k] = ic if (ic is not None and ic != own and _texture(ic)) else None
         if any(hv.values()):
+            if hv.get('fix') and hi.get('fix_at'):
+                # the repair's step runs so much after the SHOUT's end
+                hv['fix_at'] = round(hi['fix_at'] / 12.0, 6)
             out.setdefault(item, {})['PCHurtIcon'] = hv
     # the stays timed per clip the pairing has no visit for (202's swim: its
     # bar hides the bubble, and the sea's leave after it; 210's deck chair)
@@ -1228,8 +1242,9 @@ def main(argv):
                 _set_key(ov['patches'], item, 'PCUseSeconds', vals if len(vals) > 1 else vals[0])
             if n >= 200 and n in RUSH:
                 d = lap_model_s2.Data(n)
+                stands = lap_model_s2.rush_stands(n)
                 for item, (obj, act) in RUSH[n].items():
-                    t = d.action_ticks(obj, act)
+                    t = stands.get(obj, d.action_ticks(obj, act))
                     if t is not None:
                         _set_key(ov['patches'], item, 'PCUseSeconds', round(t / 12.0, 6))
             note = ' Station durations (tools/pcref/pc_durations_s2.py): the PC video bubble spans of docs/PC_LAPS_DETAIL.md less the walk to each station where the spans touch (an unlabelled gap before a span is walk outside it), PCUseSeconds per visit.'

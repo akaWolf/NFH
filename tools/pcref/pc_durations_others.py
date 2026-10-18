@@ -110,12 +110,12 @@ BARS = {214: {'DeckChairMother': (0x1003a0b8, 'topright_deckchair')}}
 # is in the pool room and else sends her to the pool again, leaving the chair —
 # getup — and the pool — m_leave — on the way): the pool's two swims the 200,
 # the chair's three sleeps the 240
-CLIPS_ROLE = {207: {'DeckChair': ('Mother', {'MotherSitPillow': ('pool_deckchair', 'enter', 'step'),
+CLIPS_ROLE = {207: {'DeckChair': ('Mother', {'MotherSitPillow': ('pool_deckchair', 'enter', 'open'),
                                              'MotherSleepLoop': ('bar', 0x1001447d, 3),
-                                             'MotherGetUpPillow': ('pool_deckchair', 'leave')}),
-                    'PoolLadder': ('Mother', {'MotherPoolLadderEnter': ('pool_pool', 'enter', 'step'),
+                                             'MotherGetUpPillow': ('pool_deckchair', 'leave', 'route')}),
+                    'PoolLadder': ('Mother', {'MotherPoolLadderEnter': ('pool_pool', 'enter', 'open'),
                                               'MotherPoolLadderSwim': ('bar', 0x100140af, 2),
-                                              'MotherPoolLadderLeave': ('pool_pool', 'leave')}),
+                                              'MotherPoolLadderLeave': ('pool_pool', 'leave', 'route')}),
                     # 207's Olga onto her mat (her step 0x100174a5: the GoTo and
                     # the go-and-enter's `enter` of beachright/mat_guarded), asleep
                     # on it after
@@ -301,6 +301,11 @@ def role_clips(n, tables=CLIPS_ROLE):
             elif src[0] == 'bar':
                 ev, _nxt = lap_model_s2.run_step(lap_model_s2.Level(n), src[1], {})
                 t = next((e[2] for e in ev if e[0] == 'WAITEVENT' and isinstance(e[2], int)), None)
+                if t is not None:
+                    # (the bar counts from the tick after it is made and its
+                    # continuation runs the tick after the last: 207's
+                    # Mother, the null icon in 40 and the check's in 281)
+                    t += 1
                 if t is not None and len(src) > 2:
                     # the bar less so many ticks, over so many mobile clips
                     t = (t - (src[3] if len(src) > 3 else 0)) / float(src[2])
@@ -308,8 +313,23 @@ def role_clips(n, tables=CLIPS_ROLE):
                 t = d.action_ticks(src[0], src[1], actor=role.lower())
                 if t is not None and len(src) > 2 and src[2] == 'step':
                     # the stand's first clip after her walk: the step's own
-                    # ticks before it (lap_model_s2.WALK_STEP_TICKS)
+                    # ticks before it (lap_model_s2.WALK_STEP_TICKS) — the
+                    # entries not read against the originals' ticks yet
                     t += lap_model_s2.WALK_STEP_TICKS
+                elif t is not None and len(src) > 2 and src[2] == 'open':
+                    # ... on the originals' ticks: the step's own tick
+                    # before it — the sequence's first update, the tick
+                    # after the arrival's (pc_durations_s2.CLIP_STEP_TICKS:
+                    # 207's Mother, the arrival in 29, the chair's `enter`
+                    # done in 40); the stay's other tick is its last clip's
+                    # ('route')
+                    t += 1
+                elif t is not None and len(src) > 2 and src[2] == 'route':
+                    # a hideout's leave the next step's GoTo plays first:
+                    # from the tick after that step's — its icon's — to
+                    # the first move, in the leave's done tick (ICON pool
+                    # in 293, the first move in 311)
+                    t += 1
                 elif t is not None and len(src) > 2 and src[2] == 'again':
                     # an action the step pushes again each time it runs at
                     # the same place: the step's one tick with it (201's

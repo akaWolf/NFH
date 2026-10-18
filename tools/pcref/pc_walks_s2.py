@@ -151,7 +151,10 @@ STATIONS = {
           'LifeBoat': {'Rottweiler': 'bottomleft/boat'},
           'LifeJacket': {'Rottweiler': 'bottomleft/lifevest'},
           'DivingGear': {'Rottweiler': 'bottomright/diving'},
-          'ToiletWomen': {'Olga': 'topleft/wcright'},
+          # (the laxative's rush, 0x10030dc2: the women's wc with the sign
+          # swapped, else the men's)
+          'ToiletWomen': {'Rottweiler': 'topleft/wcright', 'Olga': 'topleft/wcright'},
+          'ToiletMen': {'Rottweiler': 'topleft/wcleft'},
           'OlgaSeaView': {'Olga': 'topleft/reling'},
           'OlgaStandStill': {'Olga': 'kid'},
           'DeckChairMother': {'Mother': 'topright/deckchair'},
@@ -190,6 +193,10 @@ STATIONS = {
     214: {'Shower': {'Rottweiler': 'bottomleft/shipshower', 'Olga': 'bottomleft/shipshower_guarded'},
           'Bouquet': {'Rottweiler': 'topleft/bouquet'},
           'CaptainDoor': {'Rottweiler': 'topright/door_closed'},
+          # (behind the opened door: the wheel's step, 0x1003af18 — the
+          # captain at the wheel, or the wheel itself once he sleeps)
+          'CaptainControls': {'Rottweiler': 'bridge/steering_captain'},
+          'CaptainWheel': {'Rottweiler': 'bridge/steering'},
           'Pistol': {'Rottweiler': 'bottomleft/pistol'},
           'Hatch': {'Rottweiler': 'bottomright/hatch_closed'},
           'DeckChairMother': {'Mother': 'topright/deckchair'},
@@ -757,6 +764,18 @@ def rooms(n):
     return out
 
 
+# a pass a script walks in two steps — the first step's GoTo ends at the near
+# door's `<actor>_in`, the next step's GoTo passes the door: the ticks from
+# that arrival to the enter's first update, {level: {(mobile door, zone):
+# {role: ticks}}}. 214's bridge: the steering step (0x1003b1b9) walks him to
+# topright/bridge's hotspot and hands over to the wheel's step (0x1003af18),
+# which runs the tick after, its GoTo's first update the next and the pass's
+# `enter` the one after — the arrival in 11525, the `enter` from 11528 on
+# the original; a pass in one GoTo has it in the arrival's tick (his way
+# back: 11759)
+PASS_STEPS = {214: {('DoorBack', 'Zone03'): {'Rottweiler': 3}}}
+
+
 def passes(n):
     """[(mobile door name, zone, far zone, component, near PC door, far PC
     door, {role: pass})] — a pass {'in', 'dx', 'dy', 'out'} or {'in',
@@ -817,6 +836,8 @@ def passes(n):
             # movement starts in the tick the run back ends (`out` -1)
             so = cx != b[0] or fr['y'] != b[1]
             p['jt'] = [-1 if mb else 0, mid, -1 if so else 0]
+            # (a pass walked in two steps: PASS_STEPS)
+            p['jt'][0] += PASS_STEPS.get(n, {}).get((name, z), {}).get(role, 0)
             per[role] = p
         out.append((name, z, fz, comp, din, dout, per))
     return m, out

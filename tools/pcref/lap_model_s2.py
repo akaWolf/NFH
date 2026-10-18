@@ -209,6 +209,8 @@ def run_step(lv, start, bytevars, maxn=4000, trace=False, unknown=0, streq=0, la
     ecx_var = None        # the local ecx was loaded from (a thiscall's `this`)
     arg_vars = []         # locals stored into argument slots through ecx
     actor_vars = set()    # locals holding another actor (fcn.1004ba02's out)
+    find_name = None      # the name pushed for an object's lookup (fcn.100409dd -> fcn.1004ba02)
+    hot = None            # (that object, the hotspot's name) fcn.10049e01 read
     seq_vars = {}         # locals holding a sequence built for another queue
                           # (fcn.1000aeb8) -> the indices of the events appended
     last_elem = None      # the index of the last element event built
@@ -231,6 +233,12 @@ def run_step(lv, start, bytevars, maxn=4000, trace=False, unknown=0, streq=0, la
         if m and m.group(1) in regs: nxt = regs[m.group(1)]
         m = re.match(r'mov ecx, dword \[(0x100[de][0-9a-f]{4})\]$', t)
         if m: slots.append(('g', gname(m.group(1))))
+        m = re.match(r'mov dword \[e[a-z]+ \+ 0x3c\], (\d+)$', t)
+        if m and entered:
+            # the actor's gait (+0x3c: 2 the run): a GoTo element of the
+            # step moves him at it (211's rush, 0x10030e07: the run to the
+            # wc and on to its `beat` hotspot after the puke)
+            ev.append(('GAIT', [], [int(m.group(1))]))
         if (t == 'mov dword [eax], ebx' and regs.get('ebx0')) or t == 'and dword [eax], 0':
             # a null string put in its argument's slot (the zeroed ebx of the
             # prologue, or an `and` with 0): fcn.100422a5's icon cleared —
@@ -346,6 +354,21 @@ def run_step(lv, start, bytevars, maxn=4000, trace=False, unknown=0, streq=0, la
             outs = [s for s in slots if s[0] == 'o']
             names = [s[1] for s in slots if s[0] in ('g', 'v')]
             imms = [s[1] for s in slots if s[0] == 'i']
+            plain = [x for x in names if not str(x).startswith('$')]
+            if fn == 'fcn.100409dd' and plain:
+                find_name = plain[-1]     # the name pushed for the fcn.1004ba02 after it
+            elif fn == 'fcn.10049e01':
+                hot = (find_name, plain[-1] if plain else None)
+            elif fn == 'fcn.100418f6':
+                # the step sets the actor's place itself: an object found by
+                # its name (fcn.100409dd, fcn.1004ba02), its hotspot of the
+                # actor's name (fcn.10049e01) and the position written at
+                # once (fcn.100418f6) — 211's ladder step 0x1003059d: the
+                # neighbour out of the fallen boat at bottomleft/ladder's
+                # `neighbor` (0x100305b4-0x10030623), then its `climb`
+                if hot is not None and hot[0] and hot[1] in ('neighbor', 'olga', 'mother'):
+                    ev.append(('PLACE', [hot[0], hot[1]]))
+                hot = None; find_name = None
             if fn == 'fcn.1000fb6e':
                 # IsVariant(out, level, a, b, c...): the first present; the args pushed last-first
                 cands = list(reversed(names))
@@ -1131,9 +1154,23 @@ def _station_parts(d, ev, ctx):
             hs = names[1] if len(names) > 1 else None
             t = None
             if obj and ctx.get('pos'):
-                t, pos = walk_span(d.geom(), ctx['pos'], obj, ctx.get('actor', 'neighbor'), d, hotspot=hs)
+                kw = {'gait': ctx['gait']} if ctx.get('gait') else {}
+                t, pos = walk_span(d.geom(), ctx['pos'], obj, ctx.get('actor', 'neighbor'), d, hotspot=hs, **kw)
                 ctx['pos'] = pos if t is not None else None
             parts.append((names[0] if names else '?', 'goto', t))
+        elif k == 'PLACE':
+            # the step puts him on an object's hotspot of his own (run_step:
+            # fcn.10049e01 and fcn.100418f6 in the step's run, no element) —
+            # where the parts after it play and his next walk leaves from
+            # (211's boat: the ladder's `neighbor`, 58 / 793, the original's
+            # run: there in the tick after the ladder step's, 3927)
+            g = d.geom()
+            obj = d.real.get(e[1][0], e[1][0])
+            q = g.point(obj, e[1][1]) if obj else None
+            ctx['pos'] = (g.room_of(obj), q[0], q[1]) if q is not None else None
+        elif k == 'GAIT':
+            # the step sets the actor's gait: 2 the run, else the walk
+            ctx['gait'] = 'mr' if (e[2] and e[2][0] == 2) else None
         elif k == 'E2f40' and len(e) > 3 and e[3] == 'instant':
             continue
         elif k == 'Ef779':
@@ -2145,6 +2182,37 @@ def code_stays_fired(n):
 WHEN_FIRED_ARMS = {214: {'Shower': ('Bouquet', (('bottomleft_shipshower', 'bottomleft_shipshower_guarded'),))}}
 
 
+# stations of a step the lap does not reach as it starts: {level: {mobile
+# item: (the step, the presence ((hidden, shown), ...))}} — 214's bridge once
+# Woody's key has opened the captain's door (topright/bridge in the closed
+# door's place): the steering step walks him to the door and hands over to
+# the wheel's step, 0x1003af18, whose IsVariant picks the captain at the
+# wheel (the mobile's CaptainControls: his `use`, 42 frames) or, the captain
+# asleep over the grog, the wheel itself (CaptainWheel: 107 — the arrival in
+# 11604 and ICON pistol in 11714 on the original)
+STEP_ARMS = {214: {'CaptainControls': (0x1003af18, (('topright_door_closed', 'topright_bridge'),)),
+                   'CaptainWheel': (0x1003af18, (('topright_door_closed', 'topright_bridge'),
+                                                 ('bridge_steering_captain', 'bridge_steering')))}}
+
+
+def code_stays_arms(n):
+    """{mobile item: the stay's seconds} of STEP_ARMS: the step run with the
+    presence, its flow's ticks to the next step's run and the tick to the
+    walk's first move"""
+    out = {}
+    d = Data(n)
+    for item, (step, present) in STEP_ARMS.get(n, {}).items():
+        lv = Level(n)
+        for hidden, shown in present:
+            lv.present.discard(hidden); lv.present.add(shown)
+        ev, _nx = run_step(lv, step, dict(LAP_BYTES.get(n) or {}))
+        fl = _flow(d, ev)
+        if any(kind == 'unknown' for _t, kind, _x in fl) or not any(kind == 'part' for _t, kind, _x in fl):
+            continue
+        out[item] = round((fl[-1][0] + 1) / 12.0, 6)
+    return out
+
+
 def code_stays_when_fired(n):
     """{mobile item: (the other item, the stay's seconds)} of
     WHEN_FIRED_ARMS: the station's step run with that presence, its flow's
@@ -2189,6 +2257,34 @@ def runs_before(n, a, b):
     return a in seen and b in seen and seen.index(a) < seen.index(b)
 
 
+def rush_stands(n):
+    """{wc object: ticks}: the rush step's stand at each wc it runs him to
+    (TRICKED_CONT's first step of a TRICKED_RUSH item, run with and without
+    the scene that picks the wc — 211's swapped sign), from his arrival to
+    the step's SHOUT or, where another step shouts, to its end"""
+    out = {}
+    d = Data(n)
+    trick = tricked_presence(n)
+    for item in TRICKED_RUSH.get(n, {}):
+        cont = TRICKED_CONT.get(n, {}).get(item)
+        if not cont or cont[0] != 'steps' or not cont[2]:
+            continue
+        scenes = [()] + [CONT_SCENE.get(n, {}).get(item, ())]
+        for others in scenes:
+            lv = Level(n)
+            for other in others:
+                if other in trick:
+                    lv.present = (lv.present - trick[other][1]) | trick[other][0]
+            ev, _nx = run_step(lv, cont[2][0], {}, latch=1)
+            fl = _flow(d, ev)
+            go = next((e[1] for e in ev if e[0] == 'GO' and e[1]), None)
+            if go is None or any(kind == 'unknown' for _t, kind, _x in fl):
+                continue
+            t = next((t for t, kind, _x in fl if kind == 'shout'), fl[-1][0])
+            out[go] = t
+    return out
+
+
 def code_passes(n):
     """{mobile item: {'icon': whether the step sets its icon first}} — the
     stations whose step, once the item's trick (tricked_presence; its second,
@@ -2204,6 +2300,14 @@ def code_passes(n):
     lap, pairs = _paired_parts(n)
     stepset = {r[1] for r in rows} | {r[1] for r in lap}
     cands = list(tricked_presence(n).items()) + list(SECOND_PRESENT.get(n, {}).items())
+    # (... and the tricks whose whole visit is read from the script's own
+    # steps, TRICKED_SCENE: 211's boat — its flow switches boat_manip to
+    # boat_gone, and the step tests that first and names the life jacket's,
+    # 0x100306eb: `fishing` to 4800 and ICON lifevest in 4801 on the
+    # original, where the rod's stays before it end on ICON boat)
+    cands += [(item, (SCENE_STEPS[n][item][1], SCENE_STEPS[n][item][2])) for item in TRICKED_SCENE.get(n, ())
+              if item in SCENE_STEPS.get(n, {}) and SCENE_STEPS[n][item][1] and SCENE_STEPS[n][item][2]
+              and item not in dict(cands)]
     for item, (shown, hidden) in cands:
         if item not in pairs or not pairs[item][1] or not pairs[item][1][0]:
             continue
@@ -2675,8 +2779,13 @@ def code_hurt_icons(n):
             ics = [step_icon(n, a) for a in spec[2]]
             k = next((k for k, ic in enumerate(ics) if ic in ('o_hurt_n', 'm_hurt_n')), None)
             if k is not None:
-                out[item] = {'wait': ics[0], 'shout': ics[k],
-                             'fix': _repair_icon(n, spec[2][k + 1] if k + 1 < len(spec[2]) else None)}
+                # (a rush's first step is the wc's own stand, under its
+                # icon: the wait for her fight starts with the hurt step —
+                # 211's ICON o_hurt_n in 3323 on the original, the fight's
+                # first update in 3379)
+                out[item] = {'wait': ics[k] if item in TRICKED_RUSH.get(n, {}) else ics[0], 'shout': ics[k],
+                             'fix': _repair_icon(n, spec[2][k + 1] if k + 1 < len(spec[2]) else None),
+                             'fix_at': _after_shout(n, spec[2][k])}
             continue
         if spec[0] != 'fight' or item not in pairs:
             continue
@@ -2694,8 +2803,28 @@ def code_hurt_icons(n):
         shout = step_icon(n, handler) if handler else None
         hnxt = run_step(Level(n), handler, {})[1] if handler else None
         out[item] = {'wait': wait, 'shout': shout if shout is not None else wait,
-                     'fix': _repair_icon(n, hnxt)}
+                     'fix': _repair_icon(n, hnxt), 'fix_at': _after_shout(n, handler)}
     return out
+
+
+def _after_shout(n, step):
+    """the ticks between a step's SHOUT and the next step's run: the
+    elements its sequence still has after the SHOUT, each done on its first
+    update (TICK_ELEMENTS) — the repair's step, when it is the next, sets
+    its icon that much after the SHOUT's end (211's hurt step 0x10030d0f:
+    the camera's element, fcn.1000ebbf — the shout2 over in 3452 on the
+    original, ICON toilet and the sign's GoTo in 3453); None for a step
+    with no SHOUT or a longer element after it"""
+    if not step:
+        return None
+    ev, _nx = run_step(Level(n), step, {}, unknown=1, streq=1, latch=1)
+    k = next((i for i, e in enumerate(ev) if e[0] == 'SHOUT'), None)
+    if k is None:
+        return None
+    rest = [e for e in ev[k + 1:] if e[0] not in ('STEP', 'IC', 'PRESENT', 'STREQ', 'IFVAR', 'GAIT', 'PLACE')]
+    if any(not _is_instant(e) for e in rest):
+        return None
+    return len(rest)
 
 
 def _repair_icon(n, step):
@@ -2944,7 +3073,10 @@ def _restore(n, d, lv, nx, bytes0, ev, evc):
         return None
     g = d.geom()
     ctx = {'actor': 'neighbor'}
-    for e in ev or []:
+    # (his place at the SHOUT: the tricked step's, then the reaction's own
+    # steps before it — 211's rush leaves him at the wc's `beat` hotspot,
+    # where the walk to the sign starts: 31 moves on the original, 3454-3484)
+    for e in list(ev or []) + list(evc or []):
         if e[0] in ('GO', 'AT'):
             obj = d.real.get(e[1], e[1]) if len(e) > 1 and e[1] else None
             p = g.point(obj, 'neighbor') if obj else None
@@ -3560,7 +3692,7 @@ def _repair_walk(n, d, ev):
     `neighbor` hotspot (walk_span), and where it leaves him (the hotspot's x
     and height against the room's floor); (0, None) when the repair is where
     he stands or neither placed him before it (211's sign after the women's
-    wc: 34 ticks; 203's generator after the stage; 212's bench: out of it at
+    wc, from its `beat` hotspot: 30 ticks; 203's generator after the stage; 212's bench: out of it at
     643 px, 64 above the floor, and back to its 568 — down to the floor, 75
     px along it and up, 54 ticks)"""
     pos, go, target = None, False, None
@@ -3576,10 +3708,20 @@ def _repair_walk(n, d, ev):
                 break
             if go and names and names[0] != 'neighbor':
                 pos, go, left = names[0], False, None
+        if e[0] == 'GOEL' and pos is not None and left is None and not ctx.get('pos'):
+            # (a GoTo element moves him from the station the step's GoTo
+            # took him to: 211's rush, from the wc out to its `beat`
+            # hotspot — the walk to the sign starts there)
+            g0 = d.geom()
+            a0 = d.real.get(pos, pos)
+            p0 = g0.point(a0)
+            ctx['pos'] = (g0.room_of(a0), p0[0], p0[1]) if p0 is not None else None
         _station_parts(d, [e], ctx)
         if e[0] == 'E6c2e':
             # the leave places him (the GoTo before it took him to the
             # hideout it leaves)
+            left, go = ctx.get('pos'), False
+        elif e[0] == 'GOEL' and ctx.get('pos'):
             left, go = ctx.get('pos'), False
         elif left is not None and e[0] == 'DO':
             left = ctx.get('pos')
@@ -3683,6 +3825,22 @@ def _goel_depart(n, d, ev):
     if q is None or g.room_of(obj) not in g.rooms:
         return None
     return (q[0], q[1] - g.floor(g.room_of(obj)))
+
+
+def _place_depart(n, d, ev):
+    """(x, px) | None: where a flow leaves him whose step sets his place
+    itself (PLACE: 211's boat — the ladder's `neighbor` hotspot, 58 px and
+    63 under the floor line, the `climb` after it with no translation), his
+    next walk from there; None without one"""
+    if not any(e[0] == 'PLACE' for e in ev or []):
+        return None
+    ctx = {}
+    _station_parts(d, ev, ctx)
+    pos = ctx.get('pos')
+    g = Geometry(n)
+    if not pos or pos[0] not in g.rooms:
+        return None
+    return (pos[1], pos[2] - g.floor(pos[0]))
 
 
 def _waits_on(d, e, who='neighbor'):
@@ -4470,6 +4628,29 @@ def code_stays_tricked(n):
                                 e['fix_icon'] = icon
                                 if h.icon_at:
                                     e['fix_icon_at'] = h.icon_at
+                    if e['shout'] is not None and e['shout'] >= 0:
+                        # the visit's rows after the tricked one that build
+                        # nothing in the scene its flow leaves — a tick each
+                        # before the next station's step, with the SHOUT's
+                        # step's tail (208's platform: its leave step,
+                        # 0x1001e8d5, finds him out of the hideout — the
+                        # repair done in 2257 on the original, ICON platform
+                        # in 2258, ICON shoecleaner in 2259)
+                        lvq = Level(n)
+                        lvq.present = (set(lvi.present) - trick[item][1]) | trick[item][0]
+                        byq = dict(byi)
+                        run_step(lvq, lap[i][1], byq, latch=lat)
+                        extra = 0
+                        for i2 in rows_v[rows_v.index(i) + 1:]:
+                            evq, _nq = run_step(lvq, lap[i2][1], byq)
+                            if any(x[0] in ('GO', 'DO', 'WAITEVENT', 'SHOUT', 'E6bd4', 'E6c2e', 'EA30')
+                                   for x in evq):
+                                extra = 0
+                                break
+                            extra += 1
+                        if extra:
+                            e['pass_after'] = extra
+                            e['tail'] = _secs(round((e.get('tail') or 0) * 12) + extra)
                     out[item] = e
                     where[item] = (i, ev2)
                     break
@@ -4614,10 +4795,66 @@ def code_stays_tricked(n):
         mad = d.action_ticks(obj, her, actor=actor)
         ft = d.action_ticks('neighbor', 'fight', actor=actor)
         recs = d.tricks(obj, act)
-        if puke is not None and recs:
-            out[item]['toilet_pays_at'] = round(recs[0][1] / 12.0, 6)
-        if None not in (mad, ft):
-            out[item]['hit'] = {actor: round((mad + ft) / 12.0, 6)}
+        # the rush step's own flow at the wc, from his arrival: the puke,
+        # the GoTo element out to the wc's `beat` hotspot at the run the
+        # step sets and the pose, then the hurt step (211 on the original:
+        # the arrival in 3274, the record paid in 3303, the post in 3316,
+        # ICON o_hurt_n in 3323)
+        cont = TRICKED_CONT.get(n, {}).get(item)
+        step = cont[2][0] if cont and cont[0] == 'steps' and cont[2] else None
+        flr, his = None, None
+        g = d.geom()
+        if step is not None:
+            lvr = Level(n)
+            for other in CONT_SCENE.get(n, {}).get(item, ()):
+                if other in trick:
+                    lvr.present = (lvr.present - trick[other][1]) | trick[other][0]
+            evr, _nx = run_step(lvr, step, {}, latch=1)
+            flr = _flow(d, evr)
+            if any(kind == 'unknown' for _t, kind, _x in flr):
+                flr = None
+            ctx = {'actor': 'neighbor'}
+            for e in evr:
+                if e[0] in ('GO', 'AT'):
+                    o2 = d.real.get(e[1], e[1]) if len(e) > 1 and e[1] else None
+                    q0 = g.point(o2, 'neighbor') if o2 else None
+                    ctx['pos'] = (g.room_of(o2), q0[0], q0[1]) if q0 is not None else None
+                else:
+                    _station_parts(d, [e], ctx)
+            his = ctx.get('pos')
+        start = next((t for t, kind, x in flr or () if kind == 'part' and x[0] == obj and x[1] == act), None)
+        if start is not None and puke is not None:
+            end, post = flr[-1][0], start + puke
+            out[item]['toilet_stand'] = _secs(end)
+            if his is not None and his[0] in g.rooms:
+                # where the rush step's GoTo element leaves him: the wc's
+                # `beat`, 495 px and 19 under the floor line on 211 — the
+                # place he waits for the fight at, hers beside it, the
+                # repair's walk from it
+                out[item]['toilet_place'] = (his[1], his[2] - g.floor(his[0]))
+            if recs:
+                out[item]['toilet_pays_at'] = _secs(start + recs[0][1] + RECORD_LAG)
+            if None not in (mad, ft):
+                # her handler builds the `mad` as his job posts; its first
+                # update is her queue's next run — the tick after where it
+                # runs before his —, her fight step's GoTo after it: she
+                # walks from the wc's hotspot to his place less the gap (the
+                # `mad` from 3317, her 25 moves 3353-3377, the fight's first
+                # update in 3379)
+                seen = 1 if runs_before(n, actor, 'neighbor') else 0
+                out[item]['hit'] = {actor: round(ft / 12.0, 6)}
+                out[item]['hit_after'] = {actor: _secs(post + seen + mad - end)}
+                frm = g.point(d.real.get(obj, obj), actor)
+                if frm is not None and his is not None:
+                    hx = his[1] + FIGHT_GAP if his[1] < frm[0] else his[1] - FIGHT_GAP
+                    t, _p = walk_span(g, (his[0], frm[0], frm[1]), (his[0], hx, his[2]), actor, d, avoid=his)
+                    if t is not None:
+                        out[item]['hit_run'] = {actor: _secs(t + 2)}
+        else:
+            if puke is not None and recs:
+                out[item]['toilet_pays_at'] = round(recs[0][1] / 12.0, 6)
+            if None not in (mad, ft):
+                out[item]['hit'] = {actor: round((mad + ft) / 12.0, 6)}
     for item, (stp, tricks) in TRICKED_VIA.get(n, {}).items():
         lv2 = Level(n)
         lv2.present = set(lv.present)
@@ -4642,10 +4879,11 @@ def code_stays_tricked(n):
         e = entry(ev)
         if e is not None and item not in out:
             e['rejoins'] = True
-            dep = _goel_depart(n, d, ev)
+            dep = _goel_depart(n, d, ev) or _place_depart(n, d, ev)
             if dep is not None:
                 # the repair's GoTo element leaves him at its object (208's
-                # tap): his next walk from there (PCFixDepart)
+                # tap), a step's own placement where it puts him (211's
+                # boat: the ladder): his next walk from there (PCFixDepart)
                 e['fix_depart'] = dep
             cont = SCENE_CONT.get(n, {}).get(item)
             if cont is not None:
@@ -4728,6 +4966,9 @@ def code_stays_tricked(n):
         e = _linked_entry(d, ev1, ev2, own, wk_i)
         if e is None:
             continue
+        if out[item].get('pass_after') and e.get('linked_shout') is not None and e['linked_shout'] >= 0:
+            # (the visit's rows after it pass the same way: pass_after)
+            e['linked_tail'] = _secs(round((e.get('linked_tail') or 0) * 12) + out[item]['pass_after'])
         level = e['linked_shout']
         cont = LINKED_CONT.get(n, {}).get(item)
         if cont is not None and level == -1:
@@ -4884,6 +5125,15 @@ def code_places_tricked(n):
                 # shoes, the PRESENT test's other branch out of the curtain,
                 # the `burn` 70 px on and the gully's `jump`
                 q = _presence_place(n, d, g, lap, snaps, i, (item,), trick)
+            if q is None and item in trick:
+                # ... and where the flow's later step sets his place itself
+                # (PLACE: 211's boat — the ladder's `neighbor`, 351 px left
+                # of the boat's and 63 under the floor line)
+                lvi, byi = _row_level(n, snaps, lap[i][0])
+                lat = int(any(a == 'POLL' for _o, a, _t in lap[i][4]))
+                evf = _tricked_run(n, lvi, item, lap[i][1], trick, byi, latch=lat)
+                if evf and any(e[0] == 'PLACE' for e in evf):
+                    q = _place_of(d, g, evf)
             per.append(q)
         if any(x is not None for x in per):
             out[item] = per if many else per[0]
@@ -4944,7 +5194,7 @@ def _place_of(d, g, ev):
     the parts from it on (code_places) — and a GoTo element's walk after it
     (213's tricked picnic: out of the water to its `beat`) —, None without
     one (_station_parts' position)"""
-    if not any(e[0] == 'E6c2e' for e in ev):
+    if not any(e[0] in ('E6c2e', 'PLACE') for e in ev):
         return None
     ctx = {}
     _station_parts(d, ev, ctx)

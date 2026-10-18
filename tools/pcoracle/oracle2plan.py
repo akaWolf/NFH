@@ -83,6 +83,7 @@ if logp.endswith('.jsonl'):
     # check, not the game's: 205's glasses and 214's cloth were taken (the legs that use them ran), 208's
     # rake and Fifi paid
     timed = {r.get('leg'): r['tick'] for r in recs if r.get('ev') == 'leg' and r.get('why') == 'timeout'}
+    wx = {r['tick']: ((r.get('actors') or {}).get('woody') or {}).get('x') for r in recs if r.get('ev') == 'tick'}
     def unplayed(st, tick):
         end = timed.get(st.get('leg'))
         if end is None or st.get('kind') not in ('use', 'combine') or not st.get('args') or not st.get('to'):
@@ -90,21 +91,57 @@ if logp.endswith('.jsonl'):
         obj = st['args'][0]
         words = st['leg'].split()
         item = words[1] if len(words) > 1 else None
-        if not any(r.get('ev') == 'leg' and r.get('why') == 'declined' and r['tick'] >= end
-                   and len(r.get('leg', '').split()) > 1 and r['leg'].split()[1] == item for r in recs):
-            return None
         if any(r.get('ev') == 'action' and tick <= r['tick'] <= end and len(r.get('args') or []) > 1
                and r['args'][1] == obj for r in recs):
+            return None
+        # (... or, for a plain `use`, no action of its object through the leg and he at its hotspot at
+        # the leg's end: 208's `use` of the rake and of Fifi — he walks to each, 886 and 1248, and the
+        # original plays nothing, no credit of theirs in the run. A `take` shows no action of its own
+        # where the pick-up has none — 214's cloth, in his pockets for the glass later — and keeps the
+        # decline's test)
+        stood = None
+        for e in ov['patches']:
+            ap = ((e.get('set') or {}).get('PCApproach') or {}).get('Woody')
+            if ap and ap.get('obj') == obj and isinstance(ap.get('x'), (int, float)) \
+                    and words[0].rstrip('!') == 'use':
+                x1 = wx.get(end)
+                stood = x1 is not None and abs(x1 - ap['x']) <= 2
+        if not stood and not any(r.get('ev') == 'leg' and r.get('why') == 'declined' and r['tick'] >= end
+                                 and len(r.get('leg', '').split()) > 1 and r['leg'].split()[1] == item
+                                 for r in recs):
             return None
         for e in ov['patches']:
             ap = ((e.get('set') or {}).get('PCApproach') or {}).get('Woody')
             if ap and ap.get('obj') == obj and isinstance(ap.get('x'), (int, float)):
                 return 'gopc %s %d' % (st['to'], int(ap['x']))
         return None
+    # ... and a declined input he walked to all the same is that walk: the combination's click takes him
+    # to the object's hotspot, where the original then declines it (214's code on the wheel with the
+    # captain still at it: sent at 10917 with him at the grog, 975, declined at 10923 — and he stands at
+    # the wheel's 1065 to the run's end, at the neighbour's place there, not in his way)
+    lend = {r.get('leg'): r['tick'] for r in recs if r.get('ev') == 'leg' and r.get('why') == 'declined'}
+    def walked(st, tick):
+        end = lend.get(st.get('leg'))
+        if end is None or st.get('kind') not in ('use', 'combine') or not st.get('args') or not st.get('to'):
+            return None
+        obj = st['args'][0]
+        for e in ov['patches']:
+            ap = ((e.get('set') or {}).get('PCApproach') or {}).get('Woody')
+            if ap and ap.get('obj') == obj and isinstance(ap.get('x'), (int, float)):
+                x0, x1 = wx.get(tick), wx.get(end + 12)
+                if x0 is not None and x1 is not None and abs(x1 - ap['x']) <= 2 and abs(x0 - ap['x']) > 2:
+                    return 'gopc %s %d' % (st['to'], int(ap['x']))
+        return None
     evs = []; flag = None
     for r in recs:
         if r.get('ev') == 'injected' and r['step'].get('leg'):
-            if r['step']['leg'] in declined: continue
+            if r['step']['leg'] in declined:
+                walk = walked(r['step'], r['tick'])
+                if walk is not None:
+                    sn = bool(r['step'].get('sneak', False))
+                    if sn != flag: evs.append((r['tick'], 'sneak on' if sn else 'sneak off')); flag = sn
+                    evs.append((r['tick'], walk))
+                continue
             st = r['step']; sn = bool(st.get('sneak', False))
             if sn != flag: evs.append((r['tick'], 'sneak on' if sn else 'sneak off')); flag = sn
             walk = unplayed(st, r['tick'])

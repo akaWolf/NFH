@@ -5199,7 +5199,14 @@ lost behind a walker, a detour round a stander), the actors' order in a
 tick (level.xml's: who sees a freed door pair or a scene's flag in the
 same tick and who the next) and the scenes' pauses, gauged on their own
 (tools/pcoracle/tick/scenes.py); 212 is on the original's ticks to 10811
-of 13080, 202 and 207 past half their runs.
+of 13080, 202 and 207 past half their runs. The third and fourth rounds
+(the same day) put 207, 208, 211 and 214 on the original's ticks through
+their runs — seven of the thirteen with 203, 204 and 209: a poll's turn in
+the tick, the steps that pass, the arms the tricks leave, a step's direct
+placement of its actor (fcn.100418f6: 211's ladder), the rush as its
+trick's own steps, the walk check on the run off a station; Olga's clock
+and the Mother's on most levels are the open part (runtime/README.md, the
+same section).
 
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is
 the water turned back on after the neighbour has closed it: his lap-1
@@ -5551,7 +5558,9 @@ Each of them, and the nine untouched plans, is at 100 with the option on
 and off (runs/vtc2_pc, vtc2_pc_tcoff) — but 212, whose early whip window is
 shut with the option off (her round stands 6 s otherwise against his
 lap-6 whip): its plan of before is kept beside it as
-`Level212-tcoff.txt`, the option stated in both.
+`Level212-tcoff.txt`, the option stated in both. (211 followed once its
+sweets' scene ran the whole laxative chain, as the original's does: the
+camera's plan is `Level211.txt`, the plan of before `Level211-tcoff.txt`.)
 Open: the paused walker's `wait` pose (the port holds the walking frame);
 Season 1's Trick Camera (NFH1 ships it off; game.exe's camera code is not
 read — the profile leaves it off there whatever the setting).

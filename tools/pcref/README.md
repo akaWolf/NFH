@@ -361,6 +361,29 @@ the jobs' ticks (the sit and the get-up a tick over the job, six
 decimals). `measured_s2.json` lost 214's pistol and 207's shell: both are
 the code's now.
 
+2026-10-18, the fourth round (208, 211 and 214 whole). `STEP_ARMS` /
+`code_stays_arms` run a step the lap never reaches in the scene that opens
+it (214's bridge: CaptainControls and CaptainWheel), `pass_after` adds the
+later rows of a tricked visit that build nothing to its tail (208's
+platform), a `mov dword [reg+0x3c], N` is the step's gait (('GAIT',): a
+GoTo element after it runs) and `TRICKED_RUSH` reads the rush step's own
+flow — `toilet_stand`, `toilet_pays_at`, `toilet_place` (PCToiletPlace:
+where its GoTo element leaves him), the co-actor's `hit_after` and
+`hit_run` from there; `rush_stands` the stand at each wc. A step's direct
+placement (fcn.100409dd / fcn.1004ba02, fcn.10049e01, fcn.100418f6) is the
+walker's ('PLACE', [object, hotspot]) — `_station_parts` moves him there
+and `_place_depart` gives a scene flow's end place (PCFixDepart: 211's
+boat, the ladder). `code_passes` reads the TRICKED_SCENE items too (211's
+boat gone), `_after_shout` the ticks between a hurt step's SHOUT and the
+repair step's run (PCHurtIcon `fix_at`). `pc_walks_s2.py`: `PASS_STEPS`
+adds a route's extra step ticks to a pass's `jt` (214's captain door,
+entered by the step after the one that walked him to it: 3), STATIONS has
+the bridge's two and 211's toilets. `pc_durations_others.py`: a bar's clips
+a tick over their jobs, `open` (the visit's first clip: job + 1) and
+`route` (a hideout's leave under the next icon: job + 1) for the entries
+read off the runs, `step` (job + 2) for the rest. `measured_s2.json` lost
+211's sweets.
+
 `python3 tools/pcref/pc_arms.py [levels] [--all] [--summary]` is the arm
 audit of those scripts: per case, every path through its tests (IsVariant /
 IsTricked / isPresent / LOOKUP / INV / a class byte) with the steps' ticks

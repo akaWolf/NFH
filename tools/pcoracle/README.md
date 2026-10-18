@@ -419,6 +419,12 @@ climbs faster: the same sum). The lap-1 drift is these: -0.5 at the shore,
   and under `NFH_NO_DODGE` a `take` of something already held is clicked
   all the same (the original's Woody walked to the emptied container:
   106's drawer, three times).
+- A leg the original declined after Woody had walked to its object replays
+  as that walk (`gopc <room> <x>`, his x at the decline: 214's bridge 1065,
+  212's throne room 1180, 205's pond 968), and so does a plain `use` the
+  runner timed out on with no action of the object in the trace and Woody
+  standing at its hotspot (208's rake and Fifi); a `take` keeps the later-
+  decline test (its pick-up logs no action).
 
 - `tick/` — the tick-for-tick readers of a replay made with a row every
   frame (`NFH_STATE_EVERY=1`), the bench under `$NFH_BENCH` (`~/nfh-bench`:
