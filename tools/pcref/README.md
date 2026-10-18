@@ -511,7 +511,13 @@ object, its `woody` hotspot, the overlay's x and px). `pc_durations_s2`'s
 seconds from the mobile clip's start to the tick it is shown — the jobs
 between, each built the tick after the one before, the object `inv`
 through the last (-> PCShowAfter: 209's cow crap — Woody's `gras`, 16,
-and the cow's `crap` its behaviour posts, 45: 62 ticks).
+and the cow's `crap` its behaviour posts, 45: 62 ticks). The rush's
+model (`lap_model_s2` TRICKED_RUSH) gives the tick the wc's action posts
+the co-actor her behaviour, from the action's start (`toilet_post_at` ->
+PCToiletPostAt: 211's `puke`, 42 — her `mad` is built on it), and
+`HIT_LEAVE_CLIP` names the mobile clip of a co-actor's leave of her
+hideout before a fight where it is her own (-> PCHitLeaveClip beside
+PCHitIconLead: the Mother's get-up from 210's and 214's deck chairs).
 
 `python3 tools/pcref/pc_arms.py [levels] [--all] [--summary]` is the arm
 audit of those scripts: per case, every path through its tests (IsVariant /

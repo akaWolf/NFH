@@ -5442,6 +5442,10 @@ def code_stays_tricked(n):
                 # the `mad` before her run, where she waits: its job and the
                 # two ticks to her first move
                 out[item]['hit_mad'] = {actor: _secs(mad + 2)}
+                # ... built as his action posts her the behaviour: so far into
+                # the wc's action (the `puke` built in 3274 on the original,
+                # its post and her `mad` in 3316)
+                out[item]['toilet_post_at'] = {actor: _secs(puke + seen)}
                 frm = g.point(d.real.get(obj, obj), actor)
                 if frm is not None and his is not None:
                     hx = his[1] + FIGHT_GAP if his[1] < frm[0] else his[1] - FIGHT_GAP

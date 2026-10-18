@@ -608,6 +608,14 @@ def behaviour_at(n):
     return out
 
 
+# a co-actor's fight from the hideout she sits in starts with the route's leave
+# of it (lap_model_s2 HIT_FROM, `hit_icon`): the mobile clip of that leave where
+# it is the actor's own — the Mother's get-up from her deck chairs (210's pool
+# chair on the original: ICON m_hurt_n in 5275, pool/deckchair `leave` built in
+# 5276, her first move in 5293). Olga's hideouts show her by the object's clips
+HIT_LEAVE_CLIP = {210: {'Elephant': {'Mother': 'MotherGetUpPillow'}},
+                  214: {'Pistol': {'Mother': 'MotherGetUpPillow'}}}
+
 # an item the PC makes by an action of another object's and shows as that
 # action ends (its own animation `inv` through the job): the item -> the jobs
 # from the mobile clip's start to it, (object, name, actor) each — 209's cow
@@ -689,7 +697,7 @@ def write_tricked_keys(ov, n, clips):
               'PCCreditAt', 'PCCreditAtLinked', 'PCShoutLinked', 'PCFixSecondsLinked',
               'PCLinkedPaysAt', 'PCHitSeconds', 'PCHitSecondsLinked', 'PCHitPlaceLinked', 'PCAffectAt', 'PCResumeHeadSeconds',
               'PCExtraCoinLinked', 'PCExtraPaysAfterHit', 'PCExtraPaysAtLinked', 'PCTrickArm', 'PCTrickFire',
-              'PCToiletPaysAt', 'PCToiletPlace', 'PCFixDepart', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun', 'PCHitIconLead', 'PCHitMad',
+              'PCToiletPaysAt', 'PCToiletPostAt', 'PCToiletPlace', 'PCFixDepart', 'PCFixIcon', 'PCFixIconAt', 'PCShoutTail', 'PCShoutTailLinked', 'PCHitAfter', 'PCHitRun', 'PCHitIconLead', 'PCHitLeaveClip', 'PCHitMad',
               'PCScene', 'PCSceneLinked', 'PCScenePre', 'PCJingleAt', 'PCJingleAtLinked', 'PCHitJinglesLinked',
               'PCUseSecondsCompound', 'PCCreditAtCompound', 'PCJingleAtCompound', 'PCExtraPaysAt',
               'PCSecondTricked', 'PCLinkedAlone', 'PCIconLeadTricked', 'PCIconLeadClip'):
@@ -773,6 +781,11 @@ def write_tricked_keys(ov, n, clips):
             # hideout's leave and the GoTo's tick: lap_model_s2 `hit_icon`)
             _set_key(ov['patches'], item, 'PCHitIconLead',
                      {ROLE[a]: v for a, v in tr['hit_icon'].items() if v is not None})
+            lc = {r: c for r, c in HIT_LEAVE_CLIP.get(n, {}).get(item, {}).items()
+                  if tr['hit_icon'].get({v: k for k, v in ROLE.items()}.get(r)) is not None}
+            if lc:
+                # ... and the mobile clip of that leave where it is her own
+                _set_key(ov['patches'], item, 'PCHitLeaveClip', lc)
         if tr['credit'] is not None:
             _set_key(ov['patches'], item, 'PCCreditAt', tr['credit'])
             if tr.get('jingles'):
@@ -869,6 +882,11 @@ def write_tricked_keys(ov, n, clips):
             # the rush's own record, its tick into the wc's
             # action (211's wcright, 27 of the puke's 40)
             _set_key(ov['patches'], item, 'PCToiletPaysAt', tr['toilet_pays_at'])
+        if tr.get('toilet_post_at'):
+            # the co-actor's own action answers the wc's action's post, so far
+            # into it — before his flow hands her the fight (211's `mad`)
+            _set_key(ov['patches'], item, 'PCToiletPostAt',
+                     {ROLE[a]: v for a, v in tr['toilet_post_at'].items() if v is not None})
         if tr.get('toilet_place') is not None:
             # where the rush's flow leaves him (211: the wc's `beat`)
             _set_key(ov['patches'], item, 'PCToiletPlace', list(tr['toilet_place']))

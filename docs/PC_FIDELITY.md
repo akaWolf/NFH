@@ -5269,7 +5269,10 @@ scene's climb as well — stopped by a walking actor, walked round a
 standing one (205's two other runs of the original, `armnoglass` and
 `armearly`, on their ticks whole) —, and 209's cow crap shows as the
 cow's `crap` action ends (PCShowAfter: Woody's `gras` and the `crap` it
-posts, 62 ticks from his use).
+posts, 62 ticks from his use). A co-actor's own action before her fight
+starts on the tick his action posts it (211's `mad` with the `puke`'s
+post, 3316) and the Mother gets up from her chair through her icon's
+lead (210: 5276-5292).
 
 **113's flood (the probe, 2026-10-25).** The main valve's trick on the PC is
 the water turned back on after the neighbour has closed it: his lap-1
