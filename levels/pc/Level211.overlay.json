@@ -48,10 +48,13 @@
      "Olga": 3.583333
     },
     "PCHitAfter": {
-     "Olga": 2.416667
+     "Olga": 2.5
     },
     "PCHitRun": {
-     "Olga": 2.25
+     "Olga": 2.166667
+    },
+    "PCHitMad": {
+     "Olga": 3.083333
     },
     "PCCreditAt": 1.5,
     "PCJingleAt": [
@@ -206,12 +209,17 @@
     "PCIconRole": {
      "Mother": ""
     },
+    "PCClipTotalRole": {
+     "Mother": {
+      "MotherSleepSingle": 20.083333
+     }
+    },
     "PCClipSecondsRole": {
      "Mother": {
-      "MotherSitPillow": 1.0,
+      "MotherSitPillow": 0.916667,
       "MotherSleepPillow": 0.0,
       "MotherSleepSingle": 6.694444,
-      "MotherGetUpPillow": 1.416667
+      "MotherGetUpPillow": 1.5
      }
     }
    }
@@ -752,7 +760,9 @@
       "clip": "OlgaStandLeftInfinite",
       "role": "Rottweiler",
       "item": "DivingGear",
-      "then": 0.0
+      "then": 0.083333,
+      "tick": true,
+      "then_tricked": 0.166667
      }
     }
    }
@@ -781,7 +791,17 @@
       "clip": "OlgaStandUpInfinite",
       "role": "Rottweiler",
       "item": "FishingRod",
-      "then": 0.0
+      "then": 0.083333,
+      "tick": true,
+      "plain": true,
+      "alt": [
+       {
+        "item": "DivingGear",
+        "skip": "OlgaSeaView",
+        "then": 0.083333,
+        "then_tricked": 0.166667
+       }
+      ]
      }
     }
    }
@@ -889,7 +909,7 @@
     "PCClipSecondsRole": {
      "Olga": {
       "OlgaWCEnter": 1.75,
-      "OlgaWCLeave": 2.25
+      "OlgaWCLeave": 2.333333
      }
     },
     "PCWaitForRole": {
@@ -897,7 +917,9 @@
       "clip": "OlgaWCUse",
       "role": "Rottweiler",
       "item": "Sweets",
-      "then": 0.0
+      "then": 0.0,
+      "now": true,
+      "plain": true
      }
     }
    }

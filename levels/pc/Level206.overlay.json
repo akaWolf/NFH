@@ -75,6 +75,11 @@
     "PCIconRole": {
      "Mother": ""
     },
+    "PCClipTotalRole": {
+     "Mother": {
+      "MotherSleepLoop": 60.083333
+     }
+    },
     "PCClipSecondsRole": {
      "Mother": {
       "MotherSitPillow": 1.666667,

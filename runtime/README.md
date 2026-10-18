@@ -3507,10 +3507,31 @@ A span is an icon to the next; one span off shifts every icon after it, so
 the original calls a paid record's credit again and adds nothing — 201's
 `auweh` in the combo). All fourteen are on the original's ticks through
 the whole run — every icon, arrival, first move, credit and pause of the
-neighbour's, 207's and 214's Mother with him (her 50 and 28 icons: the
-chair, the pool, her check for him at the bar's end), 202's and 213's Olga
-with him (her walks between her mat and the sub, and between her towel,
-the boat and the bull: `walks.py <n> armm1 Olga`). 208's replay takes the two legs the original never played (a `use`
+neighbour's — and the others' clocks with him (the Mother's bubble by
+`visits.py <n> armm1 --role=Mother`; each actor's walks, the first move
+and the tick after the last, by `walks.py <n> armm1 <role>`):
+
+| level | the Mother's icons | off | her walks | off | Olga's walks | off | the neighbour's walks | off |
+|---|---|---|---|---|---|---|---|---|
+| 201 | – | – | – | – | 3 | 0 | 17 | 0 |
+| 202 | – | – | – | – | 13 | 0 | 19 | 0 |
+| 203 | – | – | – | – | – | – | 15 | 0 |
+| 204 | – | – | – | – | 1 | 0 | 28 | 0 |
+| 205 | – | – | – | – | 11 | 0 | 34 | 0 |
+| 206 | 8 | 0 | 3 | 0 | – | – | 35 | 0 |
+| 207 | 50 | 0 | 20 | 0 | 5 | 0 | 28 | 0 |
+| 208 | 32 | 14 | 21 | 10 | – | – | 22 | 0 |
+| 209 | 28 | 0 | 19 | 0 | – | – | 25 | 0 |
+| 210 | 20 | 0 | 3 | 0 | 4 | 0 | 31 | 0 |
+| 211 | – | – | 20 | 0 | 16 | 0 | 26 | 0 |
+| 212 | 55 | 0 | 55 | 0 | – | – | 42 | 0 |
+| 213 | 15 | 0 | 15 | 0 | 11 | 0 | 29 | 0 |
+| 214 | 28 | 0 | 19 | 0 | 15 | 0 | 39 | 0 |
+
+A walk the port plays as a part of a clip pairs with nothing there (the
+neighbour's runs inside a tricked flow — a rush, a repair's walk —, 213's
+Olga out of the sunk boat to her fight); 208's Mother is off from 3258 by
+the one thing left open for her, below. 208's replay takes the two legs the original never played (a `use`
 of the rake and of Fifi it timed out on, Woody standing at their hotspots)
 as walks there (`tools/pcoracle/oracle2plan.py`), as it does a declined
 leg he walked to (214's bridge, 212's throne room, 205's pond). A pick-up
@@ -3709,6 +3730,95 @@ and Olga's answering each other on every lap:
   bull and eight of his behind her at the door);
 - the walk check's order and the run to the plant's hotspot, above.
 
+**The others' clocks** — the Mother's and Olga's stays, waits and fights
+on the same queue's rules:
+
+- A stay's clips by their steps: the first after a walk is its job and the
+  step's tick (`open`: 208's dressing room, the arrival in 599, the
+  `enter` built in 600, the null icon in 610), a bar its count and its
+  done tick, a hideout's leave the job and the tick of the step whose GoTo
+  plays it (`route`: ICON fifi in 971, her first move in 982). A bar that
+  stands for several plays of one mobile clip is carried whole
+  (PCClipTotalRole, each play its share in `Routine._pc_clip_use`): a
+  share within a frame of a tick is read as the tick by the overlay's
+  snap, and the dressing room's 361 over thirty MotherRoomIdle came out
+  as 360.
+- Another role's next icon is up in her stay's last tick, as his
+  (`Routine._use`: `pc_icon_at`, ended only in the sequence's last clip
+  and not under a behaviour's hold): 208's Mother at Fifi — the arrival
+  in 526, ICON dressingroom in 527, the first move in 528.
+- 210's Mother checks him in her bar's done tick, and the pass — there
+  where he is awake already, else in the tick his `wakeup` is done — sets
+  ICON neighbor; the list it builds, the chair's `leave` and
+  `callneighbor`, runs from the tick after (272 and 273, 1568 and 1569:
+  `MotherWakeSleepBehavior.update`, the frames to the next tick's first;
+  the behaviour counts the flags itself, the frame's own count coming
+  after it). Her `order` is built in the tick of his last move to her
+  chair: a held clip that waits for an arrival with nothing to stand out
+  after it is released in the frame the mark is found
+  (`Routine._pc_wait_tick`).
+- A wait on a behaviour of his (PCWaitForRole): `tick` — what follows the
+  held clip starts `then` after the mark; `now` — her handler pushes its
+  list as the behaviour is posted, the list starts in the mark's frame
+  (211's toilet on `bonbons`: the `leave` from 62, her first move in 90);
+  `plain` — the tricked use posts another behaviour and does not release
+  her (the laxative dish posts no `bonbons`; rod_manip posts `rodhook`:
+  she stays at the kid's and answers it with the station's tricked clip,
+  once); `alt` — a behaviour of another of his actions answered from where
+  she waits, the routine's stations between left out (`goup` at the
+  kid's: to the toilet, 4378 and 4380); `then_tricked` — a manipulated
+  action posts as its job ends, a tick before the plain use's mark (1908
+  and 1910).
+- A fight (fcn.1000eb19). Her step sets its icon as it takes the
+  behaviour, her hideout's leave and the GoTo still before her
+  (PCHitIconLead: 210's Mother, ICON m_hurt_n in 5275, her first move in
+  5293). In his room the GoTo is the one to the place beside him
+  (fcn.1000e601's second arm): its movement is pushed without a first run
+  — her first move a tick after the leave's done tick, or after the
+  step's — and the fight is built the tick after her last move; from
+  another room the GoTo is to his room first and the step runs again
+  there, the tick between the two movements the run's
+  (`lap_model_s2._hit_run`: PCHitAfter, PCHitRun). The run's last tick is
+  stood beside him (`Routine.run_to_hit_pawn`); where the mobile scene has
+  her there already the run is its ticks in place (`_pc_run_inplace`, the
+  recorder's `pc_run`). Her own action before the run plays where she
+  waits (PCHitMad: 211's `mad` in the wc), the hit's sequence is the fight
+  alone. After it she walks back from the fight's place in the PC's time
+  where the scene has her in reach of her station already
+  (`Routine._pc_walks_in_place`: 207's Olga to her mat round the
+  neighbour, 58 moves 3744-3801), and where the fight answered the tricked
+  use she was waiting for the plain one's behaviour of, her script goes
+  on to its next step (`_pc_hit_answers`: 211's Olga from the fight to the
+  kid's, not back into the toilet).
+- The walk check sees an actor on a pass's `in` run down or up that run,
+  not on the floor point the scene stands it out on
+  (`Pawn._pc_in_run_place`: 213's Mother down the stairs at 1030 — the
+  neighbour along that floor loses no tick, where her stand there cost
+  him 18); the neighbour at a station whose action shows him by the
+  object in his own `fear`, `shout` and stand through the reaction
+  (`Pawn._pc_reacting`: `inv` again only under the co-actor's fight); and
+  an earlier actor's run off a station as stopped in the tick where its
+  own check stops it (`_pc_run_peek`: 211's Olga held eight ticks on her
+  way down from the wc, the neighbour under her walking on).
+- Frames. A run stood out before a pass counts the frame its step became
+  the current one in only where that frame was an earlier one — a walk the
+  routine started —, carried over steps with no move
+  (`Pawn._pc_snap_credit`: 213's Mother off the back door's stairs onto
+  the next pair's, a frame short a lap). A door pass's strips stand with a
+  paused actor and take the release's frame with her (`World._pc_freeze`:
+  19 ticks of 213's back door ran through a scene). A run to a hotspot
+  stood out ends on a tick's first frame.
+- Starts. An actor level.xml stands on its first station's hotspot starts
+  the stay in its GoTo's own tick, no walk (`Routine._pc_starts_on_station`:
+  211's Mother in her chair, the `enter` in 2 and the null icon in 12).
+  206's lesson walks set off with the tick after their step's
+  (`TutorialPC206._goto`: the Mother's 2-18, the neighbour's 107-125).
+  205's Olga goes on from the table by her own list on `sun` — a wait of
+  30, the table's `leave`, the mat step's GoTo (PCMutexAfter:
+  `Routine._abort_parked_mutex`; 199 and 236) — and from the mat by the
+  `wakeup` and the `leave` her `pingpong` handler builds the tick after
+  the post (PCBehaviourAt, the mat's PCItemClipSeconds: 27, 28 and 75).
+
 What 205 took: the put's next icon in its last tick (a Season 2 prime leg
 is a stay of the script's as any other, where its next step walks under an
 icon of its own — 209's shoes and the Taj's curtain have none), the
@@ -3719,28 +3829,17 @@ the seeing chef's arm.
 
 Open, with numbers:
 
-- Olga's own clock (`walks.py <n> armm1 Olga`: her walks paired by time /
-  off their ticks — 201 2 / 1, 202 13 / 0, 204 1 / 0, 205 7 / 7, 207 4 / 2,
-  210 4 / 0, 211 14 / 12, 213 11 / 0, 214 15 / 12), not gone through. 211: her
-  `mad` plays after her run to him where the original plays it in the wc
-  first (the `mad` 3317-3352, 25 moves 3353-3377, the fight 3379-3422), her
-  way back to the kid's is 12 ticks for 22 (it leaves from no place: the
-  original's from beside him, 445 / 399), her walk from the wc to the kid's
-  36 ticks for 40 (the original stops her eight ticks at 495 / 364 while the
-  neighbour walks by under her). 207: she lies down in the fight's last
-  tick where the original walks her back from 3744. 214: after the second
-  fight (done in 9870) she is in the shower at once where the original
-  walks 54 ticks back to it, the `enter` in 9926. The fight's place as her
-  departure and the tick before her next GoTo are made only for the hit
-  whose interrupted action the trick cut (214's first).
-- The Mother's clock on 208 (28 of 32 icons off), 209 (24 of 28) and the
-  levels after (`walks.py <n> armm1 Mother`: 206 1 / 0, 207 20 / 0, 208
-  21 / 20, 209 18 / 16, 210 3 / 1, 211 19 / 19, 212 55 / 0, 213 14 / 13,
-  214 18 / 0 — 213's walks drift a frame or two a lap and lose 19 ticks
-  over the third lap's scenes): her stays are still the lap model's older
-  conventions
-  (`tools/pcref/pc_durations_others.py` `step`: verified entries only are
-  `open` / `route`).
+- What is left of the others' clocks. 208's Mother from 3258: a walking
+  Woody in her box stands her two ticks (`ms2` at 951 / 854 in 3258 and
+  3259, Woody along the floor line at 971 and 988) and a walking Woody is
+  no place yet (below) — 14 of her 32 icons and 10 of her 21 walks are two
+  ticks early from there. 213's Olga's run to the fight at the sunk boat
+  (4413-4467) is a part of her clips, not a walk of the port's. 205's
+  Olga's first move, three px up to the mat's hotspot in tick 2, is a
+  frame. 211's `mad` starts as his flow hands her the fight, six ticks
+  after `puke` posts it (3323 for 3317), its clip the ticks left to her
+  run. 210's Mother stays in her look under m_hurt_n where the original
+  plays the chair's `leave` (5276-5292).
 - The tricked pistol (214) and 207's hedgehog towel are in no run of the
   original — their stands are the code's (100 ticks; the lay-down and
   `hurt_low`, 53), not seen on its ticks. The other direct placements of
@@ -3782,9 +3881,6 @@ Open, with numbers:
   unmarked walks are not checked or placed, and a detour is stood out
   where the original walks it (the ticks are its own, the places are
   not).
-- The Mother's bubble a tick late where her stay has no PCIconLead (212's
-  184 against 185); her and Olga's stays are still the lap model's older
-  conventions (`tools/pcref/pc_durations_others.py`).
 
 ## Not implemented
 

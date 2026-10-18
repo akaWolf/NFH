@@ -38,6 +38,9 @@
     "PCHitRun": {
      "Mother": 5.0
     },
+    "PCHitIconLead": {
+     "Mother": 1.5
+    },
     "PCCreditAt": 2.666667,
     "PCJingleAt": [
      2.666667
@@ -222,9 +225,14 @@
       "MotherGetUpPillow": "neighbor"
      }
     },
+    "PCClipTotalRole": {
+     "Mother": {
+      "MotherSleepSingle": 20.083333
+     }
+    },
     "PCClipSecondsRole": {
      "Mother": {
-      "MotherSitPillow": 1.0,
+      "MotherSitPillow": 0.916667,
       "MotherSleepPillow": 0.0,
       "MotherSleepSingle": 6.694444,
       "MotherLookLoop": 15.166667,
@@ -1595,14 +1603,6 @@
    }
   },
   {
-   "object": "OlgaActionManager",
-   "component": "ActionManager",
-   "set": {
-    "ActionStartIndex": 0,
-    "LoopFromStartIndex": false
-   }
-  },
-  {
    "object": "ToolBelt",
    "component": "SearchItem",
    "set": {
@@ -1611,6 +1611,14 @@
     }
    },
    "source": "Woody's trick action (in_b2's objects.xml, the DoActions job: the Loader's time + 2 at 12 a second, tools/pcref/pc_woody.py): use <- beachleft/toolbelt_ground take, the job 16 ticks"
+  },
+  {
+   "object": "OlgaActionManager",
+   "component": "ActionManager",
+   "set": {
+    "ActionStartIndex": 0,
+    "LoopFromStartIndex": false
+   }
   }
  ]
 }

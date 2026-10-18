@@ -98,10 +98,13 @@
      "Olga": 3.583333
     },
     "PCHitAfter": {
-     "Olga": 0.916667
+     "Olga": 1.0
     },
     "PCHitRun": {
-     "Olga": 2.333333
+     "Olga": 2.25
+    },
+    "PCHitIconLead": {
+     "Olga": 1.0
     },
     "PCCreditAt": 4.083333,
     "PCJingleAt": [
@@ -136,10 +139,10 @@
     "PCFixSeconds": 0,
     "PCShoutTail": 0.083333,
     "PCHitAfter": {
-     "Olga": 3.916667
+     "Olga": 4.0
     },
     "PCHitRun": {
-     "Olga": 5.583333
+     "Olga": 5.5
     },
     "PCCreditAt": 4.583333,
     "PCJingleAt": [
@@ -251,6 +254,11 @@
       "MotherPoolLadderLeave": "deckchair"
      }
     },
+    "PCClipTotalRole": {
+     "Mother": {
+      "MotherPoolLadderSwim": 16.75
+     }
+    },
     "PCClipSecondsRole": {
      "Mother": {
       "MotherPoolLadderEnter": 3.583333,
@@ -271,6 +279,11 @@
     "PCIconClipsRole": {
      "Mother": {
       "MotherSleepLoop": ""
+     }
+    },
+    "PCClipTotalRole": {
+     "Mother": {
+      "MotherSleepLoop": 20.083333
      }
     },
     "PCClipSecondsRole": {

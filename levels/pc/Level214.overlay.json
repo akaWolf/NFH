@@ -31,10 +31,13 @@
      "Olga": 3.583333
     },
     "PCHitAfter": {
-     "Olga": 3.333333
+     "Olga": 3.416667
     },
     "PCHitRun": {
-     "Olga": 1.75
+     "Olga": 1.666667
+    },
+    "PCHitIconLead": {
+     "Olga": 3.416667
     },
     "PCCreditAt": 6.5,
     "PCJingleAt": [
@@ -80,10 +83,13 @@
      "Mother": 3.333333
     },
     "PCHitAfter": {
-     "Mother": 3.666667
+     "Mother": 3.75
     },
     "PCHitRun": {
-     "Mother": 1.416667
+     "Mother": 1.333333
+    },
+    "PCHitIconLead": {
+     "Mother": 1.583333
     },
     "PCFixDepart": [
      805,
@@ -113,8 +119,11 @@
     "PCHitSeconds": {
      "Olga": 3.583333
     },
+    "PCHitAfter": {
+     "Olga": 0.083333
+    },
     "PCHitRun": {
-     "Olga": 1.083333
+     "Olga": 1.0
     },
     "PCCreditAt": 2.833333,
     "PCJingleAt": [
@@ -808,6 +817,7 @@
       "role": "Rottweiler",
       "item": "Bouquet",
       "then_tricked": 0.0,
+      "tick": true,
       "then": 2.666667
      }
     }

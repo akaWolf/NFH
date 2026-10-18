@@ -2510,6 +2510,7 @@ class MotherWakeSleepBehavior(Behavior):
         self.progress_bar_go = (self.d.get('ProgressBar') or {}).get('path')
         self._pc_wait = False            # the PC check found him in his chair
         self._pc_due = None              # the frames from his flag's clearing to her get-up
+        self._pc_passed = False          # the check's pass has set its icon (update)
         world.subscribe('mother_urgent', self._on_mother_urgent)  # cs:17-20
 
     def play_animation(self, name):
@@ -2531,13 +2532,15 @@ class MotherWakeSleepBehavior(Behavior):
                 self.mother.anim.ignore_infinite = False
                 self.mother.anim.ignore_infinite_once = False
                 self._pc_wait = True
-                # (awake already as her bar ends: the call's list is built in
-                # the bar's done tick — the original's first lap, the bar done
-                # and callneighbor built in 272, the chair's `leave` from 273;
-                # else her poll passes in the tick his `wakeup` is done and
-                # the list's first update is the tick after: 1568 and 1569)
-                rott = self.rott()
-                self._pc_due = None if (rott is not None and not rott.pc_flag4) else 4
+                # (the check passes in the bar's done tick where he is
+                # awake already — the original's first lap: the bar done,
+                # ICON neighbor and callneighbor built in 272, the chair's
+                # `leave` from 273 —, else in the tick his `wakeup` is done:
+                # 1568 and 1569. The list's first update is the tick after
+                # the pass either way, the pass's own tick under its icon:
+                # update)
+                self._pc_due = None
+                self._pc_passed = False
             else:
                 self.mother.anim.set_sequence_override(self.target_sequence_index)
         elif it is not self.target_item:
@@ -2568,7 +2571,25 @@ class MotherWakeSleepBehavior(Behavior):
             self._pc_wait = False                 # the look was cut elsewhere
             return
         rott = self.rott()
-        if rott is not None and not rott.pc_flag4:
+        if rott is not None and not self._pc_passed:
+            # (his flag as this tick's steps leave it: the frame's own count
+            # of the flags comes after the behaviours', World._tick)
+            self.world._pc_flag4_tick()
+        if rott is not None and (self._pc_passed or not rott.pc_flag4):
+            if not self._pc_passed:
+                # the pass sets the call's icon (0x10018a93: the neighbour's,
+                # before the chair's `leave`) — the clip the look goes on to
+                # carries it (PCIconClipsRole) — and the list it builds runs
+                # from the tick after: the frames to that tick's first
+                self._pc_passed = True
+                self._pc_due = 5 - pcprofile.FRAME % 5
+                mrt = self.routine_of(self.mother)
+                an = self.mother.anim
+                nxt = an.seq[an.seq_index] if (an.seq and an.seq_index < len(an.seq)) else None
+                ic = (mrt.item.pc_icon_clips_role.get('Mother') or {}).get(nxt) \
+                    if (mrt is not None and mrt.item is not None and nxt) else None
+                if ic is not None:
+                    mrt.pc_bubble_next = ic
             if self._pc_due:
                 self._pc_due -= 1                 # (the frames of the poll's own tick)
                 return

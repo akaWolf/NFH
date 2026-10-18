@@ -250,8 +250,8 @@ class Item:
                  'pc_return_secs', 'pc_icon_lead', 'pc_icon_lead_tricked', 'pc_icon_lead_clip', 'pc_icon_clip', 'pc_icon', 'pc_icon_sched', 'pc_icon_clips', 'pc_icon_clip_at', 'pc_scene_clip', 'pc_icon_arrive', 'pc_icon_role', 'pc_icon_clips_role', 'pc_hurt_icon',
                  'pc_station_ends_on_trick', 'pc_run_to', 'pc_minigame_ticks', 'pc_minigame_levels',
                  'pc_minigame_failed', 'pc_minigame_failed_ticks', 'pc_behaviour_at', 'pc_post_at', 'pc_post_at_role', 'pc_regoto_pending', 'pc_behaviour_at_end', 'pc_minigame_failed_clip', 'pc_minigame_lift', 'pc_sit_secs', 'pc_sleep_secs', 'pc_getup_secs',
-                 'pc_clip_secs', 'pc_clip_secs_tricked', 'pc_clip_secs_role', 'pc_wait_for', 'pc_wait_for_role',
-                 'pc_put', 'pc_put_at_role', 'pc_began', 'pc_mark_index', 'pc_item_clip_secs', 'pc_cut_pending', 'pc_trick_return', 'pc_return_on',
+                 'pc_clip_secs', 'pc_clip_secs_tricked', 'pc_clip_secs_role', 'pc_clip_total_role', 'pc_wait_for', 'pc_wait_for_role',
+                 'pc_put', 'pc_put_at_role', 'pc_began', 'pc_mark_index', 'pc_item_clip_secs', 'pc_mutex_after', 'pc_cut_pending', 'pc_trick_return', 'pc_return_on',
                  'pc_credit_in_clip', 'pc_linked_credit_in_clip', 'pc_plain', 'pc_pair', 'pc_pair_next', 'pc_pair_play', 'pc_credited', 'pc_credit_overflow',
                  'pc_linked_due', 'pc_linked_paid', 'pc_linked_overflow', 'pc_linked_amount',
                  'pc_done_due', 'pc_extra_due', 'pc_masked', 'pc_coin_booked',
@@ -329,7 +329,7 @@ class Item:
                  'pc_shout_linked', 'pc_fix_secs_linked', 'pc_linked_pays_at',
                  'pc_shout_tail', 'pc_shout_tail_linked', 'pc_scene', 'pc_scene_linked', 'pc_scene_pre',
                  'pc_jingle_at', 'pc_jingle_at_linked', 'pc_hit_jingles_linked', 'pc_jingle',
-                 'pc_hit_secs', 'pc_hit_after', 'pc_hit_run', 'pc_hit_secs_linked', 'pc_hit_place_linked', 'pc_affect_at', 'pc_resume_head_secs', 'pc_extra_coin_linked',
+                 'pc_hit_secs', 'pc_hit_after', 'pc_hit_run', 'pc_hit_icon_lead', 'pc_hit_mad', 'pc_hit_secs_linked', 'pc_hit_place_linked', 'pc_affect_at', 'pc_resume_head_secs', 'pc_extra_coin_linked',
                  'pc_extra_pays_after_hit',
                  'pc_extra_pays_at_linked', 'pc_trick_arm', 'pc_trick_fire', 'pc_toilet_pays_at', 'pc_toilet_place',
                  'pc_fix_depart', 'pc_use_secs_compound', 'pc_credit_at_compound',
@@ -789,6 +789,12 @@ class Item:
         # tools/pcref/pc_durations_s2.py CLIPS `wstep`)
         self.pc_scene_clip = d.get('PCSceneClip')
         self.pc_clip_secs_role = {r: dict(v) for r, v in (d.get('PCClipSecondsRole') or {}).items()}
+        # PCClipTotalRole {role: {clip: seconds}}: a bar's whole ticks over
+        # all the plays of the mobile clip that stands for it in the role's
+        # sequence — each play its share (Routine._pc_clip_use), where the
+        # share itself is no whole tick (208's dressing room: the bar's 361
+        # over thirty MotherRoomIdle; tools/pcref/pc_durations_others.py)
+        self.pc_clip_total_role = {r: dict(v) for r, v in (d.get('PCClipTotalRole') or {}).items()}
         self.pc_wait_for = dict(d['PCWaitFor']) if d.get('PCWaitFor') else None
         self.pc_wait_for_role = {r: dict(v) for r, v in (d.get('PCWaitForRole') or {}).items()}
         self.pc_put = set()
@@ -808,6 +814,12 @@ class Item:
         # hidden (PCItemClipSeconds, pc_durations_others.py ITEM_CLIPS: 205's
         # mat under Olga — her lie-down, the sun loop, the wake-up, the get-up)
         self.pc_item_clip_secs = dict(d.get('PCItemClipSeconds') or {})
+        # PCMutexAfter {role: seconds}: the role parked at the item on the
+        # mobile's mutex goes on so long after the behaviour of the action
+        # that releases it — her PC step's own list on it (205's Olga at the
+        # table: `sun`, a wait of 30, the table's `leave`, the mat's GoTo;
+        # Routine._abort_parked_mutex)
+        self.pc_mutex_after = dict(d.get('PCMutexAfter') or {}) or None
         self.pc_cut_pending = False      # the use's loop called off before it began
         # a tricked station whose shout and repair the PC plays back at it
         # after a run (PCTrickReturn, pc_reactions.py RETURN_S2: 205's nailed
@@ -1421,6 +1433,17 @@ class Item:
         # fight (PCHitAfter: 213's Olga leaves the boat, jumps into the
         # water and out and walks to him — lap_model_s2 FIGHT_BEFORE)
         self.pc_hit_after = dict(d.get('PCHitAfter') or {}) or None
+        # PCHitIconLead {role: seconds}: her fight step's icon so long before
+        # her run's first move — the step sets it as it takes the behaviour,
+        # her hideout's leave and the GoTo's tick still before her
+        # (World.play_angry; 210's Mother out of her chair, 18 ticks)
+        self.pc_hit_icon_lead = dict(d.get('PCHitIconLead') or {}) or None
+        # PCHitMad {role: seconds}: her own action before her run to him —
+        # the clips her hit sequence opens with on the mobile, played where
+        # she waits for these seconds up to her first move (211's Olga in the
+        # wc on `puke`: `mad` from 3317 on the original, her run from 3353;
+        # World.play_angry, Routine._hit_begin)
+        self.pc_hit_mad = dict(d.get('PCHitMad') or {}) or None
         # ... and her run to him the PC's seconds, from the hideout she
         # leaves (PCHitRun: 204's Olga out of the rickshaw — lap_model_s2
         # HIT_FROM)

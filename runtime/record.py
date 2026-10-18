@@ -282,6 +282,9 @@ class Recorder:
                           'y': round(r.pawn.sprite.y, 3),
                           'zone': r.pawn.zone.name if r.pawn.zone else None,
                           'pstate': r.pawn.state,
+                          # (the PC profile: a run of the original's the
+                          # scene has no way for, under way — walks.py)
+                          **({'pc_run': 1} if getattr(r, '_pc_run_inplace', False) else {}),
                           # Rottweiler.AngryMeter / AngryCountTicks, the
                           # rating's inputs (GameInfo.CalculateScore)
                           'meter': round(getattr(r.pawn, 'angry_meter', 0.0), 1),

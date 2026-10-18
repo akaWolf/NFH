@@ -2023,6 +2023,7 @@ class TutorialPC206(_SceneFollow, Tutorial):
         self.posts = []                   # [(offer tick, script, behaviour)]
         self.tick_n = 0
         self._acc = 0.0
+        self._later = []                  # [frames left, the walk a step's GoTo told] (_goto)
         self._first = True                # the level's first tick is still to run
         self._lap_in = None               # the frames to the routine's release (_n_lap)
         self._mom_in = None               # the frames to the Mother's routine's release (_m_ba3a)
@@ -2132,6 +2133,12 @@ class TutorialPC206(_SceneFollow, Tutorial):
         if self.director is not None:
             self.director.tick(dt)
         if not self.done:
+            # (the walks the steps of the tick before told: _goto)
+            for e in self._later[:]:
+                e[0] -= 1
+                if e[0] <= 0:
+                    self._later.remove(e)
+                    e[1]()
             if self._first:
                 # the level's tick 1 runs the scripts' first steps (the
                 # original's run: the director's `step1` in tick 1, the
@@ -2242,15 +2249,21 @@ class TutorialPC206(_SceneFollow, Tutorial):
         def arrive(s=s, item=item, pawn=pawn):
             s.walking = False
             s.arrived = item
-            # the tick of the walk's last move: the world's frames before
-            # the level's tick (_level_tick) are its
-            s.arrived_tick = self.tick_n + 1
+            # the tick after the walk's last move: the step runs again in the
+            # one after it
+            s.arrived_tick = self.tick_n
             pawn.pc_run = False
             pawn.in_urgent = False
         s.walking = True
-        if not pawn.goto_item(item, on_arrive=arrive):
-            arrive()
-            s.arrived_tick = self.tick_n  # no walk: the step's next run goes on
+
+        def go(pawn=pawn, item=item, arrive=arrive):
+            if not pawn.goto_item(item, on_arrive=arrive):
+                arrive()                  # no walk: the step's next run goes on
+        # (the GoTo's first update — the walk's first step — is the tick
+        # after the step's: the pawn sets off with that tick's first frame.
+        # 206's Mother on the original: the GoTo in tick 1, seventeen moves
+        # 2-18; the neighbour's first lesson walk 107-125)
+        self._later.append([5, go])
         return False
 
     def _leave_station(self, s):
@@ -2510,13 +2523,15 @@ class TutorialPC206(_SceneFollow, Tutorial):
                 def arrive():
                     s.walking = False
                     s.arrived = 'fight'
-                    s.arrived_tick = self.tick_n + 1
-                s.walking = True
-                m._pc_point_x = int(round(tx))    # (the walk's end in the room's px: Pawn._pc_floor_marks)
-                if not m.goto_zone(z, _port_x(z, tx), on_arrive=arrive):
-                    arrive()
                     s.arrived_tick = self.tick_n
-                m._pc_point_x = None
+                s.walking = True
+
+                def go(m=m, z=z, tx=tx, arrive=arrive):
+                    m._pc_point_x = int(round(tx))    # (the walk's end in the room's px: Pawn._pc_floor_marks)
+                    if not m.goto_zone(z, _port_x(z, tx), on_arrive=arrive):
+                        arrive()
+                    m._pc_point_x = None
+                self._later.append([5, go])       # (her first move the tick after the step's: _goto)
                 return
         if s.arrived != 'fight' or not self.tick_n > s.arrived_tick:
             return

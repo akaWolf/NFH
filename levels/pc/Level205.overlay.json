@@ -35,7 +35,10 @@
     ],
     "PCShout": 0,
     "PCFixSeconds": 0,
-    "PCShoutTail": 0.083333
+    "PCShoutTail": 0.083333,
+    "PCMutexAfter": {
+     "Olga": 3.083333
+    }
    }
   },
   {
@@ -730,14 +733,14 @@
       "inv": true
      }
     },
+    "PCBehaviourAt": 0.416667,
+    "PCUseSeconds": 6.5,
     "PCItemClipSeconds": {
      "N2TrickItemExtra1": 0.916667,
      "N2TrickItemUseNormal": 7.583333,
-     "N2TrickItemExtra3": 2.916667,
-     "N2TrickItemExtra2": 0.75
-    },
-    "PCBehaviourAt": 0.333333,
-    "PCUseSeconds": 6.5
+     "N2TrickItemExtra3": 3.0,
+     "N2TrickItemExtra2": 0.916667
+    }
    }
   },
   {

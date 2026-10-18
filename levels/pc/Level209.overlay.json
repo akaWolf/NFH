@@ -178,11 +178,16 @@
       "Hide_Out": "fakirshop"
      }
     },
+    "PCClipTotalRole": {
+     "Mother": {
+      "MotherRoomIdle": 30.083333
+     }
+    },
     "PCClipSecondsRole": {
      "Mother": {
-      "Hide_In": 1.0,
+      "Hide_In": 0.916667,
       "MotherRoomIdle": 1.002778,
-      "Hide_Out": 0.833333
+      "Hide_Out": 0.916667
      }
     }
    }

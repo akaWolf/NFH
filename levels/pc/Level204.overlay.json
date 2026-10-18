@@ -46,6 +46,11 @@
    "set": {
     "PCLaugh": 4,
     "PCRunTo": true,
+    "PCClipSecondsRole": {
+     "Olga": {
+      "RickshawEnter": 2.0
+     }
+    },
     "PCScene": [
      3.916667,
      "shout"
@@ -56,10 +61,13 @@
      "Olga": 3.583333
     },
     "PCHitAfter": {
-     "Olga": 0.25
+     "Olga": 0.333333
     },
     "PCHitRun": {
-     "Olga": 1.916667
+     "Olga": 1.833333
+    },
+    "PCHitIconLead": {
+     "Olga": 0.333333
     },
     "PCCreditAt": 2.166667,
     "PCJingleAt": [
@@ -71,12 +79,7 @@
      "shout": null,
      "fix": null
     },
-    "PCFixSeconds": 1.67,
-    "PCClipSecondsRole": {
-     "Olga": {
-      "RickshawEnter": 2.0
-     }
-    }
+    "PCFixSeconds": 1.67
    }
   },
   {
